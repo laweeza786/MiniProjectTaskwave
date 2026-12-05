@@ -15,6 +15,7 @@ import urllib.request
 from apps.users.models import User, PasswordReset, AccountActivation, Role
 from apps.accounts.forms import LoginForm, ForgotPasswordForm, SetNewPasswordForm, ActivateAccountForm, SignUpForm
 from apps.accounts.indian_colleges import INDIAN_COLLEGES
+from apps.accounts.courses import SIGNUP_COURSES
 from apps.audit.middleware import log_activity
 
 
@@ -104,6 +105,7 @@ def signup_view(request):
     return render(request, 'accounts/signup.html', {
         'form': form,
         'indian_colleges': INDIAN_COLLEGES,
+        'signup_courses': SIGNUP_COURSES,
     })
 
 

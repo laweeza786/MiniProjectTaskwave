@@ -155,14 +155,24 @@
 
           <div class="auth-grid-2">
             <div>
-              <label class="auth-input-label" for="{{ form.specialization.id_for_label }}">Field / Subject</label>
+              <label class="auth-input-label" for="course_select_dropdown">Course / Field of Study</label>
+              <input type="text" id="course_quick_search" class="form-control form-control-sm mb-1" placeholder="Filter courses (MBA, ECE, Physics, CSE...)" style="font-size: 0.78rem; border-radius: 6px; background: #060c1a; color: #f1f5f9; border: 1px solid rgba(56, 189, 248, 0.3);">
               <div class="auth-input-container auth-input-compact">
+                <select id="course_select_dropdown" class="auth-input-field auth-select-field">
+                  <option value="">Select course / field...</option>
+                  {% for course in signup_courses %}
+                  <option value="{{ course }}">{{ course }}</option>
+                  {% endfor %}
+                  <option value="__other__">Other Course (Enter Manually)</option>
+                </select>
+              </div>
+              <div id="custom_course_wrap" class="mt-1 d-none">
                 {{ form.specialization }}
               </div>
             </div>
             <div>
               <label class="auth-input-label" for="college_select_dropdown">College / Institution (India)</label>
-              <input type="text" id="college_quick_search" class="form-control form-control-sm mb-1" placeholder="Filter Indian colleges..." style="font-size: 0.78rem; border-radius: 6px;">
+              <input type="text" id="college_quick_search" class="form-control form-control-sm mb-1" placeholder="Filter Indian colleges..." style="font-size: 0.78rem; border-radius: 6px; background: #060c1a; color: #f1f5f9; border: 1px solid rgba(56, 189, 248, 0.3);">
               <div class="auth-input-container auth-input-compact">
                 <select id="college_select_dropdown" class="auth-input-field auth-select-field">
                   <option value="">Select college in India...</option>
@@ -226,54 +236,59 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
-  const collegeSelect = document.getElementById('college_select_dropdown');
-  const collegeSearch = document.getElementById('college_quick_search');
-  const customWrap = document.getElementById('custom_college_wrap');
-  const instInput = document.getElementById('signup_institution');
+  function initSearchableDropdown(selectId, searchId, customWrapId, hiddenInputId) {
+    const selectEl = document.getElementById(selectId);
+    const searchEl = document.getElementById(searchId);
+    const customWrap = document.getElementById(customWrapId);
+    const targetInput = document.getElementById(hiddenInputId);
 
-  if (collegeSelect && instInput) {
-    const initialVal = (instInput.value || '').trim();
-    if (initialVal) {
-      const matchOpt = Array.from(collegeSelect.options).find(o => o.value === initialVal);
-      if (matchOpt) {
-        collegeSelect.value = initialVal;
-      } else {
-        collegeSelect.value = '__other__';
-        if (customWrap) customWrap.classList.remove('d-none');
+    if (selectEl && targetInput) {
+      const initialVal = (targetInput.value || '').trim();
+      if (initialVal) {
+        const matchOpt = Array.from(selectEl.options).find(o => o.value === initialVal);
+        if (matchOpt) {
+          selectEl.value = initialVal;
+        } else {
+          selectEl.value = '__other__';
+          if (customWrap) customWrap.classList.remove('d-none');
+        }
       }
-    }
 
-    collegeSelect.addEventListener('change', function() {
-      if (this.value === '__other__') {
-        if (customWrap) customWrap.classList.remove('d-none');
-        instInput.value = '';
-        instInput.focus();
-      } else {
-        if (customWrap) customWrap.classList.add('d-none');
-        instInput.value = this.value;
-      }
-    });
-  }
-
-  if (collegeSearch && collegeSelect) {
-    const allOpts = Array.from(collegeSelect.options).map(o => ({ value: o.value, text: o.text }));
-    collegeSearch.addEventListener('input', function() {
-      const term = this.value.toLowerCase().trim();
-      const prev = collegeSelect.value;
-      collegeSelect.innerHTML = '';
-      allOpts.forEach(item => {
-        if (!item.value || item.value === '__other__' || item.text.toLowerCase().includes(term)) {
-          const opt = document.createElement('option');
-          opt.value = item.value;
-          opt.text = item.text;
-          collegeSelect.appendChild(opt);
+      selectEl.addEventListener('change', function() {
+        if (this.value === '__other__') {
+          if (customWrap) customWrap.classList.remove('d-none');
+          targetInput.value = '';
+          targetInput.focus();
+        } else {
+          if (customWrap) customWrap.classList.add('d-none');
+          targetInput.value = this.value;
         }
       });
-      if (Array.from(collegeSelect.options).some(o => o.value === prev)) {
-        collegeSelect.value = prev;
-      }
-    });
+    }
+
+    if (searchEl && selectEl) {
+      const allOpts = Array.from(selectEl.options).map(o => ({ value: o.value, text: o.text }));
+      searchEl.addEventListener('input', function() {
+        const term = this.value.toLowerCase().trim();
+        const prev = selectEl.value;
+        selectEl.innerHTML = '';
+        allOpts.forEach(item => {
+          if (!item.value || item.value === '__other__' || item.text.toLowerCase().includes(term)) {
+            const opt = document.createElement('option');
+            opt.value = item.value;
+            opt.text = item.text;
+            selectEl.appendChild(opt);
+          }
+        });
+        if (Array.from(selectEl.options).some(o => o.value === prev)) {
+          selectEl.value = prev;
+        }
+      });
+    }
   }
+
+  initSearchableDropdown('course_select_dropdown', 'course_quick_search', 'custom_course_wrap', 'signup_specialization');
+  initSearchableDropdown('college_select_dropdown', 'college_quick_search', 'custom_college_wrap', 'signup_institution');
 });
 </script>
 {% endblock %}

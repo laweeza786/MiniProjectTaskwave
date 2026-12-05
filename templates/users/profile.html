@@ -57,8 +57,7 @@
             </span>
           </div>
           <div class="fw-semibold mb-1" style="color: #7dd3fc; font-size: 0.88rem;">
-            {% if user.designation %}{{ user.get_designation_display }}{% else %}{{ user.role.name|default:'Member' }}{%
-            endif %}
+            {% if user.designation %}{{ user.get_designation_display }}{% else %}{{ user.role.name|default:'Member' }}{% endif %}
             {% if user.qualification %} &bull; {{ user.get_qualification_display }}{% endif %}
           </div>
           <div class="d-flex flex-wrap align-items-center gap-3 text-muted small">
@@ -141,8 +140,7 @@
           <div class="col-sm-6">
             <div class="text-muted small fw-semibold">Profession / Role</div>
             <div class="fw-semibold text-dark">
-              {% if user.designation %}{{ user.get_designation_display }}{% else %}{{ user.role.name|default:'Member'
-              }}{% endif %}
+              {% if user.designation %}{{ user.get_designation_display }}{% else %}{{ user.role.name|default:'Member' }}{% endif %}
             </div>
           </div>
           <div class="col-sm-6">

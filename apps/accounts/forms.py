@@ -131,7 +131,7 @@ class SignUpForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'auth-input-field auth-input-plain',
-            'placeholder': 'e.g. Computer Science',
+            'placeholder': 'Enter custom course / field',
             'id': 'signup_specialization',
         })
     )

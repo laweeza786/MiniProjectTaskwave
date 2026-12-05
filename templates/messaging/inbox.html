@@ -11,7 +11,7 @@
       <h1 class="dash-title">Messages</h1>
       <p class="dash-subtitle">Communicate with your team members and collaborate effectively in real time.</p>
     </div>
-    {% if can_send_messages %}
+    {% if can_manage_conversations %}
     <div>
       <button class="btn text-white px-3 py-2 shadow-sm d-flex align-items-center gap-2" type="button" data-bs-toggle="modal" data-bs-target="#newChatModal" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; font-weight: 600; font-size: 0.85rem;">
         <i class="ri-add-line"></i> New Chat
@@ -163,13 +163,23 @@
                     {% for att in m.attachments.all %}
                       <div class="d-flex align-items-center justify-content-between p-2 mt-2 rounded bg-white text-dark" style="font-size: 11px;">
                         <div class="d-flex align-items-center gap-2">
+                          {% if att.file_type == 'ppt' or att.file_type == 'pptx' %}
+                          <i class="ri-file-ppt-2-line fs-5" style="color: #ea580c;"></i>
+                          {% elif att.file_type == 'pdf' %}
+                          <i class="ri-file-pdf-2-line text-danger fs-5"></i>
+                          {% elif att.file_type == 'doc' or att.file_type == 'docx' %}
+                          <i class="ri-file-word-2-line text-primary fs-5"></i>
+                          {% elif att.file_type == 'xls' or att.file_type == 'xlsx' or att.file_type == 'csv' %}
+                          <i class="ri-file-excel-2-line text-success fs-5"></i>
+                          {% else %}
                           <i class="ri-file-line text-primary fs-5"></i>
+                          {% endif %}
                           <div>
                             <div class="fw-semibold text-truncate" style="max-width: 180px;">{{ att.original_filename }}</div>
-                            <div class="text-muted" style="font-size: 10px;">{{ att.file_size }} B</div>
+                            <div class="text-muted" style="font-size: 10px;">{{ att.file_type|upper }} &bull; {{ att.file_size }} B</div>
                           </div>
                         </div>
-                        <a href="{{ att.file.url }}" class="btn btn-sm btn-link text-primary p-0" download><i class="ri-download-2-line"></i></a>
+                        <a href="{{ att.file.url }}" class="btn btn-sm btn-link text-primary p-0" download title="Download {{ att.original_filename }}"><i class="ri-download-2-line fs-6"></i></a>
                       </div>
                     {% endfor %}
                     <span class="ms-2" style="font-size: 10px; opacity: 0.85;">✓✓</span>
@@ -203,13 +213,23 @@
                     {% for att in m.attachments.all %}
                       <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded" style="font-size: 11px; background: rgba(7, 14, 28, 0.85); color: #f8fafc; border-color: rgba(56, 189, 248, 0.22) !important;">
                         <div class="d-flex align-items-center gap-2">
+                          {% if att.file_type == 'ppt' or att.file_type == 'pptx' %}
+                          <i class="ri-file-ppt-2-line fs-5" style="color: #fb923c;"></i>
+                          {% elif att.file_type == 'pdf' %}
+                          <i class="ri-file-pdf-2-line text-danger fs-5"></i>
+                          {% elif att.file_type == 'doc' or att.file_type == 'docx' %}
+                          <i class="ri-file-word-2-line text-info fs-5"></i>
+                          {% elif att.file_type == 'xls' or att.file_type == 'xlsx' or att.file_type == 'csv' %}
+                          <i class="ri-file-excel-2-line text-success fs-5"></i>
+                          {% else %}
                           <i class="ri-file-line text-info fs-5"></i>
+                          {% endif %}
                           <div>
                             <div class="fw-semibold text-truncate" style="max-width: 180px;">{{ att.original_filename }}</div>
-                            <div style="font-size: 10px; color: #94a3b8;">{{ att.file_size }} B</div>
+                            <div style="font-size: 10px; color: #94a3b8;">{{ att.file_type|upper }} &bull; {{ att.file_size }} B</div>
                           </div>
                         </div>
-                        <a href="{{ att.file.url }}" class="btn btn-sm btn-link text-info p-0" download><i class="ri-download-2-line"></i></a>
+                        <a href="{{ att.file.url }}" class="btn btn-sm btn-link text-info p-0" download title="Download {{ att.original_filename }}"><i class="ri-download-2-line fs-6"></i></a>
                       </div>
                     {% endfor %}
                   </div>
@@ -226,25 +246,25 @@
 
         <!-- Chat Input Bar (Form) -->
         <div class="p-3 border-top" style="background: rgba(13, 25, 48, 0.95); border-color: rgba(56, 189, 248, 0.2) !important;">
-          {% if can_send_messages %}
+          {% if active_convo %}
           <!-- Attachment Preview Pill (if selected) -->
-          <div id="attachmentPill" class="alert alert-info py-1 px-3 d-flex align-items-center justify-content-between mb-2" style="display: none; font-size: 0.76rem; border-radius: 6px;">
+          <div id="attachmentPill" class="alert alert-info py-1 px-3 d-none d-flex align-items-center justify-content-between mb-2" style="font-size: 0.76rem; border-radius: 6px;">
             <div class="d-flex align-items-center gap-2">
               <i class="ri-attachment-2 text-info"></i>
-              <span id="attachmentFileName" class="fw-medium text-truncate" style="max-width: 250px;">filename.pdf</span>
+              <span id="attachmentFileName" class="fw-medium text-truncate" style="max-width: 250px;"></span>
             </div>
             <button type="button" class="btn-close p-0" id="btnRemoveAttachment" style="font-size: 0.65rem;" aria-label="Remove"></button>
           </div>
 
           <form id="chatMessageForm" class="d-flex align-items-center gap-2" enctype="multipart/form-data">
             {% csrf_token %}
-            <input type="file" id="chatFileInput" name="attachment" style="display: none;">
+            <input type="file" id="chatFileInput" name="attachment" accept=".ppt,.pptx,.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.zip,.txt,.csv" style="display: none;">
             
-            <button type="button" class="btn btn-sm p-2" id="btnTriggerFile" title="Attach Document / File" style="border-radius: 50%; width: 36px; height: 36px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">
+            <button type="button" class="btn btn-sm p-2" id="btnTriggerFile" title="Attach File or PPT (.ppt, .pptx, .pdf, .docx, etc.)" style="border-radius: 50%; width: 36px; height: 36px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">
               <i class="ri-attachment-2 fs-5"></i>
             </button>
 
-            <input type="text" id="chatTextInput" name="content" class="form-control rounded-pill px-3" style="font-size: 0.85rem; height: 40px; background: rgba(7, 14, 28, 0.95); color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.25);" placeholder="Type a message..." autocomplete="off">
+            <input type="text" id="chatTextInput" name="content" class="form-control rounded-pill px-3" style="font-size: 0.85rem; height: 40px; background: rgba(7, 14, 28, 0.95); color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.25);" placeholder="Reply or share a file / PPT..." autocomplete="off">
 
             <button type="button" class="btn btn-sm p-2" id="btnQuickEmoji" title="Insert Emoji" style="border-radius: 50%; width: 36px; height: 36px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">
               <i class="ri-emotion-happy-line fs-5"></i>
@@ -256,7 +276,7 @@
           </form>
           {% else %}
           <div class="text-center text-muted small py-2">
-            <i class="ri-lock-line me-1"></i> Read-only inbox: Only teachers, professors, and team leads can initiate or send messages.
+            <i class="ri-chat-3-line me-1"></i> Select a conversation to reply or share files and presentations.
           </div>
           {% endif %}
         </div>
@@ -267,7 +287,7 @@
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h4 class="small fw-bold mb-0" style="font-size: 0.85rem; color: #f8fafc;">Conversation Details</h4>
-          {% if can_send_messages and active_convo %}
+          {% if can_manage_conversations and active_convo %}
           <button class="btn btn-sm btn-link p-0" id="btnEditConvo" type="button" data-bs-toggle="modal" data-bs-target="#editConvoModal" title="Edit Conversation" style="color: #7dd3fc;"><i class="ri-pencil-line"></i></button>
           {% endif %}
         </div>
@@ -315,7 +335,7 @@
         <!-- Members section -->
         <div class="d-flex justify-content-between align-items-center mb-2">
           <h4 class="small fw-bold mb-0" id="sideMembersHeading" style="font-size: 0.85rem; color: #f8fafc;">Members ({{ active_members|length }})</h4>
-          {% if can_send_messages %}
+          {% if can_manage_conversations %}
           <a href="javascript:void(0)" id="btnOpenAddMemberModal" class="small text-decoration-none fw-semibold" data-bs-toggle="modal" data-bs-target="#addMemberModal" style="color: #38bdf8; font-size: 0.8rem;">+ Add</a>
           {% endif %}
         </div>
@@ -359,17 +379,28 @@
         
         <div class="d-flex flex-column gap-2" id="sideSharedFilesList">
           {% for f in shared_files %}
-          <div class="d-flex align-items-center gap-2 p-2 border rounded-2" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
-            <div class="rounded d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+          <a href="{{ f.url|default:'#' }}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
+            <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+              {% if f.type == 'ppt' or f.type == 'pptx' %}
+              <i class="ri-file-ppt-2-line fs-5" style="color: #fb923c;"></i>
+              {% elif f.type == 'pdf' %}
+              <i class="ri-file-pdf-2-line text-danger fs-5"></i>
+              {% elif f.type == 'doc' or f.type == 'docx' %}
+              <i class="ri-file-word-2-line text-info fs-5"></i>
+              {% elif f.type == 'xls' or f.type == 'xlsx' or f.type == 'csv' %}
+              <i class="ri-file-excel-2-line text-success fs-5"></i>
+              {% else %}
               <i class="ri-file-line fs-5"></i>
+              {% endif %}
             </div>
-            <div class="min-width-0">
+            <div class="min-width-0 flex-grow-1">
               <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #f8fafc;">{{ f.name }}</div>
-              <div style="font-size: 10px; color: #94a3b8;">{{ f.size }} • {{ f.time_str }}</div>
+              <div style="font-size: 10px; color: #94a3b8;">{{ f.size }} &bull; {{ f.time_str }}</div>
             </div>
-          </div>
+            <i class="ri-download-2-line" style="color: #7dd3fc; font-size: 0.9rem;"></i>
+          </a>
           {% empty %}
-          <div class="py-2 small" style="font-size: 11px; color: #94a3b8;">No files shared yet in this chat.</div>
+          <div class="py-2 small" style="font-size: 11px; color: #94a3b8;" id="noSharedFilesText">No files shared yet in this chat.</div>
           {% endfor %}
         </div>
       </div>
@@ -541,21 +572,32 @@ function scrollToBottom(smooth = true) {
   }
 }
 
+function getAttachmentIconHtml(fileType) {
+  const ft = (fileType || '').toLowerCase();
+  if (ft === 'ppt' || ft === 'pptx') return '<i class="ri-file-ppt-2-line fs-5" style="color: #fb923c;"></i>';
+  if (ft === 'pdf') return '<i class="ri-file-pdf-2-line text-danger fs-5"></i>';
+  if (ft === 'doc' || ft === 'docx') return '<i class="ri-file-word-2-line text-info fs-5"></i>';
+  if (ft === 'xls' || ft === 'xlsx' || ft === 'csv') return '<i class="ri-file-excel-2-line text-success fs-5"></i>';
+  return '<i class="ri-file-line text-primary fs-5"></i>';
+}
+
 // Render message HTML
 function renderMessageHtml(m) {
   const isMine = m.is_mine;
   let attHtml = '';
   if (m.attachment) {
+    const iconHtml = getAttachmentIconHtml(m.attachment.type);
+    const ftLabel = (m.attachment.type || 'file').toUpperCase();
     attHtml = `
-      <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded bg-white text-dark" style="font-size: 11px;">
+      <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded ${isMine ? 'bg-white text-dark' : ''}" style="font-size: 11px; ${isMine ? '' : 'background: rgba(7, 14, 28, 0.85); color: #f8fafc; border-color: rgba(56, 189, 248, 0.22) !important;'}">
         <div class="d-flex align-items-center gap-2">
-          <i class="ri-file-line text-primary fs-5"></i>
+          ${iconHtml}
           <div>
             <div class="fw-semibold text-truncate" style="max-width: 180px;">${m.attachment.name}</div>
-            <div class="text-muted" style="font-size: 10px;">${m.attachment.size}</div>
+            <div class="${isMine ? 'text-muted' : ''}" style="font-size: 10px; ${isMine ? '' : 'color: #94a3b8;'}">${ftLabel} &bull; ${m.attachment.size}</div>
           </div>
         </div>
-        <a href="${m.attachment.url}" class="btn btn-sm btn-link text-primary p-0" download><i class="ri-download-2-line"></i></a>
+        <a href="${m.attachment.url}" class="btn btn-sm btn-link ${isMine ? 'text-primary' : 'text-info'} p-0" download title="Download ${m.attachment.name}"><i class="ri-download-2-line fs-6"></i></a>
       </div>
     `;
   }
@@ -694,7 +736,7 @@ function sendMessage() {
   input.value = '';
   fileInput.value = '';
   const pill = document.getElementById('attachmentPill');
-  if (pill) pill.style.display = 'none';
+  if (pill) pill.classList.add('d-none');
 
   // Optimistic UI append
   const tempId = 'temp-' + Date.now();
@@ -727,12 +769,30 @@ function sendMessage() {
     const tempEl = document.getElementById(tempId);
     if (data.success) {
       if (tempEl) {
-        tempEl.id = `msg-${data.id}`;
-        tempEl.dataset.id = data.id;
-        const check = tempEl.querySelector('span.ms-2');
-        if (check) check.textContent = '✓✓';
+        tempEl.outerHTML = renderMessageHtml(data);
       }
       lastMessageId = Math.max(lastMessageId, data.id);
+
+      // Append attachment to right sidebar Shared Files live
+      if (data.attachment) {
+        const sideSharedFilesList = document.getElementById('sideSharedFilesList');
+        const noFilesEl = document.getElementById('noSharedFilesText');
+        if (noFilesEl) noFilesEl.remove();
+        if (sideSharedFilesList) {
+          sideSharedFilesList.insertAdjacentHTML('afterbegin', `
+            <a href="${data.attachment.url}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
+              <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+                ${getAttachmentIconHtml(data.attachment.type)}
+              </div>
+              <div class="min-width-0 flex-grow-1">
+                <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #f8fafc;">${data.attachment.name}</div>
+                <div style="font-size: 10px; color: #94a3b8;">${data.attachment.size} &bull; ${data.sent_at}</div>
+              </div>
+              <i class="ri-download-2-line" style="color: #7dd3fc; font-size: 0.9rem;"></i>
+            </a>
+          `);
+        }
+      }
 
       // Update snippet on left sidebar
       const snippet = document.getElementById(`convoSnippet-${activeConversationId}`);
@@ -847,18 +907,19 @@ function switchConversation(convoId) {
         if (sideSharedFilesList && data.shared_files) {
           if (data.shared_files.length > 0) {
             sideSharedFilesList.innerHTML = data.shared_files.map(f => `
-              <div class="d-flex align-items-center gap-2 p-2 border rounded-2" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
-                <div class="rounded d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
-                  <i class="ri-file-line fs-5"></i>
+              <a href="${f.url || '#'}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
+                <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+                  ${getAttachmentIconHtml(f.type)}
                 </div>
-                <div class="min-width-0">
+                <div class="min-width-0 flex-grow-1">
                   <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #f8fafc;">${f.name}</div>
-                  <div style="font-size: 10px; color: #94a3b8;">${f.size} • ${f.time_str}</div>
+                  <div style="font-size: 10px; color: #94a3b8;">${f.size} &bull; ${f.time_str}</div>
                 </div>
-              </div>
+                <i class="ri-download-2-line" style="color: #7dd3fc; font-size: 0.9rem;"></i>
+              </a>
             `).join('');
           } else {
-            sideSharedFilesList.innerHTML = '<div class="py-2 small" style="font-size: 11px; color: #94a3b8;">No files shared yet in this chat.</div>';
+            sideSharedFilesList.innerHTML = '<div class="py-2 small" style="font-size: 11px; color: #94a3b8;" id="noSharedFilesText">No files shared yet in this chat.</div>';
           }
         }
 
@@ -915,7 +976,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (this.files && this.files[0]) {
         if (attachmentPill && attachmentFileName) {
           attachmentFileName.textContent = this.files[0].name;
-          attachmentPill.style.display = 'flex';
+          attachmentPill.classList.remove('d-none');
         }
       }
     });
@@ -924,7 +985,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (btnRemoveAttachment && chatFileInput && attachmentPill) {
     btnRemoveAttachment.addEventListener('click', () => {
       chatFileInput.value = '';
-      attachmentPill.style.display = 'none';
+      attachmentPill.classList.add('d-none');
     });
   }
 

@@ -150,7 +150,8 @@ def inbox_view(request):
                 shared_files.append({
                     'name': att.original_filename,
                     'size': f"{att.file_size / 1024:.1f} KB" if att.file_size < 1024 * 1024 else f"{att.file_size / (1024*1024):.1f} MB",
-                    'type': att.file_type or 'file',
+                    'type': (att.file_type or 'file').lower(),
+                    'url': att.file.url if att.file else '#',
                     'time_str': att.uploaded_at.strftime('%I:%M %p') if att.uploaded_at.date() == timezone.now().date() else att.uploaded_at.strftime('%d %b %Y'),
                 })
 
@@ -166,7 +167,8 @@ def inbox_view(request):
         'all_users': all_users,
         'total_unread': total_unread_all,
         'last_message_id': messages_list.last().id if active_convo and messages_list.exists() else 0,
-        'can_send_messages': user.is_lead_or_above,
+        'can_send_messages': True,
+        'can_manage_conversations': user.is_lead_or_above,
     }
     return render(request, 'messaging/inbox.html', context)
 
@@ -176,15 +178,16 @@ def send_message_api(request, conversation_id):
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
 
-    if not request.user.is_lead_or_above:
-        return JsonResponse({'error': 'Only teachers, professors, and team leads/managers can send messages.'}, status=403)
-
+    # All members of a conversation (students, teachers, leads, admins) can reply and attach files/PPTs
     convo = get_object_or_404(Conversation, id=conversation_id, members=request.user)
     content = request.POST.get('content', '').strip()
     uploaded_file = request.FILES.get('attachment') or request.FILES.get('file')
 
     if not content and not uploaded_file:
         return JsonResponse({'error': 'Message content or file required'}, status=400)
+
+    if uploaded_file and uploaded_file.size > 25 * 1024 * 1024:
+        return JsonResponse({'error': 'File exceeds the 25 MB upload limit.'}, status=400)
 
     # Create real user message
     msg = Message.objects.create(
@@ -358,7 +361,8 @@ def conversation_detail_api(request, conversation_id):
             shared_files.append({
                 'name': att.original_filename,
                 'size': f"{att.file_size / 1024:.1f} KB" if att.file_size < 1024 * 1024 else f"{att.file_size / (1024*1024):.1f} MB",
-                'type': att.file_type or 'file',
+                'type': (att.file_type or 'file').lower(),
+                'url': att.file.url if att.file else '#',
                 'time_str': att.uploaded_at.strftime('%I:%M %p') if att.uploaded_at.date() == timezone.now().date() else att.uploaded_at.strftime('%d %b %Y'),
             })
 

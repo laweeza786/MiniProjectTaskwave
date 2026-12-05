@@ -8,7 +8,7 @@ from PIL import Image
 from apps.users.models import User, Role
 from apps.tasks.models import Task
 from apps.meetings.models import Meeting, MeetingParticipant
-from apps.messaging.models import Conversation, ConversationMember
+from apps.messaging.models import Conversation, ConversationMember, MessageAttachment
 from apps.notifications.models import Notification
 from apps.projects.models import Project
 from apps.files.models import ProjectFile
@@ -291,9 +291,21 @@ class TaskWaveRoleAndModuleTests(TestCase):
         # 3) Student cannot join future meeting outside time window, CAN join live meeting
         self.assertEqual(self.client.get(reverse('meetings:room', args=[future_meeting.meeting_id])).status_code, 302)
         self.assertEqual(self.client.get(reverse('meetings:room', args=[live_meeting.meeting_id])).status_code, 200)
-        # 4) Student cannot send messages or notifications
-        self.assertEqual(self.client.get(reverse('messaging:inbox')).status_code, 200)
-        self.assertEqual(self.client.post(reverse('messaging:send_message', args=[convo.id]), data={'content': 'Hi'}).status_code, 403)
+        # 4) Student CAN reply and upload files/PPTs in conversations they belong to, but still cannot broadcast notifications
+        inbox_resp = self.client.get(reverse('messaging:inbox'))
+        self.assertEqual(inbox_resp.status_code, 200)
+        self.assertContains(inbox_resp, 'id="chatMessageForm"')
+        ppt_file = SimpleUploadedFile('project_slides.pptx', b'PK\x03\x04dummy-pptx-bytes', content_type='application/vnd.openxmlformats-officedocument.presentationml.presentation')
+        student_reply_resp = self.client.post(
+            reverse('messaging:send_message', args=[convo.id]),
+            data={'content': 'Here is my presentation PPT', 'attachment': ppt_file},
+        )
+        self.assertEqual(student_reply_resp.status_code, 200)
+        reply_json = student_reply_resp.json()
+        self.assertTrue(reply_json.get('success'))
+        self.assertIsNotNone(reply_json.get('attachment'))
+        self.assertEqual(reply_json['attachment']['type'], 'pptx')
+        self.assertTrue(MessageAttachment.objects.filter(original_filename='project_slides.pptx', file_type='pptx').exists())
         self.client.post(reverse('notifications:send'), data={
             'recipient_scope': 'all_members',
             'title': 'Blocked',
@@ -531,6 +543,10 @@ class TaskWaveRoleAndModuleTests(TestCase):
         signup_page = self.client.get(reverse('accounts:signup'))
         self.assertEqual(signup_page.status_code, 200)
         self.assertContains(signup_page, 'college_select_dropdown')
+        self.assertContains(signup_page, 'course_select_dropdown')
+        self.assertContains(signup_page, 'Mechanical Engineering (ME)')
+        self.assertContains(signup_page, 'MBA (Master of Business Administration)')
+        self.assertContains(signup_page, 'Psychology')
         self.assertContains(signup_page, 'IIT Bombay - Indian Institute of Technology Bombay')
         self.assertContains(signup_page, 'NIT Jamshedpur - National Institute of Technology Jamshedpur')
 
