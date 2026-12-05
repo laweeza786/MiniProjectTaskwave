@@ -82,29 +82,31 @@ def analytics_dashboard_view(request):
     prio_high = all_tasks.filter(priority__in=['high', 'critical']).count()
     prio_med = all_tasks.filter(priority='medium').count()
     prio_low = all_tasks.filter(priority='low').count()
-    prio_total = prio_high + prio_med + prio_low or total_tasks or 1
+    prio_total = prio_high + prio_med + prio_low
     prio_pct = {
-        'high': int((prio_high / prio_total * 100)),
-        'medium': int((prio_med / prio_total * 100)),
-        'low': int((prio_low / prio_total * 100)),
+        'high': int((prio_high / prio_total * 100)) if prio_total > 0 else 0,
+        'medium': int((prio_med / prio_total * 100)) if prio_total > 0 else 0,
+        'low': int((prio_low / prio_total * 100)) if prio_total > 0 else 0,
     }
 
     # Overall Completion rate
     completion_rate = int((completed_tasks / total_tasks * 100)) if total_tasks > 0 else 0
 
-    # Top Performing Members
+    # Top Performing Members (only members who actually have tasks)
     top_members = []
     active_user_objs = all_users.filter(is_active=True)
-    colors = ['#22c55e', '#3b82f6', '#f59e0b', '#8b5cf6', '#f87171']
+    colors = ['#e07a5f', '#d4a373', '#c88d55', '#a3b18a', '#b56576']
     for idx, u in enumerate(active_user_objs):
         user_tasks = all_tasks.filter(assignees=u)
         user_total = user_tasks.count()
+        if user_total == 0:
+            continue
         user_completed = user_tasks.filter(status='completed').count()
         user_pct = int((user_completed / user_total * 100)) if user_total > 0 else 0
         top_members.append({
             'user': u,
             'name': u.get_full_name() or u.email.split('@')[0],
-            'avatar_url': u.avatar.url if getattr(u, 'avatar', None) else None,
+            'avatar_url': u.profile_picture.url if getattr(u, 'profile_picture', None) else None,
             'completed_count': user_completed,
             'assigned_count': user_total,
             'pct': user_pct,
@@ -175,49 +177,53 @@ def analytics_dashboard_view(request):
             'dot_class': dot_class,
         })
 
-    # Tasks by Department
+    # Tasks by Department (real DB counts)
     dept_qs = Department.objects.annotate(t_count=Count('tasks')).order_by('-t_count')[:6]
-    dept_labels = [d.name for d in dept_qs] or ["Development", "Design", "QA", "Marketing", "HR", "Support"]
-    dept_data = [d.t_count for d in dept_qs] or [0, 0, 0, 0, 0, 0]
+    dept_labels = [d.name for d in dept_qs] or ["General"]
+    dept_data = [d.t_count for d in dept_qs] or [0]
 
-    # Chart data for Task Completion Overview
+    # Chart data for Task Completion Overview (strictly real DB counts, 0 when empty)
     if range_param == '7d':
-        completion_labels = [(today - timedelta(days=i)).strftime("%a") for i in range(6, -1, -1)]
-        assigned_series = [max(1, int(total_tasks * (0.1 + 0.05 * i))) for i in range(7)]
-        completed_series = [max(0, int(completed_tasks * (0.08 + 0.04 * i))) for i in range(7)]
-        prod_series = [max(1, int(10 + i * 2)) for i in range(7)]
+        days_list = [today - timedelta(days=i) for i in range(6, -1, -1)]
+        completion_labels = [d.strftime("%a") for d in days_list]
+        assigned_series = [all_tasks.filter(created_at__date=d).count() for d in days_list]
+        completed_series = [all_tasks.filter(status='completed', completed_at__date=d).count() for d in days_list]
+        prod_series = [
+            all_tasks.filter(Q(created_at__date=d) | Q(completed_at__date=d)).count()
+            for d in days_list
+        ]
     elif range_param == 'month':
         completion_labels = ["Week 1", "Week 2", "Week 3", "Week 4"]
-        assigned_series = [int(total_tasks * 0.25), int(total_tasks * 0.5), int(total_tasks * 0.75), total_tasks]
-        completed_series = [int(completed_tasks * 0.2), int(completed_tasks * 0.45), int(completed_tasks * 0.7), completed_tasks]
-        prod_series = [15, 22, 28, 35]
+        month_start = today.replace(day=1)
+        assigned_series, completed_series, prod_series = [], [], []
+        for w in range(4):
+            w_start = month_start + timedelta(days=w * 7)
+            w_end = w_start + timedelta(days=6)
+            a_cnt = all_tasks.filter(created_at__date__range=[w_start, w_end]).count()
+            c_cnt = all_tasks.filter(status='completed', completed_at__date__range=[w_start, w_end]).count()
+            assigned_series.append(a_cnt)
+            completed_series.append(c_cnt)
+            prod_series.append(a_cnt + c_cnt)
     elif range_param == 'year':
         completion_labels = ["Q1", "Q2", "Q3", "Q4"]
-        assigned_series = [int(total_tasks * 0.3), int(total_tasks * 0.55), int(total_tasks * 0.8), total_tasks]
-        completed_series = [int(completed_tasks * 0.25), int(completed_tasks * 0.5), int(completed_tasks * 0.75), completed_tasks]
-        prod_series = [20, 26, 32, 40]
+        yr = today.year
+        quarters = [(1, 3), (4, 6), (7, 9), (10, 12)]
+        assigned_series = [all_tasks.filter(created_at__year=yr, created_at__month__range=[s, e]).count() for s, e in quarters]
+        completed_series = [all_tasks.filter(status='completed', completed_at__year=yr, completed_at__month__range=[s, e]).count() for s, e in quarters]
+        prod_series = [a + c for a, c in zip(assigned_series, completed_series)]
     else:
-        # 30 days
-        completion_labels = ["1 Oct", "5 Oct", "10 Oct", "15 Oct", "20 Oct", "25 Oct", "31 Oct"]
+        # 30 days / All time buckets
+        buckets = [today - timedelta(days=i) for i in range(24, -1, -4)]
+        completion_labels = [d.strftime("%d %b") for d in buckets]
         assigned_series = [
-            max(2, int(total_tasks * 0.15)),
-            max(4, int(total_tasks * 0.3)),
-            max(6, int(total_tasks * 0.45)),
-            max(9, int(total_tasks * 0.65)),
-            max(12, int(total_tasks * 0.8)),
-            max(14, int(total_tasks * 0.9)),
-            total_tasks
+            all_tasks.filter(created_at__date__range=[d - timedelta(days=3), d]).count()
+            for d in buckets
         ]
         completed_series = [
-            max(1, int(completed_tasks * 0.1)),
-            max(2, int(completed_tasks * 0.25)),
-            max(3, int(completed_tasks * 0.4)),
-            max(4, int(completed_tasks * 0.6)),
-            max(5, int(completed_tasks * 0.75)),
-            max(5, int(completed_tasks * 0.85)),
-            completed_tasks
+            all_tasks.filter(status='completed', completed_at__date__range=[d - timedelta(days=3), d]).count()
+            for d in buckets
         ]
-        prod_series = [16, 20, 18, 28, 22, 30, 32]
+        prod_series = [a + c for a, c in zip(assigned_series, completed_series)]
 
     context = {
         'range_param': range_param,

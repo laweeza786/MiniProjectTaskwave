@@ -10,7 +10,7 @@
     
     <!-- Provider Header -->
     <div class="text-center mb-4">
-      <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-3" style="background: {% if provider == 'google' %}#f8fafc{% else %}#f0f9ff{% endif %}; border: 1px solid #e2e8f0;">
+      <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-3" data-tw-bg="{% if provider == 'google' %}#f8fafc{% else %}#f0f9ff{% endif %}" style="border: 1px solid #e2e8f0;">
         {% if provider == 'google' %}
         <svg width="32" height="32" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -39,7 +39,7 @@
         <input type="hidden" name="user_id" value="{{ default_user.id }}">
         <button type="submit" class="btn w-100 py-2.5 px-3 d-flex align-items-center justify-content-between rounded-3 border" style="background: #f8fafc; border-color: #cbd5e1 !important; transition: all 0.2s;">
           <div class="d-flex align-items-center text-start gap-3">
-            <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width: 38px; height: 38px; background: {{ brand_color }}; font-size: 14px;">
+            <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" data-tw-bg="{{ brand_color }}" style="width: 38px; height: 38px; font-size: 14px;">
               {{ default_user.first_name|slice:":1" }}{{ default_user.last_name|slice:":1" }}
             </div>
             <div>

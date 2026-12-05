@@ -32,8 +32,7 @@
           <span class="dash-kpi-label">Total Members</span>
           <span class="dash-kpi-value text-dark">{{ total_members }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 20%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Visible directory accounts</span>
           </div>
         </div>
       </div>
@@ -50,8 +49,7 @@
           <span class="dash-kpi-label">Active Members</span>
           <span class="dash-kpi-value text-dark">{{ active_members }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 10%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Active accounts</span>
           </div>
         </div>
       </div>
@@ -148,7 +146,7 @@
                 <th style="width: 36px;">#</th>
                 <th>Name</th>
                 <th>Role</th>
-                <th>Department</th>
+                <th>Institution</th>
                 <th>Status</th>
                 <th>Tasks</th>
                 <th>Joined Date</th>
@@ -164,13 +162,17 @@
                   data-email="{{ m.email }}"
                   data-phone="{{ m.phone }}"
                   data-role="{{ m.role_name }}"
+                  data-system-role="{{ m.system_role_name }}"
+                  data-designation="{{ m.designation }}"
+                  data-qualification="{{ m.qualification }}"
+                  data-institution="{{ m.institution }}"
                   data-dept="{{ m.department_name }}"
                   data-status="{{ m.status }}"
                   data-joined="{{ m.joined_date }}"
                   data-avatar="{{ m.avatar }}"
                   data-skills="{{ m.skills|join:',' }}"
-                  data-projects='{{ m.projects|safe|escapejs }}'
-                  data-tasks='{{ m.tasks|safe|escapejs }}'
+                  data-projects='{{ m.projects_json|escapejs }}'
+                  data-tasks='{{ m.tasks_json|escapejs }}'
                   style="cursor: pointer; transition: background-color 0.15s ease;">
                 
                 <td style="padding: 12px 14px;" onclick="event.stopPropagation();">
@@ -197,9 +199,9 @@
                     {{ m.role_name }}
                   </span>
                 </td>
-                <td class="text-muted small member-dept-text">{{ m.department_name }}</td>
+                <td class="text-muted small member-dept-text">{{ m.institution }}</td>
                 <td>
-                  <span class="badge {% if m.is_active %}badge-low{% else %}badge-high{% endif %} status-pill-badge" style="font-size: 0.72rem; font-weight: 500; padding: 3px 8px; border-radius: 4px; {% if m.is_active %}background-color: #dcfce7; color: #16a34a;{% else %}background-color: #fee2e2; color: #ef4444;{% endif %}">
+                  <span class="badge {% if m.is_active %}badge-low{% else %}badge-high{% endif %} status-pill-badge" data-tw-bg="{% if m.is_active %}#dcfce7{% else %}#fee2e2{% endif %}" data-tw-color="{% if m.is_active %}#16a34a{% else %}#ef4444{% endif %}" style="font-size: 0.72rem; font-weight: 500; padding: 3px 8px; border-radius: 4px;">
                     {{ m.status }}
                   </span>
                 </td>
@@ -212,14 +214,22 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="font-size: 0.8rem; border-radius: 8px;">
                       <li><a class="dropdown-item" href="{% url 'users:member_detail' pk=m.id %}"><i class="ri-eye-line me-2 text-primary"></i>View Full Profile</a></li>
+                      {% if is_admin %}
                       <li><button class="dropdown-item" type="button" onclick="openEditMemberModal({{ m.id }})"><i class="ri-edit-line me-2 text-warning"></i>Edit Member</button></li>
-                      <li><hr class="dropdown-divider"></li>
                       <li>
                         <button class="dropdown-item toggle-status-menu-btn" type="button" data-id="{{ m.id }}" data-action="{% if m.is_active %}deactivate{% else %}activate{% endif %}">
-                          <i class="{% if m.is_active %}ri-user-unfollow-line text-danger{% else %}ri-user-follow-line text-success{% endif %} me-2"></i>
+                          <i class="{% if m.is_active %}ri-user-unfollow-line text-warning{% else %}ri-user-follow-line text-success{% endif %} me-2"></i>
                           {% if m.is_active %}Deactivate Member{% else %}Activate Member{% endif %}
                         </button>
                       </li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li>
+                        <form method="POST" action="{% url 'users:member_delete' pk=m.id %}" onsubmit="return confirm('Delete user {{ m.email }}?');" class="m-0">
+                          {% csrf_token %}
+                          <button class="dropdown-item text-danger" type="submit"><i class="ri-delete-bin-line me-2"></i>Delete User</button>
+                        </form>
+                      </li>
+                      {% endif %}
                     </ul>
                   </div>
                 </td>
@@ -250,12 +260,12 @@
         <div class="d-flex justify-content-between align-items-start mb-3">
           <div class="d-flex align-items-center gap-3">
             <div id="drawerAvatarWrapper">
-              <img id="drawerAvatarImg" src="{% static 'img/avatars/rahul_kumar.jpg' %}" class="rounded-circle border" width="48" height="48" style="object-fit: cover;">
+              <div class="rounded-circle d-flex align-items-center justify-content-center bg-light border text-secondary fw-bold" style="width: 48px; height: 48px;">U</div>
             </div>
             <div>
-              <h3 class="fs-6 fw-bold text-dark mb-0" id="drawerFullName">Rahul Kumar</h3>
-              <div class="small text-muted" id="drawerRole">Administrator</div>
-              <div class="small mt-1" id="drawerStatusText" style="color: #16a34a;"><span class="stat-green-dot me-1" style="width: 6px; height: 6px; border-radius: 50%; display: inline-block; background-color: #16a34a;"></span>Online • Active</div>
+              <h3 class="fs-6 fw-bold text-dark mb-0" id="drawerFullName">Select a Member</h3>
+              <div class="small text-muted" id="drawerRole">-</div>
+              <div class="small mt-1" id="drawerStatusText" style="color: #16a34a;"></div>
             </div>
           </div>
           <div class="dropdown">
@@ -264,7 +274,9 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 0.8rem;">
               <li><a class="dropdown-item" id="drawerDetailLink" href="#"><i class="ri-profile-line me-2"></i>Full Profile</a></li>
+              {% if is_admin %}
               <li><button class="dropdown-item" type="button" id="drawerQuickEditBtn"><i class="ri-edit-line me-2"></i>Quick Edit</button></li>
+              {% endif %}
             </ul>
           </div>
         </div>
@@ -274,117 +286,59 @@
           <span class="drawer-tab active text-orange border-bottom border-2 border-warning pb-2" data-tab="overview" style="cursor: pointer; color: #ea580c !important;">Overview</span>
           <span class="drawer-tab text-muted pb-2" data-tab="tasks" style="cursor: pointer;">Tasks</span>
           <span class="drawer-tab text-muted pb-2" data-tab="projects" style="cursor: pointer;">Projects</span>
-          <span class="drawer-tab text-muted pb-2" data-tab="activity" style="cursor: pointer;">Activity</span>
         </div>
 
         <!-- TAB 1: OVERVIEW -->
         <div class="drawer-tab-pane" id="drawerTab-overview">
-          <!-- Details List -->
           <div class="d-flex flex-column gap-2 mb-4 small">
             <div class="d-flex justify-content-between">
               <span class="text-muted"><i class="ri-mail-line me-2"></i>Email</span>
-              <span class="text-dark fw-medium text-truncate ms-2" id="drawerEmail">rahul@taskwave.com</span>
+              <span class="text-dark fw-medium text-truncate ms-2" id="drawerEmail">-</span>
             </div>
             <div class="d-flex justify-content-between">
               <span class="text-muted"><i class="ri-building-line me-2"></i>Department</span>
-              <span class="text-dark fw-medium" id="drawerDept">Management</span>
+              <span class="text-dark fw-medium" id="drawerDept">-</span>
             </div>
             <div class="d-flex justify-content-between">
               <span class="text-muted"><i class="ri-phone-line me-2"></i>Phone</span>
-              <span class="text-dark fw-medium" id="drawerPhone">+91 98765 43210</span>
+              <span class="text-dark fw-medium" id="drawerPhone">-</span>
             </div>
             <div class="d-flex justify-content-between">
               <span class="text-muted"><i class="ri-calendar-line me-2"></i>Joined Date</span>
-              <span class="text-dark fw-medium" id="drawerJoined">1 Aug 2026</span>
+              <span class="text-dark fw-medium" id="drawerJoined">-</span>
             </div>
             <div class="d-flex justify-content-between">
               <span class="text-muted"><i class="ri-shield-user-line me-2"></i>Role</span>
-              <span class="text-dark fw-medium" id="drawerRoleField">Admin</span>
+              <span class="text-dark fw-medium" id="drawerRoleField">-</span>
             </div>
             <div class="d-flex justify-content-between">
               <span class="text-muted"><i class="ri-checkbox-circle-line me-2"></i>Status</span>
-              <span class="priority-pill badge-low" id="drawerStatusBadge">Active</span>
+              <span class="priority-pill badge-low" id="drawerStatusBadge">-</span>
             </div>
           </div>
 
-          <!-- Skills -->
           <h4 class="small fw-bold text-dark mb-2">Skills</h4>
-          <div class="d-flex flex-wrap gap-1 mb-4" id="drawerSkillsContainer">
-            <span class="tag-pill" style="background-color: #e0f2fe; color: #0284c7;">Project Management</span>
-            <span class="tag-pill" style="background-color: #e0f2fe; color: #0284c7;">Team Leadership</span>
-            <span class="tag-pill" style="background-color: #ede9fe; color: #7c3aed;">Communication</span>
-            <span class="tag-pill" style="background-color: #ede9fe; color: #7c3aed;">Planning</span>
-          </div>
+          <div class="d-flex flex-wrap gap-1 mb-4" id="drawerSkillsContainer"></div>
 
-          <!-- Assigned Projects -->
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h4 class="small fw-bold text-dark mb-0">Assigned Projects</h4>
             <a href="{% url 'projects:project_list' %}" class="small text-decoration-none fw-semibold" style="color: #ea580c;">View All</a>
           </div>
-          <div class="d-flex flex-column gap-2 mb-4" id="drawerProjectsContainer">
-            <div class="p-2 border rounded-2">
-              <div class="d-flex justify-content-between align-items-center small">
-                <span class="fw-semibold text-dark">TaskWave</span>
-                <span class="text-muted">80%</span>
-              </div>
-              <div class="project-box-progress-bar mt-1" style="height: 4px; margin-bottom: 0; background: #e2e8f0; border-radius: 2px; overflow: hidden;">
-                <div style="width: 80%; height: 100%; background-color: #22c55e;"></div>
-              </div>
-            </div>
-            <div class="p-2 border rounded-2">
-              <div class="d-flex justify-content-between align-items-center small">
-                <span class="fw-semibold text-dark">College Portal</span>
-                <span class="text-muted">65%</span>
-              </div>
-              <div class="project-box-progress-bar mt-1" style="height: 4px; margin-bottom: 0; background: #e2e8f0; border-radius: 2px; overflow: hidden;">
-                <div style="width: 65%; height: 100%; background-color: #f59e0b;"></div>
-              </div>
-            </div>
-            <div class="p-2 border rounded-2">
-              <div class="d-flex justify-content-between align-items-center small">
-                <span class="fw-semibold text-dark">Mobile App</span>
-                <span class="text-muted">40%</span>
-              </div>
-              <div class="project-box-progress-bar mt-1" style="height: 4px; margin-bottom: 0; background: #e2e8f0; border-radius: 2px; overflow: hidden;">
-                <div style="width: 40%; height: 100%; background-color: #f97316;"></div>
-              </div>
-            </div>
-          </div>
+          <div class="d-flex flex-column gap-2 mb-4" id="drawerProjectsContainer"></div>
         </div>
 
         <!-- TAB 2: TASKS -->
         <div class="drawer-tab-pane d-none" id="drawerTab-tasks">
-          <div class="d-flex flex-column gap-2 mb-4" id="drawerTasksContainer">
-            <!-- Populated dynamically -->
-          </div>
+          <div class="d-flex flex-column gap-2 mb-4" id="drawerTasksContainer"></div>
         </div>
 
         <!-- TAB 3: PROJECTS -->
         <div class="drawer-tab-pane d-none" id="drawerTab-projects">
-          <div class="d-flex flex-column gap-2 mb-4" id="drawerProjectsFullContainer">
-            <!-- Populated dynamically -->
-          </div>
+          <div class="d-flex flex-column gap-2 mb-4" id="drawerProjectsFullContainer"></div>
         </div>
 
-        <!-- TAB 4: ACTIVITY -->
-        <div class="drawer-tab-pane d-none" id="drawerTab-activity">
-          <div class="d-flex flex-column gap-3 small text-muted mb-4">
-            <div class="d-flex gap-2">
-              <i class="ri-check-line text-success fs-6"></i>
-              <div>Completed sprint task <strong>API Integration</strong> <span class="d-block text-secondary" style="font-size: 10px;">2 hours ago</span></div>
-            </div>
-            <div class="d-flex gap-2">
-              <i class="ri-chat-3-line text-primary fs-6"></i>
-              <div>Commented on <strong>Database Schema Migration</strong> <span class="d-block text-secondary" style="font-size: 10px;">5 hours ago</span></div>
-            </div>
-            <div class="d-flex gap-2">
-              <i class="ri-git-commit-line text-warning fs-6"></i>
-              <div>Updated task status to In Progress <span class="d-block text-secondary" style="font-size: 10px;">Yesterday</span></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Action Buttons -->
+        {% if is_admin %}
+        <!-- Action Buttons (Admin Only) -->
         <div class="d-flex gap-2 pt-2 border-top">
           <button class="btn btn-sm btn-white border flex-grow-1 py-2 text-dark fw-medium" type="button" id="drawerActionEdit" style="border-radius: 8px; font-size: 0.84rem;">
             Edit Member
@@ -393,6 +347,7 @@
             Deactivate
           </button>
         </div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -427,8 +382,24 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label text-dark fw-medium small mb-1">Corporate Email *</label>
-            <input type="email" name="email" class="form-control form-control-sm" placeholder="name@taskwave.com" required style="border-radius: 6px;">
+            <label class="form-label text-dark fw-medium small mb-1">Email *</label>
+            <input type="email" name="email" class="form-control form-control-sm" placeholder="name@college.edu" required style="border-radius: 6px;">
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label text-dark fw-medium small mb-1">Profession / Role</label>
+              <select name="designation" class="form-select form-select-sm" style="border-radius: 6px;">
+                <option value="">Select Profession</option>
+                {% for val, label in designation_choices %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label text-dark fw-medium small mb-1">Institution / College</label>
+              <input type="text" name="institution" class="form-control form-control-sm" placeholder="College name" style="border-radius: 6px;">
+            </div>
           </div>
 
           <div class="row g-2 mb-3">
@@ -530,6 +501,22 @@
                   <option value="{{ r.id }}">{{ r.name }}</option>
                 {% endfor %}
               </select>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label text-dark fw-medium small mb-1">Profession</label>
+              <select name="designation" id="editDesignation" class="form-select form-select-sm" style="border-radius: 6px;">
+                <option value="">Select Profession</option>
+                {% for val, label in designation_choices %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label text-dark fw-medium small mb-1">Institution / College</label>
+              <input type="text" name="institution" id="editInstitution" class="form-control form-control-sm" style="border-radius: 6px;">
             </div>
           </div>
 
@@ -800,8 +787,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
-  // 5. Drawer Toggle Status Button
-  document.getElementById('drawerActionToggleStatus').addEventListener('click', async function() {
+  // 5. Drawer Toggle Status Button (Admin Only)
+  const drawerToggleBtn = document.getElementById('drawerActionToggleStatus');
+  if (drawerToggleBtn) drawerToggleBtn.addEventListener('click', async function() {
     if (!activeMemberId) return;
     try {
       const res = await fetch(`/members/${activeMemberId}/toggle-status/`, {
@@ -884,7 +872,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Select role
-    const roleName = (row.dataset.role || '').toLowerCase();
+    const roleName = (row.dataset.systemRole || row.dataset.role || '').toLowerCase();
     const roleSelect = document.getElementById('editRole');
     for (let opt of roleSelect.options) {
       if (opt.text.toLowerCase() === roleName) {
@@ -893,13 +881,18 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     }
 
+    const editDesig = document.getElementById('editDesignation');
+    if (editDesig) editDesig.value = row.dataset.designation || '';
+    const editInst = document.getElementById('editInstitution');
+    if (editInst) editInst.value = (row.dataset.institution === 'Not specified' ? '' : row.dataset.institution) || '';
+
     editMemberModal.show();
   };
 
-  document.getElementById('drawerActionEdit').addEventListener('click', () => {
+  document.getElementById('drawerActionEdit')?.addEventListener('click', () => {
     if (activeMemberId) openEditMemberModal(activeMemberId);
   });
-  document.getElementById('drawerQuickEditBtn').addEventListener('click', () => {
+  document.getElementById('drawerQuickEditBtn')?.addEventListener('click', () => {
     if (activeMemberId) openEditMemberModal(activeMemberId);
   });
 

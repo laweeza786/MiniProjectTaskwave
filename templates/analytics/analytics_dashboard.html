@@ -38,7 +38,7 @@
           <div class="dash-kpi-info">
             <span class="dash-kpi-label">Total Tasks</span>
             <span class="dash-kpi-value">{{ total_tasks }}</span>
-            <div class="dash-kpi-trend"><span class="trend-up"><i class="ri-arrow-up-line"></i> 12%</span><span class="trend-vs">vs last month</span></div>
+            <div class="dash-kpi-trend"><span class="trend-vs">Recorded tasks</span></div>
           </div>
         </div>
       </a>
@@ -50,7 +50,7 @@
           <div class="dash-kpi-info">
             <span class="dash-kpi-label">Completed Tasks</span>
             <span class="dash-kpi-value">{{ completed_tasks }}</span>
-            <div class="dash-kpi-trend"><span class="trend-up"><i class="ri-arrow-up-line"></i> 18%</span><span class="trend-vs">vs last month</span></div>
+            <div class="dash-kpi-trend"><span class="trend-vs">{{ completion_rate }}% completion</span></div>
           </div>
         </div>
       </a>
@@ -62,7 +62,7 @@
           <div class="dash-kpi-info">
             <span class="dash-kpi-label">Pending Tasks</span>
             <span class="dash-kpi-value">{{ pending_tasks }}</span>
-            <div class="dash-kpi-trend"><span class="trend-down"><i class="ri-arrow-down-line"></i> 8%</span><span class="trend-vs">vs last month</span></div>
+            <div class="dash-kpi-trend"><span class="trend-vs">In progress &amp; review</span></div>
           </div>
         </div>
       </a>
@@ -74,7 +74,7 @@
           <div class="dash-kpi-info">
             <span class="dash-kpi-label">Active Members</span>
             <span class="dash-kpi-value">{{ active_members }}</span>
-            <div class="dash-kpi-trend"><span class="trend-up"><i class="ri-arrow-up-line"></i> 10%</span><span class="trend-vs">vs last month</span></div>
+            <div class="dash-kpi-trend"><span class="trend-vs">Registered active users</span></div>
           </div>
         </div>
       </a>
@@ -86,7 +86,7 @@
           <div class="dash-kpi-info">
             <span class="dash-kpi-label">Active Projects</span>
             <span class="dash-kpi-value">{{ active_projects }}</span>
-            <div class="dash-kpi-trend"><span class="trend-up"><i class="ri-arrow-up-line"></i> 20%</span><span class="trend-vs">vs last month</span></div>
+            <div class="dash-kpi-trend"><span class="trend-vs">Active project workspaces</span></div>
           </div>
         </div>
       </a>
@@ -173,7 +173,7 @@
               <span class="small fw-bold text-dark">{{ m.pct }}%</span>
             </div>
             <div class="project-box-progress-bar" style="height: 4px; margin: 0;">
-              <div class="project-box-progress-fill" style="width: {{ m.pct }}%; background-color: {{ m.color }};"></div>
+              <div class="project-box-progress-fill" data-tw-width="{{ m.pct }}%" data-tw-bg="{{ m.color }}"></div>
             </div>
           </div>
           {% empty %}
@@ -200,7 +200,7 @@
               <a href="{% url 'projects:project_detail' p.project.id %}" class="small fw-semibold text-dark text-decoration-none text-truncate hover-primary" title="{{ p.name }}">{{ p.name }}</a>
             </div>
             <div class="project-box-progress-bar flex-grow-1 mx-3" style="height: 6px; margin: 0;">
-              <div class="project-box-progress-fill" style="width: {{ p.pct }}%; background-color: {{ p.color }};"></div>
+              <div class="project-box-progress-fill" data-tw-width="{{ p.pct }}%" data-tw-bg="{{ p.color }}"></div>
             </div>
             <div class="small text-muted text-end" style="width: 70px;">
               {{ p.pct }}%
@@ -323,7 +323,7 @@
             <div class="donut-label">Completion</div>
           </div>
         </div>
-        <div class="trend-up small mt-2"><i class="ri-arrow-up-line"></i> 12% vs last month</div>
+        <div class="text-muted small mt-2">{{ completed_tasks }} of {{ total_tasks }} tasks completed</div>
       </div>
     </div>
   </div>
@@ -331,14 +331,33 @@
 {% endblock %}
 
 {% block extra_js %}
+<div id="analyticsChartCfg" class="d-none"
+  data-completion-labels="{{ completion_labels_json|escape }}"
+  data-assigned-series="{{ assigned_series_json|escape }}"
+  data-completed-series="{{ completed_series_json|escape }}"
+  data-prod-series="{{ prod_series_json|escape }}"
+  data-dept-labels="{{ dept_labels_json|escape }}"
+  data-dept-data="{{ dept_data_json|escape }}"
+  data-status-completed="{{ tasks_by_status.completed|default:0 }}"
+  data-status-in-progress="{{ tasks_by_status.in_progress|default:0 }}"
+  data-status-todo="{{ tasks_by_status.to_do|default:0 }}"
+  data-status-review="{{ tasks_by_status.review|default:0 }}"
+  data-status-overdue="{{ tasks_by_status.overdue|default:0 }}"
+  data-prio-high="{{ prio_high|default:0 }}"
+  data-prio-med="{{ prio_med|default:0 }}"
+  data-prio-low="{{ prio_low|default:0 }}"
+  data-comp-rate="{{ completion_rate|default:0 }}"
+  data-comp-rem="{{ completion_rate_remaining|default:100 }}"></div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  const completionLabels = {{ completion_labels_json|safe }};
-  const assignedSeries = {{ assigned_series_json|safe }};
-  const completedSeries = {{ completed_series_json|safe }};
-  const prodSeries = {{ prod_series_json|safe }};
-  const deptLabels = {{ dept_labels_json|safe }};
-  const deptData = {{ dept_data_json|safe }};
+  const aCfg = document.getElementById("analyticsChartCfg");
+  const d = aCfg ? aCfg.dataset : {};
+  const completionLabels = JSON.parse(d.completionLabels || "[]");
+  const assignedSeries = JSON.parse(d.assignedSeries || "[]");
+  const completedSeries = JSON.parse(d.completedSeries || "[]");
+  const prodSeries = JSON.parse(d.prodSeries || "[]");
+  const deptLabels = JSON.parse(d.deptLabels || "[]");
+  const deptData = JSON.parse(d.deptData || "[]");
 
   // 1. Task Completion Chart
   const tcCtx = document.getElementById("taskCompletionChart");
@@ -348,8 +367,8 @@ document.addEventListener("DOMContentLoaded", function () {
       data: {
         labels: completionLabels,
         datasets: [
-          { label: "Assigned", data: assignedSeries, borderColor: "#3b82f6", backgroundColor: "rgba(59, 130, 246, 0.05)", tension: 0.35, fill: true },
-          { label: "Completed", data: completedSeries, borderColor: "#22c55e", backgroundColor: "rgba(34, 197, 94, 0.05)", tension: 0.35, fill: true }
+          { label: "Assigned", data: assignedSeries, borderColor: "#38bdf8", backgroundColor: "rgba(56, 189, 248, 0.14)", tension: 0.35, fill: true },
+          { label: "Completed", data: completedSeries, borderColor: "#3b82f6", backgroundColor: "rgba(59, 130, 246, 0.14)", tension: 0.35, fill: true }
         ]
       },
       options: {
@@ -357,8 +376,8 @@ document.addEventListener("DOMContentLoaded", function () {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          y: { beginAtZero: true, grid: { color: "#f1f5f9" } },
-          x: { grid: { display: false } }
+          y: { beginAtZero: true, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#9aa5b4" } },
+          x: { grid: { display: false }, ticks: { color: "#9aa5b4" } }
         }
       }
     });
@@ -373,13 +392,13 @@ document.addEventListener("DOMContentLoaded", function () {
         labels: ["Completed", "In Progress", "To Do", "Review", "Overdue"],
         datasets: [{
           data: [
-            {{ tasks_by_status.completed }},
-            {{ tasks_by_status.in_progress }},
-            {{ tasks_by_status.to_do }},
-            {{ tasks_by_status.review }},
-            {{ tasks_by_status.overdue }}
+            Number(d.statusCompleted || 0),
+            Number(d.statusInProgress || 0),
+            Number(d.statusTodo || 0),
+            Number(d.statusReview || 0),
+            Number(d.statusOverdue || 0)
           ],
-          backgroundColor: ["#22c55e", "#3b82f6", "#94a3b8", "#f59e0b", "#ef4444"],
+          backgroundColor: ["#38bdf8", "#3b82f6", "#64748b", "#60a5fa", "#ef4444"],
           cutout: "70%"
         }]
       },
@@ -396,7 +415,7 @@ document.addEventListener("DOMContentLoaded", function () {
         labels: deptLabels,
         datasets: [{
           data: deptData,
-          backgroundColor: ["#3b82f6", "#f87171", "#a855f7", "#fbbf24", "#34d399", "#38bdf8"],
+          backgroundColor: ["#38bdf8", "#3b82f6", "#60a5fa", "#2563eb", "#0284c7", "#93c5fd"],
           borderRadius: 4
         }]
       },
@@ -405,8 +424,8 @@ document.addEventListener("DOMContentLoaded", function () {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          y: { beginAtZero: true, grid: { color: "#f1f5f9" } },
-          x: { grid: { display: false } }
+          y: { beginAtZero: true, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#9aa5b4" } },
+          x: { grid: { display: false }, ticks: { color: "#9aa5b4" } }
         }
       }
     });
@@ -421,8 +440,8 @@ document.addEventListener("DOMContentLoaded", function () {
         labels: completionLabels,
         datasets: [{
           data: prodSeries,
-          borderColor: "#3b82f6",
-          backgroundColor: "rgba(59, 130, 246, 0.1)",
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.15)",
           fill: true,
           tension: 0.4
         }]
@@ -432,8 +451,8 @@ document.addEventListener("DOMContentLoaded", function () {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          y: { beginAtZero: true, grid: { color: "#f1f5f9" } },
-          x: { grid: { display: false } }
+          y: { beginAtZero: true, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#9aa5b4" } },
+          x: { grid: { display: false }, ticks: { color: "#9aa5b4" } }
         }
       }
     });
@@ -447,8 +466,8 @@ document.addEventListener("DOMContentLoaded", function () {
       data: {
         labels: ["High", "Medium", "Low"],
         datasets: [{
-          data: [{{ prio_high }}, {{ prio_med }}, {{ prio_low }}],
-          backgroundColor: ["#ef4444", "#f59e0b", "#22c55e"],
+          data: [Number(d.prioHigh || 0), Number(d.prioMed || 0), Number(d.prioLow || 0)],
+          backgroundColor: ["#ef4444", "#60a5fa", "#38bdf8"],
           cutout: "70%"
         }]
       },
@@ -463,8 +482,8 @@ document.addEventListener("DOMContentLoaded", function () {
       type: "doughnut",
       data: {
         datasets: [{
-          data: [{{ completion_rate }}, {{ completion_rate_remaining }}],
-          backgroundColor: ["#22c55e", "#f1f5f9"],
+          data: [Number(d.compRate || 0), Number(d.compRem || 0)],
+          backgroundColor: ["#38bdf8", "#162238"],
           cutout: "75%"
         }]
       },

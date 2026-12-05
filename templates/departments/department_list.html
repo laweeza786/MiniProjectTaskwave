@@ -32,8 +32,7 @@
           <span class="dash-kpi-label">Total Departments</span>
           <span class="dash-kpi-value text-dark">{{ total_departments }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up" style="color: #64748b;"><i class="ri-arrow-up-line"></i> 0%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Configured departments</span>
           </div>
         </div>
       </div>
@@ -50,8 +49,7 @@
           <span class="dash-kpi-label">Total Members</span>
           <span class="dash-kpi-value text-dark">{{ total_members }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 20%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Directory members</span>
           </div>
         </div>
       </div>
@@ -68,8 +66,7 @@
           <span class="dash-kpi-label">Total Projects</span>
           <span class="dash-kpi-value text-dark">{{ total_projects }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 33%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Tracked projects</span>
           </div>
         </div>
       </div>
@@ -86,8 +83,7 @@
           <span class="dash-kpi-label">Active Departments</span>
           <span class="dash-kpi-value text-dark">{{ active_departments }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up" style="color: #64748b;"><i class="ri-arrow-up-line"></i> 0%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Operational units</span>
           </div>
         </div>
       </div>
@@ -165,7 +161,7 @@
                 <td class="text-muted small">{{ forloop.counter }}</td>
                 <td>
                   <div class="d-flex align-items-center gap-2">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background-color: {{ d.icon_bg }}; color: {{ d.icon_color }}; flex-shrink: 0; font-size: 0.9rem;">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" data-tw-bg="{{ d.icon_bg }}" data-tw-color="{{ d.icon_color }}" style="width: 28px; height: 28px; flex-shrink: 0; font-size: 0.9rem;">
                       <i class="{{ d.icon }}"></i>
                     </div>
                     <span class="fw-semibold text-dark dept-name-text" style="font-size: 0.85rem;">{{ d.name }}</span>
@@ -192,7 +188,7 @@
                 <td class="text-muted small">{{ d.members_count }}</td>
                 <td class="text-muted small">{{ d.projects_count }}</td>
                 <td>
-                  <span class="badge {% if d.is_active %}badge-low{% else %}badge-high{% endif %} dept-status-pill" style="font-size: 0.72rem; font-weight: 500; padding: 3px 8px; border-radius: 4px; {% if d.is_active %}background-color: #dcfce7; color: #16a34a;{% else %}background-color: #fee2e2; color: #ef4444;{% endif %}">
+                  <span class="badge {% if d.is_active %}badge-low{% else %}badge-high{% endif %} dept-status-pill" data-tw-bg="{% if d.is_active %}#dcfce7{% else %}#fee2e2{% endif %}" data-tw-color="{% if d.is_active %}#16a34a{% else %}#ef4444{% endif %}" style="font-size: 0.72rem; font-weight: 500; padding: 3px 8px; border-radius: 4px;">
                     {{ d.status }}
                   </span>
                 </td>
@@ -203,6 +199,7 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="font-size: 0.8rem; border-radius: 8px;">
                       <li><a class="dropdown-item" href="{% url 'departments:department_detail' pk=d.id %}"><i class="ri-eye-line me-2 text-primary"></i>View Full Detail</a></li>
+                      {% if is_admin %}
                       <li><button class="dropdown-item" type="button" onclick="openEditDeptModal({{ d.id }})"><i class="ri-edit-line me-2 text-warning"></i>Edit Department</button></li>
                       <li><hr class="dropdown-divider"></li>
                       <li>
@@ -211,6 +208,7 @@
                           <button type="submit" class="dropdown-item text-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
                         </form>
                       </li>
+                      {% endif %}
                     </ul>
                   </div>
                 </td>
@@ -244,8 +242,8 @@
               <i id="drawerDeptIcon" class="ri-code-s-slash-line"></i>
             </div>
             <div>
-              <h3 class="fs-6 fw-bold text-dark mb-0" id="drawerDeptName">Development</h3>
-              <span class="badge badge-low mt-1" id="drawerDeptStatus" style="background-color: #dcfce7; color: #16a34a; font-size: 0.72rem;">Active</span>
+              <h3 class="fs-6 fw-bold text-dark mb-0" id="drawerDeptName">Select a Department</h3>
+              <span class="badge badge-low mt-1" id="drawerDeptStatus" style="font-size: 0.72rem;">-</span>
             </div>
           </div>
           <div class="dropdown">
@@ -254,7 +252,9 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 0.8rem;">
               <li><a class="dropdown-item" id="drawerDetailLink" href="#"><i class="ri-eye-line me-2"></i>Full Details</a></li>
+              {% if is_admin %}
               <li><button class="dropdown-item" type="button" id="drawerQuickEditBtn"><i class="ri-edit-line me-2"></i>Edit Department</button></li>
+              {% endif %}
             </ul>
           </div>
         </div>
@@ -263,42 +263,44 @@
         <div class="d-flex flex-column gap-2 mb-4 small">
           <div class="d-flex justify-content-between">
             <span class="text-muted"><i class="ri-user-line me-2"></i>Head</span>
-            <span class="text-dark fw-medium" id="drawerHeadName">Aman Sharma</span>
+            <span class="text-dark fw-medium" id="drawerHeadName">-</span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted"><i class="ri-group-line me-2"></i>Members</span>
-            <span class="text-dark fw-medium" id="drawerMembersCount">6</span>
+            <span class="text-dark fw-medium" id="drawerMembersCount">0</span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted"><i class="ri-file-text-line me-2"></i>Projects</span>
-            <span class="text-dark fw-medium" id="drawerProjectsCount">4</span>
+            <span class="text-dark fw-medium" id="drawerProjectsCount">0</span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted"><i class="ri-calendar-line me-2"></i>Created On</span>
-            <span class="text-dark fw-medium" id="drawerCreatedOn">1 Aug 2026</span>
+            <span class="text-dark fw-medium" id="drawerCreatedOn">-</span>
           </div>
           <div class="d-flex flex-column gap-1 mt-2 pt-2 border-top">
             <span class="text-muted"><i class="ri-align-left me-2"></i>Description</span>
-            <p class="text-secondary small mb-0" id="drawerDescription">Handles software development, backend, frontend and technical implementation.</p>
+            <p class="text-secondary small mb-0" id="drawerDescription">Select a department row to view details.</p>
           </div>
           <div class="d-flex justify-content-between mt-2 pt-2 border-top">
             <span class="text-muted"><i class="ri-mail-line me-2"></i>Email</span>
-            <span class="text-dark fw-medium" id="drawerEmail">development@taskwave.com</span>
+            <span class="text-dark fw-medium" id="drawerEmail">-</span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted"><i class="ri-map-pin-line me-2"></i>Location</span>
-            <span class="text-dark fw-medium" id="drawerLocation">Main Office, 2nd Floor</span>
+            <span class="text-dark fw-medium" id="drawerLocation">-</span>
           </div>
         </div>
 
+        {% if is_admin %}
         <button class="btn btn-sm btn-white border w-100 py-2 mb-4 text-dark fw-medium shadow-xs" type="button" id="drawerEditBtn" style="border-radius: 8px; font-size: 0.84rem;">
           Edit Department
         </button>
+        {% endif %}
 
         <!-- Department Members List -->
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h4 class="small fw-bold text-dark mb-0" id="drawerMembersTitle">Department Members (6)</h4>
-          <a href="{% url 'users:member_list' %}" class="small text-decoration-none fw-semibold" id="drawerViewAllMembers" style="color: #ea580c;">View All</a>
+          <h4 class="small fw-bold text-dark mb-0" id="drawerMembersTitle">Department Members</h4>
+          <a href="{% url 'users:member_list' %}" class="small text-decoration-none fw-semibold" id="drawerViewAllMembers" style="color: #38bdf8;">View All</a>
         </div>
 
         <div class="d-flex flex-column gap-2" id="drawerMembersList">

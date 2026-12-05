@@ -1,839 +1,871 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}API documentation and testing - TaskWave{% endblock %}
+{% block title %}{{ task.title }} - TaskWave{% endblock %}
+
+{% block extra_css %}
+<style>
+  .td-card {
+    background: rgba(11, 21, 41, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    box-shadow: 0 0 24px rgba(14, 165, 233, 0.08);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 20px;
+    color: #e2e8f0;
+  }
+
+  .td-header-card {
+    background: linear-gradient(135deg, rgba(13, 25, 48, 0.96), rgba(16, 33, 66, 0.9));
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    box-shadow: 0 8px 32px rgba(2, 6, 23, 0.55);
+    border-radius: 16px;
+    padding: 24px 26px;
+    margin-bottom: 22px;
+  }
+
+  .td-title {
+    color: #f8fafc;
+    font-weight: 800;
+    font-size: 1.55rem;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .td-section-title {
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .td-pill {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .td-pill-id {
+    background: rgba(15, 23, 42, 0.85);
+    color: #7dd3fc;
+    font-family: ui-monospace, monospace;
+  }
+
+  .td-prio-critical, .td-prio-high {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+
+  .td-prio-medium {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.35);
+  }
+
+  .td-prio-low {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+    border-color: rgba(74, 222, 128, 0.35);
+  }
+
+  .td-status-completed {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.4);
+  }
+
+  .td-status-active {
+    background: rgba(37, 99, 235, 0.22);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.4);
+  }
+
+  .td-tabs-wrap {
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+    padding-bottom: 4px;
+  }
+
+  .td-tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 9px 15px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .td-tab-btn:hover {
+    color: #e0f2fe;
+    background: rgba(30, 58, 138, 0.35);
+    border-color: rgba(56, 189, 248, 0.25);
+  }
+
+  .td-tab-btn.active {
+    color: #f8fafc;
+    background: rgba(37, 99, 235, 0.32);
+    border-color: rgba(56, 189, 248, 0.48);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+  }
+
+  .td-count-badge {
+    background: rgba(15, 23, 42, 0.85);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
+  .td-file-tile {
+    background: rgba(15, 28, 54, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: all 0.2s ease;
+  }
+
+  .td-file-tile:hover {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(23, 44, 82, 0.92);
+  }
+
+  .td-subtask-row {
+    background: rgba(15, 28, 54, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .td-subtask-row:hover {
+    border-color: rgba(56, 189, 248, 0.4);
+    background: rgba(20, 39, 74, 0.88);
+  }
+
+  .td-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+    font-size: 0.86rem;
+    gap: 12px;
+  }
+
+  .td-meta-row:last-child {
+    border-bottom: none;
+  }
+
+  .td-meta-label {
+    color: #94a3b8;
+    font-weight: 600;
+  }
+
+  .td-meta-value {
+    color: #f1f5f9;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .td-input-dark, .td-card input, .td-card textarea, .td-card select {
+    background: rgba(7, 14, 28, 0.9) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    color: #f8fafc !important;
+    border-radius: 8px;
+  }
+
+  .td-input-dark:focus, .td-card input:focus, .td-card textarea:focus, .td-card select:focus {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+  }
+
+  .td-timeline-item {
+    position: relative;
+    padding-left: 24px;
+    padding-bottom: 16px;
+    border-left: 2px solid rgba(56, 189, 248, 0.28);
+    margin-left: 8px;
+  }
+
+  .td-timeline-item:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+  }
+
+  .td-timeline-dot {
+    position: absolute;
+    left: -7px;
+    top: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #38bdf8;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-0">
-  <!-- Top Navigation Link -->
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <a href="{% url 'tasks:task_list' %}" class="text-decoration-none text-secondary small fw-medium">
-      <i class="ri-arrow-left-line me-1"></i>Back to Tasks
+<div class="container-fluid py-2">
+  {{ chart_data|json_script:"taskSubtaskChartData" }}
+
+  <!-- Breadcrumb -->
+  <div class="mb-3 d-flex align-items-center gap-2 small" style="color: #94a3b8;">
+    <a href="{% url 'tasks:task_list' %}" class="text-decoration-none fw-semibold" style="color: #7dd3fc;">
+      <i class="ri-arrow-left-line me-1"></i> Tasks
     </a>
+    <span>/</span>
+    {% if task.project %}
+    <a href="{% url 'projects:project_detail' task.project.pk %}" class="text-decoration-none" style="color: #cbd5e1;">{{ task.project.name }}</a>
+    <span>/</span>
+    {% endif %}
+    <span class="fw-semibold" style="color: #f8fafc;">{{ task.task_number }}</span>
   </div>
 
-  <!-- Header Section -->
-  <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
-    <div class="d-flex align-items-start gap-3">
-      <div style="width: 44px; height: 44px; border-radius: 10px; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; flex-shrink: 0;">
-        &lt;/&gt;
-      </div>
+  <!-- Header Card -->
+  <div class="td-header-card">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
       <div>
-        <div class="text-muted small fw-semibold mb-1">#TW-{{ task.task_number|default:task.id|default:"1024" }}</div>
-        <h1 class="page-title mb-1" style="font-size: 22px;">{{ task.title|default:"API documentation and testing" }}</h1>
-        <div class="page-subtitle mb-2" style="max-width: 720px; font-size: 13px; color: #64748b;">
-          {{ task.description|default:"Create complete API documentation for the backend services and perform testing for all endpoints. Ensure proper request/response examples and error handling documentation." }}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="td-pill td-pill-id">{{ task.task_number }}</span>
+          <span class="td-pill td-prio-{{ task.priority|default:'medium' }}">
+            <i class="ri-flag-line"></i> {{ task.get_priority_display }}
+          </span>
+          {% if task.status == 'completed' %}
+          <span class="td-pill td-status-completed">
+            <i class="ri-checkbox-circle-line"></i> {{ task.get_status_display }} ({{ progress_pct }}%)
+          </span>
+          {% else %}
+          <span class="td-pill td-status-active">
+            <i class="ri-loader-4-line"></i> {{ task.get_status_display }} ({{ progress_pct }}%)
+          </span>
+          {% endif %}
+          {% if is_overdue %}
+          <span class="td-pill td-prio-high"><i class="ri-alarm-warning-line"></i> Overdue</span>
+          {% endif %}
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <span class="badge px-2.5 py-1 text-purple fw-medium" style="background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff; border-radius: 6px; font-size: 11.5px;">
-            <i class="ri-star-line me-1"></i>High Priority
-          </span>
-          <span class="badge px-2.5 py-1 text-primary fw-medium" style="background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; border-radius: 6px; font-size: 11.5px;">
-            <i class="ri-checkbox-blank-circle-fill me-1" style="font-size: 6px;"></i>In Progress
-          </span>
-          <span class="badge px-2.5 py-1 text-secondary fw-medium" style="background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 11.5px;">
-            <i class="ri-folder-line me-1"></i>TaskWave (Main System)
-          </span>
-          <span class="badge px-2.5 py-1 text-secondary fw-medium" style="background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 11.5px;">
-            <i class="ri-building-line me-1"></i>Development
+
+        <h1 class="td-title mb-2">{{ task.title }}</h1>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 small" style="color: #94a3b8;">
+          <span><i class="ri-folder-3-line me-1" style="color: #38bdf8;"></i>{{ task.project.name|default:"Independent Task" }}</span>
+          <span><i class="ri-building-2-line me-1" style="color: #38bdf8;"></i>{{ task.department.name|default:"General" }}</span>
+          <span>
+            <i class="ri-calendar-event-line me-1" style="color: #38bdf8;"></i>
+            Due: <strong style="color: #f8fafc;">{{ task.due_date|date:"d M Y"|default:"No deadline" }}</strong>
+            {% if days_remaining is not None and task.status != 'completed' %}
+              {% if days_remaining >= 0 %}
+                ({{ days_remaining }}d left)
+              {% else %}
+                (Past due)
+              {% endif %}
+            {% endif %}
           </span>
         </div>
       </div>
-    </div>
 
-    <!-- Right Header Elements -->
-    <div class="d-flex align-items-center gap-3">
-      <!-- Due Date Card -->
-      <div class="d-flex align-items-center gap-2.5 p-2 px-3 border rounded-3 bg-white" style="border-color: #fee2e2 !important; background: #fffdfd;">
-        <div style="width: 34px; height: 34px; border-radius: 8px; background: #fef2f2; color: #ef4444; display: flex; align-items: center; justify-content: center; font-size: 18px;">
-          <i class="ri-calendar-event-line"></i>
-        </div>
-        <div>
-          <div class="text-muted" style="font-size: 10px; text-transform: uppercase; font-weight: 600;">Due Date</div>
-          <div class="fw-bold text-dark" style="font-size: 13px;">14 Oct 2026</div>
-          <div class="text-danger fw-semibold" style="font-size: 10.5px;">2 days remaining</div>
-        </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if can_manage_task %}
+        <form action="{% url 'tasks:update_progress' task.pk %}" method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="mark_finished">
+          <button type="submit" class="btn btn-sm fw-bold px-3 py-2" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 10px;">
+            <i class="ri-checkbox-circle-line me-1"></i>
+            {% if task.status == 'completed' %}Finished (100%){% else %}Mark Finished (100%){% endif %}
+          </button>
+        </form>
+        <a href="{% url 'tasks:task_edit' task.pk %}" class="btn btn-sm fw-semibold px-3 py-2" style="background: rgba(30, 58, 138, 0.45); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px;">
+          <i class="ri-edit-line me-1"></i> Edit
+        </a>
+        <a href="{% url 'tasks:task_delete' task.pk %}" class="btn btn-sm fw-semibold px-3 py-2" style="background: rgba(127, 29, 29, 0.35); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); border-radius: 10px;">
+          <i class="ri-delete-bin-line me-1"></i> Delete
+        </a>
+        {% else %}
+        <button type="button" class="btn btn-sm fw-bold px-3 py-2" onclick="switchTaskTab('submissions')" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 10px;">
+          <i class="ri-upload-cloud-2-line me-1"></i> Submit Work
+        </button>
+        {% endif %}
       </div>
-
-      <!-- Action Buttons -->
-      {% if is_lead_or_above or task.created_by == request.user %}
-      <a href="{% url 'tasks:task_edit' task.pk|default:1 %}" class="btn bg-white border text-dark fw-medium px-3 py-2" style="border-radius: 8px; font-size: 13px;">
-        <i class="ri-pencil-line me-1"></i>Edit Task
-      </a>
-      <button class="btn text-white fw-medium px-3 py-2" style="background-color: #10b981; border-radius: 8px; font-size: 13px;">
-        <i class="ri-check-line me-1"></i>Mark Complete
-      </button>
-      {% endif %}
-      <button class="btn bg-white border text-secondary px-2.5 py-2" style="border-radius: 8px;">
-        <i class="ri-more-2-line"></i>
-      </button>
     </div>
   </div>
 
   <!-- Navigation Tabs -->
-  <ul class="nav nav-tabs border-bottom mb-4" id="taskDetailTabs" role="tablist" style="border-color: #edf2f7 !important;">
-    <li class="nav-item">
-      <button class="nav-link active fw-semibold px-4 py-2.5 text-dark" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" style="border-top: none; border-left: none; border-right: none; border-bottom: 2px solid #b45309; font-size: 13.5px;">
-        <i class="ri-layout-grid-line me-1 text-warning"></i>Overview
-      </button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link fw-semibold px-4 py-2.5 text-secondary" id="submissions-tab" data-bs-toggle="tab" data-bs-target="#submissions" type="button" style="border: none; font-size: 13.5px;">
-        <i class="ri-file-upload-line me-1"></i>Submissions
-      </button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link fw-semibold px-4 py-2.5 text-secondary" id="comments-tab" data-bs-toggle="tab" data-bs-target="#comments" type="button" style="border: none; font-size: 13.5px;">
-        <i class="ri-chat-3-line me-1"></i>Comments
-      </button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link fw-semibold px-4 py-2.5 text-secondary" id="files-tab" data-bs-toggle="tab" data-bs-target="#files" type="button" style="border: none; font-size: 13.5px;">
-        <i class="ri-folder-line me-1"></i>Files
-      </button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link fw-semibold px-4 py-2.5 text-secondary" id="activity-tab" data-bs-toggle="tab" data-bs-target="#activity" type="button" style="border: none; font-size: 13.5px;">
-        <i class="ri-history-line me-1"></i>Activity
-      </button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link fw-semibold px-4 py-2.5 text-secondary" id="timelog-tab" data-bs-toggle="tab" data-bs-target="#timelog" type="button" style="border: none; font-size: 13.5px;">
-        <i class="ri-time-line me-1"></i>Time Log
-      </button>
-    </li>
-  </ul>
+  <div class="td-tabs-wrap" id="taskDetailTabs">
+    <button type="button" class="td-tab-btn active" data-tab="overview" onclick="switchTaskTab('overview', this)">
+      <i class="ri-file-list-3-line"></i> Overview
+    </button>
+    <button type="button" class="td-tab-btn" data-tab="submissions" onclick="switchTaskTab('submissions', this)">
+      <i class="ri-send-plane-line"></i> Submissions <span class="td-count-badge">{{ submissions.count }}</span>
+    </button>
+    <button type="button" class="td-tab-btn" data-tab="comments" onclick="switchTaskTab('comments', this)">
+      <i class="ri-chat-3-line"></i> Comments <span class="td-count-badge">{{ comments.count }}</span>
+    </button>
+    <button type="button" class="td-tab-btn" data-tab="files" onclick="switchTaskTab('files', this)">
+      <i class="ri-folder-open-line"></i> Files <span class="td-count-badge">{{ all_files_count }}</span>
+    </button>
+    <button type="button" class="td-tab-btn" data-tab="activity" onclick="switchTaskTab('activity', this)">
+      <i class="ri-history-line"></i> Activity <span class="td-count-badge">{{ status_history.count }}</span>
+    </button>
+    <button type="button" class="td-tab-btn" data-tab="timelog" onclick="switchTaskTab('timelog', this)">
+      <i class="ri-time-line"></i> Time Log
+    </button>
+  </div>
 
-  <!-- Tab Content -->
-  <div class="tab-content" id="taskDetailTabContent">
-    <!-- 1. OVERVIEW TAB (Matches API_documentation_and_testing.jpeg) -->
-    <div class="tab-pane fade show active" id="overview" role="tabpanel">
-      <div class="row g-4">
-        <!-- Left Main Column (65%) -->
-        <div class="col-lg-8">
-          <!-- Task Description Card -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <div style="width: 24px; height: 24px; border-radius: 6px; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center;">
-                <i class="ri-edit-line" style="font-size: 15px;"></i>
-              </div>
-              <h5 class="fw-bold text-dark mb-0 fs-6">Task Description</h5>
-            </div>
-            <div class="text-secondary small" style="line-height: 1.7; font-size: 13.5px;">
-              Write detailed API documentation for all backend endpoints including:
-              <ul class="mt-2 mb-0 ps-3">
-                <li>Endpoint URL and method</li>
-                <li>Request parameters</li>
-                <li>Response examples</li>
-                <li>Error handling</li>
-                <li>Authentication details</li>
-                <li>Test all endpoints using Postman and document the test results.</li>
-              </ul>
-            </div>
+  <!-- TAB: OVERVIEW -->
+  <div id="tab-overview" class="task-tab-pane">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <!-- Description -->
+        <div class="td-card">
+          <h5 class="td-section-title"><i class="ri-article-line" style="color: #38bdf8;"></i> Task Description</h5>
+          <div style="color: #cbd5e1; line-height: 1.75; font-size: 0.94rem;">
+            {% if task.description %}
+              {{ task.description|linebreaksbr }}
+            {% else %}
+              <span class="fst-italic" style="color: #94a3b8;">No task description has been entered yet.</span>
+            {% endif %}
           </div>
 
-          <!-- Attachments Card -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <div class="d-flex align-items-center gap-2">
-                <div style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                  <i class="ri-attachment-2" style="font-size: 15px;"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-0 fs-6">Attachments</h5>
-              </div>
-              <button class="btn btn-sm bg-white border text-dark fw-medium px-2.5 py-1" style="border-radius: 6px; font-size: 12px;">
-                <i class="ri-upload-2-line me-1"></i>Upload File
-              </button>
-            </div>
-            <div class="row g-3">
-              <div class="col-md-4">
-                <div class="p-2.5 border rounded-3 bg-white d-flex align-items-center justify-content-between">
-                  <div class="d-flex align-items-center gap-2">
-                    <img src="{% static 'img/files/file_docx.svg' %}" width="32" height="32" alt="DOCX">
-                    <div>
-                      <div class="fw-semibold text-dark small text-truncate" style="max-width: 110px;">api_structure.docx</div>
-                      <div class="text-muted" style="font-size: 11px;">245 KB • 12 Oct 2026</div>
-                    </div>
-                  </div>
-                  <i class="ri-download-line text-muted cursor-pointer"></i>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="p-2.5 border rounded-3 bg-white d-flex align-items-center justify-content-between">
-                  <div class="d-flex align-items-center gap-2">
-                    <div class="rounded d-flex align-items-center justify-content-center text-white fw-bold" style="width: 32px; height: 32px; background: #ea580c; font-size: 11px;">&lt;/&gt;</div>
-                    <div>
-                      <div class="fw-semibold text-dark small text-truncate" style="max-width: 110px;">sample_response.json</div>
-                      <div class="text-muted" style="font-size: 11px;">12 KB • 12 Oct 2026</div>
-                    </div>
-                  </div>
-                  <i class="ri-download-line text-muted cursor-pointer"></i>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="p-2.5 border rounded-3 bg-white d-flex align-items-center justify-content-between">
-                  <div class="d-flex align-items-center gap-2">
-                    <img src="{% static 'img/files/file_pdf.svg' %}" width="32" height="32" alt="PDF">
-                    <div>
-                      <div class="fw-semibold text-dark small text-truncate" style="max-width: 110px;">api_reference.pdf</div>
-                      <div class="text-muted" style="font-size: 11px;">1.2 MB • 11 Oct 2026</div>
-                    </div>
-                  </div>
-                  <i class="ri-download-line text-muted cursor-pointer"></i>
-                </div>
-              </div>
-            </div>
+          {% if tags_list %}
+          <div class="d-flex flex-wrap gap-2 mt-3 pt-3" style="border-top: 1px solid rgba(56, 189, 248, 0.15);">
+            {% for tag in tags_list %}
+            <span class="td-pill" style="background: rgba(30, 58, 138, 0.35); color: #93c5fd;">#{{ tag }}</span>
+            {% endfor %}
           </div>
-
-          <!-- Subtasks Card -->
-          <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <div class="d-flex align-items-center gap-2">
-                <div style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                  <i class="ri-list-check" style="font-size: 15px;"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-0 fs-6">Subtasks (3/5 completed)</h5>
-              </div>
-              <button class="btn btn-sm bg-white border text-dark fw-medium px-2.5 py-1" style="border-radius: 6px; font-size: 12px;">
-                <i class="ri-add-line me-1"></i>Add Subtask
-              </button>
-            </div>
-
-            <!-- Progress bar -->
-            <div class="d-flex align-items-center gap-3 mb-3">
-              <div class="progress flex-grow-1" style="height: 6px; background-color: #f1f5f9; border-radius: 999px;">
-                <div class="progress-bar bg-success" style="width: 60%; border-radius: 999px; background-color: #10b981 !important;"></div>
-              </div>
-              <span class="small fw-bold text-secondary">60%</span>
-            </div>
-
-            <div class="d-flex flex-column gap-2">
-              <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                <div class="d-flex align-items-center gap-2">
-                  <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                  <span class="small text-dark fw-medium">Create API endpoint list</span>
-                </div>
-                <div class="d-flex align-items-center gap-3 text-muted small">
-                  <span><i class="ri-calendar-line me-1"></i>12 Oct 2026</span>
-                  <i class="ri-more-2-fill cursor-pointer"></i>
-                </div>
-              </div>
-              <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                <div class="d-flex align-items-center gap-2">
-                  <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                  <span class="small text-dark fw-medium">Write request/response examples</span>
-                </div>
-                <div class="d-flex align-items-center gap-3 text-muted small">
-                  <span><i class="ri-calendar-line me-1"></i>13 Oct 2026</span>
-                  <i class="ri-more-2-fill cursor-pointer"></i>
-                </div>
-              </div>
-              <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                <div class="d-flex align-items-center gap-2">
-                  <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                  <span class="small text-dark fw-medium">Test all endpoints</span>
-                </div>
-                <div class="d-flex align-items-center gap-3 text-muted small">
-                  <span><i class="ri-calendar-line me-1"></i>13 Oct 2026</span>
-                  <i class="ri-more-2-fill cursor-pointer"></i>
-                </div>
-              </div>
-              <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                <div class="d-flex align-items-center gap-2">
-                  <input class="form-check-input mt-0" type="checkbox" style="border-color: #cbd5e1;">
-                  <span class="small text-dark fw-medium">Add error handling documentation</span>
-                </div>
-                <div class="d-flex align-items-center gap-3 text-muted small">
-                  <span><i class="ri-calendar-line me-1"></i>14 Oct 2026</span>
-                  <i class="ri-more-2-fill cursor-pointer"></i>
-                </div>
-              </div>
-              <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                <div class="d-flex align-items-center gap-2">
-                  <input class="form-check-input mt-0" type="checkbox" style="border-color: #cbd5e1;">
-                  <span class="small text-dark fw-medium">Review and finalize documentation</span>
-                </div>
-                <div class="d-flex align-items-center gap-3 text-muted small">
-                  <span><i class="ri-calendar-line me-1"></i>14 Oct 2026</span>
-                  <i class="ri-more-2-fill cursor-pointer"></i>
-                </div>
-              </div>
-            </div>
-          </div>
+          {% endif %}
         </div>
 
-        <!-- Right Column (35%) -->
-        <div class="col-lg-4">
-          <!-- 1. Task Information Card -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <div style="width: 24px; height: 24px; border-radius: 6px; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center;">
-                <i class="ri-file-list-3-line" style="font-size: 15px;"></i>
-              </div>
-              <h5 class="fw-bold text-dark mb-0 fs-6">Task Information</h5>
-            </div>
-
-            <div class="d-flex flex-column gap-3">
-              <!-- Assignee -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-user-line text-muted"></i>
-                  <span class="small text-muted">Assignee</span>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                  <img src="{% static 'img/avatars/rahul_kumar.jpg' %}" class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
-                  <span class="small fw-semibold text-dark">Rahul Kumar</span>
-                  <a href="#" class="small text-decoration-none text-primary ms-1">Change</a>
-                </div>
-              </div>
-
-              <!-- Created By -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-user-follow-line text-muted"></i>
-                  <span class="small text-muted">Created By</span>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                  <img src="{% static 'img/avatars/aman_sharma.jpg' %}" class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
-                  <div class="text-end">
-                    <div class="small fw-semibold text-dark">Aman Sharma</div>
-                    <div class="text-muted" style="font-size: 10px;">12 Oct 2026, 10:30 AM</div>
+        <!-- Attached Files Preview -->
+        <div class="td-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="td-section-title mb-0"><i class="ri-attachment-2" style="color: #38bdf8;"></i> Task Files ({{ all_files_count }})</h5>
+            <button type="button" class="btn btn-sm fw-semibold" onclick="switchTaskTab('files')" style="background: rgba(30, 58, 138, 0.45); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px;">
+              <i class="ri-upload-2-line me-1"></i> Add File
+            </button>
+          </div>
+          {% if attachments or task_files %}
+          <div class="row g-2">
+            {% for att in attachments|slice:":4" %}
+            <div class="col-md-6">
+              <div class="td-file-tile">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                  <i class="ri-file-text-line fs-4" style="color: #38bdf8;"></i>
+                  <div class="text-truncate">
+                    <div class="fw-semibold small text-truncate" style="color: #f8fafc;">{{ att.original_filename }}</div>
+                    <div style="font-size: 0.72rem; color: #94a3b8;">{{ att.file_size_display }}</div>
                   </div>
                 </div>
-              </div>
-
-              <!-- Project -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-folder-line text-muted"></i>
-                  <span class="small text-muted">Project</span>
-                </div>
-                <span class="small fw-semibold text-dark">TaskWave (Main System)</span>
-              </div>
-
-              <!-- Department -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-building-line text-muted"></i>
-                  <span class="small text-muted">Department</span>
-                </div>
-                <span class="small fw-semibold text-dark">Development</span>
-              </div>
-
-              <!-- Start Date -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-calendar-line text-muted"></i>
-                  <span class="small text-muted">Start Date</span>
-                </div>
-                <span class="small fw-semibold text-dark">12 Oct 2026</span>
-              </div>
-
-              <!-- Due Date -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-calendar-event-line text-muted"></i>
-                  <span class="small text-muted">Due Date</span>
-                </div>
-                <span class="small fw-semibold text-dark">14 Oct 2026</span>
-              </div>
-
-              <!-- Estimated Hours -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-time-line text-muted"></i>
-                  <span class="small text-muted">Estimated Hours</span>
-                </div>
-                <span class="small fw-semibold text-dark">8 hours</span>
-              </div>
-
-              <!-- Priority -->
-              <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-flag-line text-muted"></i>
-                  <span class="small text-muted">Priority</span>
-                </div>
-                <span class="small fw-semibold text-danger">⚑ High</span>
-              </div>
-
-              <!-- Status -->
-              <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-checkbox-circle-line text-muted"></i>
-                  <span class="small text-muted">Status</span>
-                </div>
-                <span class="small fw-semibold text-primary"><i class="ri-checkbox-blank-circle-fill me-1" style="font-size: 7px;"></i>In Progress</span>
+                <a href="{{ att.file.url }}" target="_blank" class="btn btn-sm" style="color: #7dd3fc;"><i class="ri-download-2-line"></i></a>
               </div>
             </div>
+            {% endfor %}
+            {% for pf in task_files|slice:":4" %}
+            <div class="col-md-6">
+              <div class="td-file-tile">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                  <i class="ri-folder-zip-line fs-4" style="color: #60a5fa;"></i>
+                  <div class="text-truncate">
+                    <div class="fw-semibold small text-truncate" style="color: #f8fafc;">{{ pf.original_filename }}</div>
+                    <div style="font-size: 0.72rem; color: #94a3b8;">{{ pf.get_submission_status_display }}</div>
+                  </div>
+                </div>
+                <a href="{{ pf.file.url }}" target="_blank" class="btn btn-sm" style="color: #7dd3fc;"><i class="ri-download-2-line"></i></a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="small" style="color: #94a3b8;">No files attached to this task yet.</div>
+          {% endif %}
+        </div>
+
+        <!-- Subtasks Checklist -->
+        <div class="td-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="td-section-title mb-0"><i class="ri-list-check-2" style="color: #38bdf8;"></i> Subtasks &amp; Milestones</h5>
+            <span class="small fw-semibold" id="subtaskSummaryText" style="color: #7dd3fc;">
+              {{ subtasks_completed }}/{{ subtasks_total }} completed ({{ subtasks_pct }}%)
+            </span>
           </div>
 
-          <!-- 2. Progress Donut Card -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <div style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                <i class="ri-pie-chart-line" style="font-size: 15px;"></i>
-              </div>
-              <h5 class="fw-bold text-dark mb-0 fs-6">Progress</h5>
-            </div>
-
-            <div class="d-flex align-items-center justify-content-between">
-              <!-- Donut Chart with center text -->
-              <div style="position: relative; width: 120px; height: 120px;">
-                <canvas id="taskDetailProgressChart"></canvas>
-                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
-                  <div class="fw-bold text-dark" style="font-size: 18px; line-height: 1;">60%</div>
-                  <div class="text-muted" style="font-size: 9.5px;">Completed</div>
-                </div>
-              </div>
-
-              <!-- Legend -->
-              <div class="d-flex flex-column gap-2">
-                <div class="d-flex align-items-center justify-content-between gap-4">
-                  <span class="small text-muted"><i class="ri-checkbox-blank-circle-fill me-1" style="font-size: 7px; color: #10b981;"></i>Completed</span>
-                  <span class="small fw-bold text-dark">3</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between gap-4">
-                  <span class="small text-muted"><i class="ri-checkbox-blank-circle-fill me-1" style="font-size: 7px; color: #3b82f6;"></i>In Progress</span>
-                  <span class="small fw-bold text-dark">1</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between gap-4">
-                  <span class="small text-muted"><i class="ri-checkbox-blank-circle-fill me-1" style="font-size: 7px; color: #94a3b8;"></i>Not Started</span>
-                  <span class="small fw-bold text-dark">1</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between gap-4">
-                  <span class="small text-muted"><i class="ri-checkbox-blank-circle-fill me-1" style="font-size: 7px; color: #ef4444;"></i>Overdue</span>
-                  <span class="small fw-bold text-dark">0</span>
-                </div>
-              </div>
-            </div>
+          <div class="progress mb-3" style="height: 8px; background: rgba(15, 23, 42, 0.9); border-radius: 999px;">
+            <div class="progress-bar" id="subtaskProgressBar" data-tw-width="{{ subtasks_pct }}%" style="background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
           </div>
 
-          <!-- 3. Related Tasks Card -->
-          <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <div class="d-flex align-items-center gap-2">
-                <div style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                  <i class="ri-links-line" style="font-size: 15px;"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-0 fs-6">Related Tasks</h5>
-              </div>
-              <a href="{% url 'tasks:task_list' %}" class="small text-decoration-none text-muted">View All</a>
-            </div>
-
-            <div class="d-flex flex-column gap-3">
-              <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-checkbox-circle-fill text-success" style="font-size: 16px;"></i>
-                  <div>
-                    <div class="fw-semibold text-dark small">Database optimization</div>
-                    <div class="text-muted" style="font-size: 11px;">#TW-1025</div>
-                  </div>
-                </div>
-                <span class="badge px-2 py-1 text-success fw-medium" style="background: #ecfdf5; border-radius: 6px; font-size: 11px;">Completed</span>
-              </div>
-              <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-circle-line text-primary" style="font-size: 16px;"></i>
-                  <div>
-                    <div class="fw-semibold text-dark small">UI design revisions</div>
-                    <div class="text-muted" style="font-size: 11px;">#TW-1026</div>
-                  </div>
-                </div>
-                <span class="badge px-2 py-1 text-primary fw-medium" style="background: #eff6ff; border-radius: 6px; font-size: 11px;">In Progress</span>
-              </div>
-              <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="ri-circle-line text-warning" style="font-size: 16px;"></i>
-                  <div>
-                    <div class="fw-semibold text-dark small">Testing & bug fixes</div>
-                    <div class="text-muted" style="font-size: 11px;">#TW-1027</div>
-                  </div>
-                </div>
-                <span class="badge px-2 py-1 text-warning fw-medium" style="background: #fffbeb; color: #b45309 !important; border-radius: 6px; font-size: 11px;">Pending</span>
-              </div>
-            </div>
+          {% for st in subtasks %}
+          <div class="td-subtask-row">
+            <label class="d-flex align-items-center gap-2 mb-0 flex-grow-1" style="cursor: pointer;">
+              <input type="checkbox" class="form-check-input mt-0 subtask-toggle" data-url="{% url 'tasks:toggle_subtask' task.pk st.pk %}" {% if st.is_completed %}checked{% endif %}>
+              <span class="subtask-label {% if st.is_completed %}text-decoration-line-through{% endif %}" data-tw-color="{% if st.is_completed %}#94a3b8{% else %}#f8fafc{% endif %}" style="font-size: 0.9rem;">
+                {{ st.title }}
+              </span>
+            </label>
+            {% if st.due_date %}
+            <span class="small" style="color: #94a3b8;">{{ st.due_date|date:"d M" }}</span>
+            {% endif %}
           </div>
+          {% empty %}
+          <div class="small mb-3" style="color: #94a3b8;">No subtasks added for this task yet.</div>
+          {% endfor %}
+
+          <form action="{% url 'tasks:add_subtask' task.pk %}" method="post" class="d-flex gap-2 mt-3 pt-3" style="border-top: 1px solid rgba(56, 189, 248, 0.15);">
+            {% csrf_token %}
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="Add a new subtask milestone..." required>
+            <input type="date" name="due_date" class="form-control form-control-sm" style="max-width: 165px;">
+            <button type="submit" class="btn btn-sm fw-bold px-3" style="background: #2563eb; color: #fff; border-radius: 8px; white-space: nowrap;">
+              <i class="ri-add-line"></i> Add
+            </button>
+          </form>
         </div>
       </div>
-    </div>
 
-    <!-- 2. SUBMISSIONS TAB (Matches task_submission_and_review.jpeg) -->
-    <div class="tab-pane fade" id="submissions" role="tabpanel">
-      <div class="row g-4">
-        <!-- Left Column: Submit Task -->
-        <div class="col-lg-8">
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <div style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                <i class="ri-upload-2-line" style="font-size: 15px;"></i>
+      <div class="col-lg-4">
+        <!-- Task Information -->
+        <div class="td-card">
+          <h5 class="td-section-title"><i class="ri-information-line" style="color: #38bdf8;"></i> Task Information</h5>
+
+          <div class="td-meta-row">
+            <span class="td-meta-label">Assigned To</span>
+            <div class="td-meta-value">
+              {% for u in task.assignees.all %}
+              <div class="d-flex align-items-center justify-content-end gap-2 mb-1">
+                <span class="fw-semibold">{{ u.get_full_name|default:u.email }}</span>
+                <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold" style="width: 24px; height: 24px; font-size: 0.68rem; background: rgba(37, 99, 235, 0.45); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.4);">{{ u.get_initials }}</span>
               </div>
-              <h5 class="fw-bold text-dark mb-0 fs-6">Submit Task</h5>
+              {% empty %}
+              <span style="color: #94a3b8;">Unassigned</span>
+              {% endfor %}
             </div>
-            <div class="text-muted small mb-3">Upload your work, add comments, and submit for review.</div>
+          </div>
 
-            <!-- Submission Comments -->
-            <div class="mb-3">
-              <label class="form-label small fw-semibold text-dark mb-1">Submission Comments <span class="text-danger">*</span></label>
-              <!-- Rich Toolbar -->
-              <div class="d-flex align-items-center gap-2 p-2 border border-bottom-0 bg-light" style="border-top-left-radius: 8px; border-top-right-radius: 8px; border-color: #e2e8f0 !important;">
-                <select class="form-select form-select-sm border-0 bg-transparent text-secondary fw-medium" style="width: auto; font-size: 12px;">
-                  <option>Normal</option>
-                  <option>Heading</option>
-                </select>
-                <div class="vr" style="height: 16px;"></div>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0 fw-bold">B</button>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0 fst-italic">I</button>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0 text-decoration-underline">U</button>
-                <div class="vr" style="height: 16px;"></div>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0"><i class="ri-list-unordered"></i></button>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0"><i class="ri-list-ordered"></i></button>
-                <div class="vr" style="height: 16px;"></div>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0"><i class="ri-link"></i></button>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0"><i class="ri-image-line"></i></button>
-                <button type="button" class="btn btn-sm text-secondary p-0 px-1 border-0"><i class="ri-code-line"></i></button>
-              </div>
-              <textarea class="form-control border-top-0" rows="4" style="border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; border-color: #e2e8f0; font-size: 13.5px; line-height: 1.6;">I have completed the API documentation as per the requirements. All endpoints are documented with request/response examples, authentication details, and error handling. I have also tested all endpoints using Postman.</textarea>
+          <div class="td-meta-row">
+            <span class="td-meta-label">Assigned By</span>
+            <span class="td-meta-value">{{ task.created_by.get_full_name|default:task.created_by.email|default:"System" }}</span>
+          </div>
+
+          <div class="td-meta-row">
+            <span class="td-meta-label">Project</span>
+            <span class="td-meta-value">{{ task.project.name|default:"Independent Task" }}</span>
+          </div>
+
+          <div class="td-meta-row">
+            <span class="td-meta-label">Department</span>
+            <span class="td-meta-value">{{ task.department.name|default:"General" }}</span>
+          </div>
+
+          <div class="td-meta-row">
+            <span class="td-meta-label">Start Date</span>
+            <span class="td-meta-value">{{ task.start_date|date:"d M Y"|default:"Not set" }}</span>
+          </div>
+
+          <div class="td-meta-row">
+            <span class="td-meta-label">Due Date</span>
+            <span class="td-meta-value">{{ task.due_date|date:"d M Y"|default:"Not set" }}</span>
+          </div>
+
+          <div class="td-meta-row">
+            <span class="td-meta-label">Hours Logged</span>
+            <span class="td-meta-value" style="color: #7dd3fc;">{{ actual_hrs|floatformat:1 }} / {{ estimated_hrs|floatformat:1 }} hrs</span>
+          </div>
+
+          {% if can_manage_task %}
+          <form action="{% url 'tasks:update_progress' task.pk %}" method="post" class="mt-3 pt-3" style="border-top: 1px solid rgba(56, 189, 248, 0.15);">
+            {% csrf_token %}
+            <label class="form-label small fw-bold" style="color: #93c5fd;">Teacher Progress Control ({{ progress_pct }}%)</label>
+            <div class="d-flex gap-2 mb-2">
+              <input type="number" name="progress" min="0" max="100" value="{{ progress_pct }}" class="form-control form-control-sm">
+              <select name="status" class="form-select form-select-sm">
+                {% for val, lbl in task.STATUS_CHOICES %}
+                <option value="{{ val }}" {% if task.status == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
             </div>
+            <button type="submit" class="btn btn-sm w-100 fw-semibold" style="background: rgba(37, 99, 235, 0.35); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px;">
+              Update Progress &amp; Status
+            </button>
+          </form>
+          {% endif %}
+        </div>
 
-            <!-- Upload Files -->
-            <div class="mb-4">
-              <label class="form-label small fw-semibold text-dark mb-1">Upload Files <span class="text-danger">*</span></label>
-              <div class="border border-dashed rounded-3 p-3 text-center mb-3" style="border-color: #cbd5e1 !important; background-color: #fafbfc;">
-                <i class="ri-upload-cloud-line text-secondary" style="font-size: 24px;"></i>
-                <div class="fw-medium text-dark small mt-1">Drag & drop files here or click to upload</div>
-                <div class="text-muted" style="font-size: 11px;">Supported formats: PDF, DOC, DOCX, PNG, JPG, ZIP (Max 10MB each)</div>
-              </div>
-
-              <!-- Attached file rows -->
-              <div class="d-flex flex-column gap-2">
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <img src="{% static 'img/files/file_pdf.svg' %}" width="28" height="28" alt="PDF">
-                    <span class="small text-dark fw-medium">api_documentation.pdf</span>
-                  </div>
-                  <div class="d-flex align-items-center gap-3 text-muted small">
-                    <span>1.2 MB • 13 Oct 2026</span>
-                    <i class="ri-close-line cursor-pointer"></i>
-                  </div>
-                </div>
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <div class="rounded d-flex align-items-center justify-content-center text-white fw-bold" style="width: 28px; height: 28px; background: #ea580c; font-size: 10px;">&lt;/&gt;</div>
-                    <span class="small text-dark fw-medium">postman_collection.json</span>
-                  </div>
-                  <div class="d-flex align-items-center gap-3 text-muted small">
-                    <span>245 KB • 13 Oct 2026</span>
-                    <i class="ri-close-line cursor-pointer"></i>
-                  </div>
-                </div>
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <img src="{% static 'img/files/file_png.svg' %}" width="28" height="28" alt="PNG">
-                    <span class="small text-dark fw-medium">test_results.png</span>
-                  </div>
-                  <div class="d-flex align-items-center gap-3 text-muted small">
-                    <span>522 KB • 13 Oct 2026</span>
-                    <i class="ri-close-line cursor-pointer"></i>
-                  </div>
-                </div>
-              </div>
+        <!-- Progress Chart -->
+        <div class="td-card text-center">
+          <h5 class="td-section-title justify-content-center"><i class="ri-pie-chart-2-line" style="color: #38bdf8;"></i> Task Progress</h5>
+          <div style="width: 170px; height: 170px; margin: 0 auto; position: relative;">
+            <canvas id="taskDetailDonut"></canvas>
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;">
+              <div class="fw-bold fs-4" style="color: #f8fafc;">{{ progress_pct }}%</div>
+              <div style="font-size: 0.72rem; color: #94a3b8;">Complete</div>
             </div>
-
-            <!-- Mark Subtasks as Completed -->
-            <div class="mb-4">
-              <label class="form-label small fw-semibold text-dark mb-2">Mark Subtasks as Completed</label>
-              <div class="d-flex flex-column gap-2">
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                    <span class="small text-dark fw-medium">Create API endpoint list</span>
-                  </div>
-                  <span class="small text-muted">12 Oct 2026</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                    <span class="small text-dark fw-medium">Write request/response examples</span>
-                  </div>
-                  <span class="small text-muted">13 Oct 2026</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                    <span class="small text-dark fw-medium">Test all endpoints</span>
-                  </div>
-                  <span class="small text-muted">13 Oct 2026</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <input class="form-check-input mt-0" type="checkbox" checked style="border-color: #cbd5e1;">
-                    <span class="small text-dark fw-medium">Add error handling documentation</span>
-                  </div>
-                  <span class="small text-muted">14 Oct 2026</span>
-                </div>
-                <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
-                  <div class="d-flex align-items-center gap-2">
-                    <input class="form-check-input mt-0" type="checkbox" style="border-color: #cbd5e1;">
-                    <span class="small text-dark fw-medium">Review and finalize documentation</span>
-                  </div>
-                  <span class="small text-muted">14 Oct 2026</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="d-flex justify-content-end gap-2">
-              <button type="button" class="btn bg-white border text-dark fw-medium px-3 py-2" style="border-radius: 8px; font-size: 13px;">
-                <i class="ri-save-line me-1"></i>Save as Draft
-              </button>
-              <button type="button" class="btn text-white fw-medium px-4 py-2" style="background-color: #2563eb; border-radius: 8px; font-size: 13px;">
-                <i class="ri-send-plane-fill me-1"></i>Submit for Review
-              </button>
-            </div>
+          </div>
+          <div class="d-flex justify-content-center flex-wrap gap-3 mt-3 small" style="color: #cbd5e1;">
+            <span><i class="ri-checkbox-blank-circle-fill me-1" style="color: #10b981;"></i>Done: {{ subtasks_completed }}</span>
+            <span><i class="ri-checkbox-blank-circle-fill me-1" style="color: #38bdf8;"></i>Active: {{ subtasks_in_progress }}</span>
+            <span><i class="ri-checkbox-blank-circle-fill me-1" style="color: #64748b;"></i>Pending: {{ subtasks_pending }}</span>
           </div>
         </div>
 
-        <!-- Right Column: Submission Status, Review Actions & History -->
-        <div class="col-lg-4">
-          <!-- Submission Status Card -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center gap-3">
-              <div style="width: 44px; height: 44px; border-radius: 10px; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-                <i class="ri-time-line"></i>
-              </div>
-              <div>
-                <div class="text-muted" style="font-size: 11px;">Submission Status</div>
-                <h5 class="fw-bold text-warning mb-0" style="color: #ea580c !important;">Pending Review</h5>
-                <div class="text-muted" style="font-size: 11px;">Submitted on 13 Oct 2026, 04:30 PM</div>
-              </div>
+        <!-- Related Tasks -->
+        <div class="td-card">
+          <h5 class="td-section-title"><i class="ri-links-line" style="color: #38bdf8;"></i> Related Tasks</h5>
+          {% for rt in related_tasks %}
+          <a href="{% url 'tasks:task_detail' rt.pk %}" class="td-subtask-row text-decoration-none">
+            <div class="overflow-hidden">
+              <div class="fw-semibold small text-truncate" style="color: #f8fafc;">{{ rt.title }}</div>
+              <div style="font-size: 0.74rem; color: #94a3b8;">{{ rt.task_number }} &middot; {{ rt.get_status_display }}</div>
             </div>
-          </div>
-
-          <!-- Review Actions (Admin) -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <div style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                <i class="ri-shield-check-line" style="font-size: 15px;"></i>
-              </div>
-              <h5 class="fw-bold text-dark mb-0 fs-6">Review Actions (Admin)</h5>
-            </div>
-            <div class="text-muted small mb-3">Review the submitted work and provide feedback.</div>
-
-            <div class="d-flex gap-2">
-              <button class="btn btn-success flex-grow-1 py-2 fw-medium text-white" style="border-radius: 8px; font-size: 12.5px; background-color: #10b981; border-color: #10b981;">
-                <i class="ri-check-line me-1"></i>Approve
-                <div style="font-size: 9.5px; opacity: 0.9;">Mark as Completed</div>
-              </button>
-              <button class="btn flex-grow-1 py-2 fw-medium" style="border-radius: 8px; font-size: 12.5px; background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a;">
-                <i class="ri-refresh-line me-1"></i>Request Changes
-                <div style="font-size: 9.5px; opacity: 0.9;">Send back for revision</div>
-              </button>
-              <button class="btn flex-grow-1 py-2 fw-medium" style="border-radius: 8px; font-size: 12.5px; background-color: #fef2f2; color: #dc2626; border: 1px solid #fecaca;">
-                <i class="ri-close-line me-1"></i>Reject
-                <div style="font-size: 9.5px; opacity: 0.9;">Mark as Rejected</div>
-              </button>
-            </div>
-          </div>
-
-          <!-- Reviewer Comments -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <h5 class="fw-bold text-dark mb-0 fs-6">Reviewer Comments</h5>
-              <span class="text-muted" style="font-size: 11px;">13 Oct 2026, 05:15 PM</span>
-            </div>
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <img src="{% static 'img/avatars/aman_sharma.jpg' %}" class="rounded-circle" style="width: 28px; height: 28px; object-fit: cover;">
-              <div>
-                <div class="fw-semibold text-dark small">Aman Sharma</div>
-                <div class="text-muted" style="font-size: 10.5px;">Project Manager</div>
-              </div>
-            </div>
-            <div class="p-2.5 bg-light rounded-3 text-secondary small" style="font-size: 12.5px; line-height: 1.5; border: 1px solid #f1f5f9;">
-              Good work! The documentation is clear and well structured. Please add authentication error examples for 401 and 403 responses. Also include one more test case for invalid input.
-            </div>
-          </div>
-
-          <!-- Your Response -->
-          <div class="tw-card mb-4" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <h5 class="fw-bold text-dark mb-0 fs-6">Your Response</h5>
-              <span class="text-muted" style="font-size: 11px;">13 Oct 2026, 06:20 PM</span>
-            </div>
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <img src="{% static 'img/avatars/rahul_kumar.jpg' %}" class="rounded-circle" style="width: 28px; height: 28px; object-fit: cover;">
-              <div>
-                <div class="fw-semibold text-dark small">Rahul Kumar</div>
-                <div class="text-muted" style="font-size: 10.5px;">Software Developer</div>
-              </div>
-            </div>
-            <div class="p-2.5 bg-light rounded-3 text-secondary small" style="font-size: 12.5px; line-height: 1.5; border: 1px solid #f1f5f9;">
-              I have added the authentication error examples and included an additional test case for invalid input. Please review again.
-            </div>
-          </div>
-
-          <!-- Submission History -->
-          <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <h5 class="fw-bold text-dark mb-0 fs-6">Submission History</h5>
-              <a href="#" class="small text-decoration-none text-muted">View All</a>
-            </div>
-
-            <div class="position-relative ps-3" style="border-left: 2px solid #e2e8f0; margin-left: 6px;">
-              <!-- History item 1 -->
-              <div class="mb-3 position-relative">
-                <div style="position: absolute; left: -21px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: #2563eb; border: 2px solid #fff;"></div>
-                <div class="fw-semibold text-dark small">Submission v2</div>
-                <div class="text-muted" style="font-size: 11px;">Resubmitted after changes</div>
-                <div class="text-muted" style="font-size: 10.5px;">13 Oct 2026, 06:20 PM</div>
-              </div>
-              <!-- History item 2 -->
-              <div class="mb-3 position-relative">
-                <div style="position: absolute; left: -21px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; border: 2px solid #fff;"></div>
-                <div class="fw-semibold text-dark small">Submission v1</div>
-                <div class="text-muted" style="font-size: 11px;">Initial submission</div>
-                <div class="text-muted" style="font-size: 10.5px;">13 Oct 2026, 04:30 PM</div>
-              </div>
-              <!-- History item 3 -->
-              <div class="position-relative">
-                <div style="position: absolute; left: -21px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; border: 2px solid #fff;"></div>
-                <div class="fw-semibold text-dark small">Task Assigned</div>
-                <div class="text-muted" style="font-size: 11px;">Assigned to Rahul Kumar</div>
-                <div class="text-muted" style="font-size: 10.5px;">12 Oct 2026, 10:30 AM</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. COMMENTS TAB -->
-    <div class="tab-pane fade" id="comments" role="tabpanel">
-      <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-        <h5 class="fw-bold mb-3 fs-6">Discussion & Activity</h5>
-        <div class="d-flex flex-column gap-3 mb-4">
-          <div class="d-flex gap-3">
-            <img src="{% static 'img/avatars/aman_sharma.jpg' %}" class="rounded-circle" style="width: 34px; height: 34px; object-fit: cover;">
-            <div class="flex-grow-1 p-3 bg-light rounded-3 border">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-bold small text-dark">Aman Sharma</span>
-                <span class="small text-muted">2 hours ago</span>
-              </div>
-              <div class="small text-secondary">Please check the auth token format against the specs in section 3.</div>
-            </div>
-          </div>
-        </div>
-        <form method="POST" action="{% url 'tasks:add_comment' 1 %}">
-          {% csrf_token %}
-          <div class="mb-3">
-            <textarea name="content" class="form-control" rows="3" placeholder="Write a comment..."></textarea>
-          </div>
-          <div class="d-flex justify-content-end">
-            <button type="submit" class="btn text-white" style="background-color: #b45309; border-radius: 8px;">Post Comment</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- 4. FILES TAB -->
-    <div class="tab-pane fade" id="files" role="tabpanel">
-      <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0 fs-6">Task Files</h5>
-          <a href="{% url 'files:list' %}" class="btn btn-sm btn-outline-secondary">Go to File Manager</a>
-        </div>
-        <div class="row g-3">
-          <div class="col-md-4">
-            <div class="p-3 border rounded-3 bg-white d-flex align-items-center justify-content-between">
-              <div class="d-flex align-items-center gap-2">
-                <img src="{% static 'img/files/file_docx.svg' %}" width="32" height="32" alt="DOCX">
-                <div>
-                  <div class="fw-semibold text-dark small">api_structure.docx</div>
-                  <div class="text-muted" style="font-size: 11px;">245 KB • 12 Oct 2026</div>
-                </div>
-              </div>
-              <i class="ri-download-line text-muted cursor-pointer"></i>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="p-3 border rounded-3 bg-white d-flex align-items-center justify-content-between">
-              <div class="d-flex align-items-center gap-2">
-                <div class="rounded d-flex align-items-center justify-content-center text-white fw-bold" style="width: 32px; height: 32px; background: #ea580c; font-size: 11px;">&lt;/&gt;</div>
-                <div>
-                  <div class="fw-semibold text-dark small">sample_response.json</div>
-                  <div class="text-muted" style="font-size: 11px;">12 KB • 12 Oct 2026</div>
-                </div>
-              </div>
-              <i class="ri-download-line text-muted cursor-pointer"></i>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 5. ACTIVITY TAB -->
-    <div class="tab-pane fade" id="activity" role="tabpanel">
-      <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-        <h5 class="fw-bold mb-3 fs-6">Task Activity Log</h5>
-        <div class="d-flex flex-column gap-2">
-          <div class="small p-2.5 border-start border-3 border-primary bg-light rounded-end">
-            <div class="fw-semibold text-dark">Submission v2 uploaded</div>
-            <div class="text-muted" style="font-size: 11px;">by Rahul Kumar • 13 Oct, 18:20</div>
-          </div>
-          <div class="small p-2.5 border-start border-3 border-warning bg-light rounded-end">
-            <div class="fw-semibold text-dark">Feedback added by Project Manager</div>
-            <div class="text-muted" style="font-size: 11px;">by Aman Sharma • 13 Oct, 17:15</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 6. TIME LOG TAB -->
-    <div class="tab-pane fade" id="timelog" role="tabpanel">
-      <div class="tw-card" style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
-        <h5 class="fw-bold mb-3 fs-6">Time Logged</h5>
-        <div class="d-flex align-items-center gap-3">
-          <div class="display-6 fw-bold text-dark">6.5 <span class="fs-6 text-muted">/ 8 hrs</span></div>
-          <button class="btn btn-sm btn-outline-primary">+ Log Hours</button>
+            <i class="ri-arrow-right-s-line" style="color: #38bdf8;"></i>
+          </a>
+          {% empty %}
+          <div class="small" style="color: #94a3b8;">No related tasks linked in this project yet.</div>
+          {% endfor %}
         </div>
       </div>
     </div>
   </div>
-</div>
 
+  <!-- TAB: SUBMISSIONS -->
+  <div id="tab-submissions" class="task-tab-pane d-none">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="td-card">
+          <h5 class="td-section-title"><i class="ri-upload-cloud-2-line" style="color: #38bdf8;"></i> Submit Work for Review</h5>
+          <form action="{% url 'tasks:submit_task' task.pk %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" style="color: #cbd5e1;">Attach Deliverable Files</label>
+              <input type="file" name="submission_files" multiple class="form-control form-control-sm">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" style="color: #cbd5e1;">Submission Notes</label>
+              {{ submission_form.comments }}
+            </div>
+            <button type="submit" class="btn btn-sm fw-bold px-4 py-2" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-radius: 8px;">
+              <i class="ri-send-plane-fill me-1"></i> Submit Deliverable
+            </button>
+          </form>
+        </div>
+
+        <div class="td-card">
+          <h5 class="td-section-title"><i class="ri-inbox-archive-line" style="color: #38bdf8;"></i> Submission Records ({{ submissions.count }})</h5>
+          {% for sub in submissions %}
+          <div class="p-3 rounded-3 mb-3" style="background: rgba(15, 28, 54, 0.85); border: 1px solid rgba(56, 189, 248, 0.22);">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="fw-bold" style="color: #f8fafc;">
+                v{{ sub.version }} &middot; {{ sub.submitted_by.get_full_name|default:sub.submitted_by.email }}
+              </div>
+              <span class="td-pill {% if sub.status == 'approved' %}td-status-completed{% else %}td-status-active{% endif %}">
+                {{ sub.get_status_display }}
+              </span>
+            </div>
+            <div class="small mb-2" style="color: #94a3b8;">Submitted {{ sub.submitted_at|date:"d M Y, h:i A" }}</div>
+            {% if sub.comments %}
+            <p class="small mb-2" style="color: #e2e8f0;">{{ sub.comments|linebreaksbr }}</p>
+            {% endif %}
+
+            {% if sub.files.all %}
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              {% for sf in sub.files.all %}
+              <a href="{{ sf.file.url }}" target="_blank" class="btn btn-sm" style="background: rgba(30, 58, 138, 0.45); color: #93c5fd; border: 1px solid rgba(56, 189, 248, 0.25); font-size: 0.78rem;">
+                <i class="ri-file-download-line me-1"></i> {{ sf.original_filename }}
+              </a>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if sub.review %}
+            <div class="mt-2 p-2 rounded" style="background: rgba(7, 14, 28, 0.8); border: 1px solid rgba(56, 189, 248, 0.2); font-size: 0.82rem;">
+              <strong style="color: #7dd3fc;">Review by {{ sub.review.reviewer.get_full_name|default:sub.review.reviewer.email }}:</strong>
+              <span style="color: #e2e8f0;">{{ sub.review.comments|default:sub.review.get_decision_display }}</span>
+            </div>
+            {% elif can_manage_task %}
+            <form action="{% url 'tasks:review_task' task.pk sub.pk %}" method="post" class="mt-3 pt-2" style="border-top: 1px solid rgba(56, 189, 248, 0.15);">
+              {% csrf_token %}
+              <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                  <select name="decision" class="form-select form-select-sm" required>
+                    <option value="approved">Approve &amp; Finish (100%)</option>
+                    <option value="changes_requested">Request Changes</option>
+                    <option value="rejected">Reject</option>
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  <input type="text" name="comments" class="form-control form-control-sm" placeholder="Feedback for student...">
+                </div>
+                <div class="col-md-3">
+                  <button type="submit" class="btn btn-sm w-100 fw-bold" style="background: #2563eb; color: #fff;">Submit Review</button>
+                </div>
+              </div>
+            </form>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="small" style="color: #94a3b8;">No submissions uploaded for this task yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="td-card">
+          <h5 class="td-section-title"><i class="ri-git-commit-line" style="color: #38bdf8;"></i> Status History</h5>
+          {% for hist in status_history %}
+          <div class="td-timeline-item">
+            <span class="td-timeline-dot"></span>
+            <div class="fw-semibold small" style="color: #f8fafc;">{{ hist.to_status|title }}</div>
+            <div class="small" style="color: #94a3b8;">
+              {{ hist.changed_by.get_full_name|default:hist.changed_by.email|default:"System" }} &middot; {{ hist.changed_at|date:"d M Y, h:i A" }}
+            </div>
+            {% if hist.reason %}
+            <div class="small mt-1" style="color: #cbd5e1;">{{ hist.reason }}</div>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="small" style="color: #94a3b8;">No status transitions recorded yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: COMMENTS -->
+  <div id="tab-comments" class="task-tab-pane d-none">
+    <div class="td-card">
+      <h5 class="td-section-title"><i class="ri-discuss-line" style="color: #38bdf8;"></i> Discussion ({{ comments.count }})</h5>
+      <div class="mb-4">
+        {% for c in comments %}
+        <div class="p-3 rounded-3 mb-2" style="background: rgba(15, 28, 54, 0.82); border: 1px solid rgba(56, 189, 248, 0.18);">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small" style="color: #7dd3fc;">{{ c.user.get_full_name|default:c.user.email }}</strong>
+            <span style="font-size: 0.74rem; color: #94a3b8;">{{ c.created_at|date:"d M Y, h:i A" }}</span>
+          </div>
+          <div class="small" style="color: #e2e8f0;">{{ c.content|linebreaksbr }}</div>
+        </div>
+        {% empty %}
+        <div class="small mb-3" style="color: #94a3b8;">No comments posted yet. Start the discussion below.</div>
+        {% endfor %}
+      </div>
+
+      <form action="{% url 'tasks:add_comment' task.pk %}" method="post">
+        {% csrf_token %}
+        <div class="mb-2">{{ comment_form.content }}</div>
+        <button type="submit" class="btn btn-sm fw-bold px-4 py-2" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-radius: 8px;">
+          <i class="ri-chat-new-line me-1"></i> Post Comment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB: FILES -->
+  <div id="tab-files" class="task-tab-pane d-none">
+    <div class="td-card">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="td-section-title mb-0"><i class="ri-folder-3-line" style="color: #38bdf8;"></i> All Task Attachments &amp; Files ({{ all_files_count }})</h5>
+        <a href="{% url 'files:list' %}" class="btn btn-sm fw-semibold" style="background: rgba(30, 58, 138, 0.45); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px;">
+          Open File Manager
+        </a>
+      </div>
+
+      <form action="{% url 'tasks:upload_attachment' task.pk %}" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mb-4 p-3 rounded-3" style="background: rgba(15, 28, 54, 0.7); border: 1px dashed rgba(56, 189, 248, 0.35);">
+        {% csrf_token %}
+        <input type="file" name="attachments" multiple class="form-control form-control-sm flex-grow-1" required>
+        <button type="submit" class="btn btn-sm fw-bold px-3" style="background: #2563eb; color: #fff; border-radius: 8px;">
+          <i class="ri-upload-2-line me-1"></i> Upload to Task
+        </button>
+      </form>
+
+      <div class="row g-3">
+        {% for att in attachments %}
+        <div class="col-md-6">
+          <div class="td-file-tile">
+            <div class="overflow-hidden">
+              <div class="fw-semibold small text-truncate" style="color: #f8fafc;">{{ att.original_filename }}</div>
+              <div style="font-size: 0.74rem; color: #94a3b8;">
+                {{ att.file_size_display }} &middot; Uploaded by {{ att.uploaded_by.get_full_name|default:"Member" }}
+              </div>
+            </div>
+            <a href="{{ att.file.url }}" target="_blank" class="btn btn-sm fw-semibold" style="background: rgba(37, 99, 235, 0.35); color: #e0f2fe;">
+              <i class="ri-download-line"></i>
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+        {% for pf in task_files %}
+        <div class="col-md-6">
+          <div class="td-file-tile">
+            <div class="overflow-hidden">
+              <div class="fw-semibold small text-truncate" style="color: #f8fafc;">{{ pf.original_filename }}</div>
+              <div style="font-size: 0.74rem; color: #94a3b8;">
+                {{ pf.file_size_display }} &middot; {{ pf.get_submission_status_display }}
+              </div>
+            </div>
+            <a href="{{ pf.file.url }}" target="_blank" class="btn btn-sm fw-semibold" style="background: rgba(37, 99, 235, 0.35); color: #e0f2fe;">
+              <i class="ri-download-line"></i>
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not attachments and not task_files %}
+        <div class="col-12 small" style="color: #94a3b8;">No files uploaded for this task yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: ACTIVITY -->
+  <div id="tab-activity" class="task-tab-pane d-none">
+    <div class="td-card">
+      <h5 class="td-section-title"><i class="ri-pulse-line" style="color: #38bdf8;"></i> Task Activity Log</h5>
+      {% for hist in status_history %}
+      <div class="td-timeline-item">
+        <span class="td-timeline-dot"></span>
+        <div class="fw-semibold small" style="color: #f8fafc;">Status: {{ hist.to_status|title }}</div>
+        <div class="small" style="color: #94a3b8;">{{ hist.changed_by.get_full_name|default:"System" }} &middot; {{ hist.changed_at|date:"d M Y, h:i A" }}</div>
+        {% if hist.reason %}
+        <div class="small" style="color: #cbd5e1;">{{ hist.reason }}</div>
+        {% endif %}
+      </div>
+      {% empty %}
+      {% for act in activities %}
+      <div class="td-timeline-item">
+        <span class="td-timeline-dot"></span>
+        <div class="fw-semibold small" style="color: #f8fafc;">{{ act.get_action_display }} {{ act.object_repr }}</div>
+        <div class="small" style="color: #94a3b8;">{{ act.user.get_full_name|default:"System" }} &middot; {{ act.timestamp|date:"d M Y, h:i A" }}</div>
+      </div>
+      {% empty %}
+      <div class="small" style="color: #94a3b8;">No activity recorded yet.</div>
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TAB: TIME LOG -->
+  <div id="tab-timelog" class="task-tab-pane d-none">
+    <div class="td-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="td-section-title mb-0"><i class="ri-timer-line" style="color: #38bdf8;"></i> Hours Tracked</h5>
+        <span class="fw-bold" style="color: #7dd3fc;">{{ actual_hrs|floatformat:1 }} / {{ estimated_hrs|floatformat:1 }} hrs</span>
+      </div>
+
+      <div class="progress mb-4" style="height: 10px; background: rgba(15, 23, 42, 0.9); border-radius: 999px;">
+        <div class="progress-bar" data-tw-width="{{ hours_pct }}%" style="background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
+      </div>
+
+      <form action="{% url 'tasks:log_hours' task.pk %}" method="post" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold" style="color: #cbd5e1;">Hours Worked</label>
+          <input type="number" name="hours" step="0.5" min="0.5" placeholder="e.g. 1.5" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" style="color: #cbd5e1;">Work Summary</label>
+          <input type="text" name="note" placeholder="What did you complete?" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-sm w-100 fw-bold py-2" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-radius: 8px;">
+            <i class="ri-add-line me-1"></i> Log Hours
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const ctx = document.getElementById('taskDetailProgressChart');
-    if (ctx) {
-      new Chart(ctx, {
+  function switchTaskTab(tabName, clickedBtn) {
+    document.querySelectorAll('.task-tab-pane').forEach(function (pane) {
+      pane.classList.add('d-none');
+    });
+    var target = document.getElementById('tab-' + tabName);
+    if (target) target.classList.remove('d-none');
+
+    document.querySelectorAll('.td-tab-btn').forEach(function (btn) {
+      btn.classList.remove('active');
+      if (btn.getAttribute('data-tab') === tabName) {
+        btn.classList.add('active');
+      }
+    });
+    if (clickedBtn) clickedBtn.classList.add('active');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var dataEl = document.getElementById('taskSubtaskChartData');
+    var canvas = document.getElementById('taskDetailDonut');
+    if (dataEl && canvas && typeof Chart !== 'undefined') {
+      var parsed = JSON.parse(dataEl.textContent || '[0, 0, 0, 0]');
+      var hasAny = parsed.some(function (n) { return n > 0; });
+      new Chart(canvas, {
         type: 'doughnut',
         data: {
-          labels: ['Completed', 'In Progress', 'Not Started', 'Overdue'],
+          labels: ['Completed', 'In Progress', 'Pending', 'Overdue'],
           datasets: [{
-            data: [3, 1, 1, 0],
-            backgroundColor: ['#10b981', '#3b82f6', '#94a3b8', '#ef4444'],
-            borderWidth: 0,
-            hoverOffset: 2
+            data: hasAny ? parsed : [0, 0, 1, 0],
+            backgroundColor: ['#10b981', '#38bdf8', '#475569', '#ef4444'],
+            borderWidth: 0
           }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
           cutout: '76%',
-          plugins: {
-            legend: { display: false },
-            tooltip: { enabled: true }
-          }
+          plugins: { legend: { display: false }, tooltip: { enabled: hasAny } }
         }
       });
     }
 
-    // Check if URL has #submissions or ?tab=submissions
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('tab') === 'submissions' || window.location.hash === '#submissions') {
-      const subTab = document.getElementById('submissions-tab');
-      if (subTab) {
-        bootstrap.Tab.getOrCreateInstance(subTab).show();
-      }
-    }
+    var csrfEl = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    var csrfToken = csrfEl ? csrfEl.value : '';
+    document.querySelectorAll('.subtask-toggle').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var url = this.getAttribute('data-url');
+        var row = this.closest('.td-subtask-row');
+        var label = row ? row.querySelector('.subtask-label') : null;
+        fetch(url, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (data.status === 'success') {
+            if (label) {
+              label.classList.toggle('text-decoration-line-through', data.is_completed);
+              label.style.color = data.is_completed ? '#94a3b8' : '#f8fafc';
+            }
+            var bar = document.getElementById('subtaskProgressBar');
+            if (bar) bar.style.width = data.subtask_progress + '%';
+          }
+        }).catch(function () {});
+      });
+    });
   });
 </script>
 {% endblock %}

@@ -14,34 +14,40 @@ class EmployeeCreateForm(forms.ModelForm):
         model = User
         fields = [
             'first_name', 'last_name', 'email', 'employee_id',
+            'designation', 'qualification', 'specialization', 'institution',
             'department', 'role', 'phone', 'skills', 'account_status'
         ]
         widgets = {
             'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name', 'required': True}),
             'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name', 'required': True}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Corporate Email', 'required': True}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email Address', 'required': True}),
             'employee_id': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. EMP-0012'}),
+            'designation': forms.Select(attrs={'class': 'form-select'}),
+            'qualification': forms.Select(attrs={'class': 'form-select'}),
+            'specialization': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Computer Science'}),
+            'institution': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'College / Institution'}),
             'department': forms.Select(attrs={'class': 'form-select'}),
             'role': forms.Select(attrs={'class': 'form-select'}),
-            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+1 (555) 000-0000'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+91 98765 00000'}),
             'skills': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Python, Django, React, Figma'}),
             'account_status': forms.Select(attrs={'class': 'form-select'}),
         }
 
 
 class ProfileEditForm(forms.ModelForm):
+    """Only allows updating bio, picture, and personal contact details; initial registration details stay locked."""
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'phone', 'date_of_birth', 'address', 'bio', 'skills', 'profile_picture']
+        fields = [
+            'phone', 'date_of_birth', 'address', 'bio', 'skills', 'profile_picture',
+        ]
         widgets = {
-            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Phone number'}),
             'date_of_birth': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
-            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'skills': forms.TextInput(attrs={'class': 'form-control'}),
-            'profile_picture': forms.FileInput(attrs={'class': 'form-control'}),
+            'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Your address'}),
+            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Write a short bio about yourself...'}),
+            'skills': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Python, Research, Data Analysis'}),
+            'profile_picture': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
 
 

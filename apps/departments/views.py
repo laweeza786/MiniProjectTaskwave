@@ -32,22 +32,6 @@ def department_list_view(request):
     if status_filter:
         filtered_depts = filtered_depts.filter(status=status_filter)
 
-    avatar_map = {
-        'Aman Sharma': 'img/avatars/aman_sharma.jpg',
-        'Neha Tiwari': 'img/avatars/neha_tiwari.jpg',
-        'Vikram Singh': 'img/avatars/vikram_singh.jpg',
-        'Sneha Gupta': 'img/avatars/sneha_gupta.jpg',
-        'Pooja Sharma': 'img/avatars/pooja_sharma.jpg',
-        'Rohan Das': 'img/avatars/rohan_das.jpg',
-        'Md Abid': 'img/avatars/rahul_kumar.jpg',
-        'Sarah Jenkins': 'img/avatars/priya_singh.jpg',
-        'David Kim': 'img/avatars/aman_sharma.jpg',
-        'Elena Rostova': 'img/avatars/neha_tiwari.jpg',
-        'Marcus Chen': 'img/avatars/vikram_singh.jpg',
-        'Rahul Kumar': 'img/avatars/rahul_kumar.jpg',
-        'Priya Singh': 'img/avatars/priya_singh.jpg',
-    }
-
     icon_color_map = {
         'Development': ('ri-code-s-slash-line', '#e0f2fe', '#0284c7'),
         'Design': ('ri-palette-line', '#fee2e2', '#ef4444'),
@@ -71,19 +55,13 @@ def department_list_view(request):
         h_avatar = ''
         if d.head and hasattr(d.head, 'profile_picture') and d.head.profile_picture:
             h_avatar = d.head.profile_picture.url
-        elif h_name in avatar_map:
-            h_avatar = avatar_map[h_name]
 
         # Members in this dept
         d_members = d.members.all().select_related('role')[:6]
         members_data = []
         for m in d_members:
-            m_name = m.get_full_name()
-            m_av = ''
-            if hasattr(m, 'profile_picture') and m.profile_picture:
-                m_av = m.profile_picture.url
-            elif m_name in avatar_map:
-                m_av = avatar_map[m_name]
+            m_name = m.get_full_name() or m.email
+            m_av = m.profile_picture.url if hasattr(m, 'profile_picture') and m.profile_picture else ''
             members_data.append({
                 'id': m.id,
                 'name': m_name,

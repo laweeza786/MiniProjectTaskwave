@@ -9,12 +9,20 @@
   <div class="dash-header-row">
     <div>
       <h1 class="dash-title">{% if is_admin_or_pm %}Dashboard{% else %}My Dashboard{% endif %}</h1>
-      <p class="dash-subtitle">Welcome back, {{ request.user.first_name|default:"User" }}! Here's what's happening today.</p>
+      <p class="dash-subtitle">Welcome back, {{ request.user.first_name|default:"User" }}! Here's what's happening
+        today.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
+      {% if is_lead_or_above %}
+      <a href="{% url 'tasks:task_create' %}"
+        class="btn btn-sm text-white px-3 py-2 shadow-sm d-flex align-items-center gap-1"
+        style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; font-weight: 600; font-size: 0.82rem; text-decoration: none;">
+        <i class="ri-add-line"></i> Create &amp; Assign Task
+      </a>
+      {% endif %}
       <div class="dash-date-pill">
         <i class="ri-calendar-line"></i>
-        <span>Tuesday, 30 September 2026</span>
+        <span>{% now "l, d F Y" %}</span>
       </div>
     </div>
   </div>
@@ -31,22 +39,19 @@
           <span class="dash-kpi-label">{% if is_admin_or_pm %}Total Tasks{% else %}My Tasks{% endif %}</span>
           <span class="dash-kpi-value">{{ total_tasks }}</span>
           <div class="dash-kpi-trend">
-            {% if is_admin_or_pm %}
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 12%</span>
-            <span class="trend-vs">vs last month</span>
-            {% else %}
-            <span class="trend-vs">Assigned to you</span>
-            {% endif %}
+            <span class="trend-up">{{ completed_percent }}%</span>
+            <span class="trend-vs">{% if is_admin_or_pm %}overall completion{% else %}assigned tasks{% endif %}</span>
           </div>
         </div>
       </div>
-      <button class="dash-card-menu-btn" type="button" aria-label="Menu" onclick="event.preventDefault(); event.stopPropagation();">
+      <button class="dash-card-menu-btn" type="button" aria-label="Menu"
+        onclick="event.preventDefault(); event.stopPropagation();">
         <i class="ri-more-2-line"></i>
       </button>
     </a>
 
     <!-- In Progress -->
-    <a href="{% url 'tasks:task_list' %}?status=In+Progress" class="dash-kpi-card" title="View In Progress Tasks">
+    <a href="{% url 'tasks:task_list' %}?status=in_progress" class="dash-kpi-card" title="View In Progress Tasks">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-orange">
           <i class="ri-time-line"></i>
@@ -55,22 +60,18 @@
           <span class="dash-kpi-label">In Progress</span>
           <span class="dash-kpi-value">{{ in_progress_tasks }}</span>
           <div class="dash-kpi-trend">
-            {% if is_admin_or_pm %}
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 8%</span>
-            <span class="trend-vs">vs last month</span>
-            {% else %}
-            <span class="trend-vs">Active now</span>
-            {% endif %}
+            <span class="trend-vs">Currently active</span>
           </div>
         </div>
       </div>
-      <button class="dash-card-menu-btn" type="button" aria-label="Menu" onclick="event.preventDefault(); event.stopPropagation();">
+      <button class="dash-card-menu-btn" type="button" aria-label="Menu"
+        onclick="event.preventDefault(); event.stopPropagation();">
         <i class="ri-more-2-line"></i>
       </button>
     </a>
 
     <!-- Completed -->
-    <a href="{% url 'tasks:task_list' %}?status=Completed" class="dash-kpi-card" title="View Completed Tasks">
+    <a href="{% url 'tasks:task_list' %}?status=completed" class="dash-kpi-card" title="View Completed Tasks">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-green">
           <i class="ri-checkbox-circle-fill"></i>
@@ -79,23 +80,19 @@
           <span class="dash-kpi-label">Completed</span>
           <span class="dash-kpi-value">{{ completed_tasks }}</span>
           <div class="dash-kpi-trend">
-            {% if is_admin_or_pm %}
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 20%</span>
-            <span class="trend-vs">vs last month</span>
-            {% else %}
             <span class="trend-up">{{ completed_percent }}%</span>
             <span class="trend-vs">completion rate</span>
-            {% endif %}
           </div>
         </div>
       </div>
-      <button class="dash-card-menu-btn" type="button" aria-label="Menu" onclick="event.preventDefault(); event.stopPropagation();">
+      <button class="dash-card-menu-btn" type="button" aria-label="Menu"
+        onclick="event.preventDefault(); event.stopPropagation();">
         <i class="ri-more-2-line"></i>
       </button>
     </a>
 
     <!-- Overdue -->
-    <a href="{% url 'tasks:task_list' %}?status=Overdue" class="dash-kpi-card" title="View Overdue Tasks">
+    <a href="{% url 'tasks:task_list' %}?status=overdue" class="dash-kpi-card" title="View Overdue Tasks">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-red">
           <i class="ri-error-warning-line"></i>
@@ -104,20 +101,65 @@
           <span class="dash-kpi-label">Overdue</span>
           <span class="dash-kpi-value">{{ overdue_tasks }}</span>
           <div class="dash-kpi-trend">
-            {% if is_admin_or_pm %}
-            <span class="trend-down"><i class="ri-arrow-down-line"></i> 5%</span>
-            <span class="trend-vs">vs last month</span>
-            {% else %}
             <span class="{% if overdue_tasks > 0 %}trend-down{% else %}trend-up{% endif %}">{{ overdue_tasks }}</span>
             <span class="trend-vs">need attention</span>
-            {% endif %}
           </div>
         </div>
       </div>
-      <button class="dash-card-menu-btn" type="button" aria-label="Menu" onclick="event.preventDefault(); event.stopPropagation();">
+      <button class="dash-card-menu-btn" type="button" aria-label="Menu"
+        onclick="event.preventDefault(); event.stopPropagation();">
         <i class="ri-more-2-line"></i>
       </button>
     </a>
+  </div>
+
+  <!-- Quick Workspace Actions -->
+  <div
+    class="bg-white border rounded-3 p-3 mb-4 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2"
+    style="border-color: #edf2f7 !important;">
+    <div class="small fw-semibold text-dark">
+      {% if is_lead_or_above %}
+      <i class="ri-shield-star-line text-warning me-1"></i> Faculty &amp; Management Actions
+      {% else %}
+      <i class="ri-graduation-cap-line text-primary me-1"></i> Student Workspace
+      {% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if is_lead_or_above %}
+      <a href="{% url 'projects:project_create' %}" class="btn btn-sm btn-outline-primary"
+        style="border-radius: 8px; font-weight: 600;">
+        <i class="ri-folder-add-line me-1"></i> Create Project &amp; Group
+      </a>
+      <a href="{% url 'tasks:task_create' %}" class="btn btn-sm text-white"
+        style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600;">
+        <i class="ri-task-line me-1"></i> Create &amp; Assign Task
+      </a>
+      <a href="{% url 'files:list' %}?type=pending_review" class="btn btn-sm btn-outline-dark"
+        style="border-radius: 8px; font-weight: 600;">
+        <i class="ri-checkbox-circle-line me-1"></i> Review Student Files
+        {% if pending_file_reviews_count %}
+        <span class="badge bg-warning text-dark ms-1">{{ pending_file_reviews_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'meetings:list' %}?open=schedule" class="btn btn-sm btn-outline-secondary"
+        style="border-radius: 8px; font-weight: 600;">
+        <i class="ri-video-add-line me-1"></i> Appoint Meeting
+      </a>
+      {% else %}
+      <a href="{% url 'files:list' %}" class="btn btn-sm text-white"
+        style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600;">
+        <i class="ri-upload-2-line me-1"></i> Send Completed File for Review
+      </a>
+      <a href="{% url 'projects:project_list' %}" class="btn btn-sm btn-outline-primary"
+        style="border-radius: 8px; font-weight: 600;">
+        <i class="ri-folder-3-line me-1"></i> My Projects &amp; Groups
+      </a>
+      <a href="{% url 'tasks:task_list' %}" class="btn btn-sm btn-outline-secondary"
+        style="border-radius: 8px; font-weight: 600;">
+        <i class="ri-task-line me-1"></i> My Assigned Tasks
+      </a>
+      {% endif %}
+    </div>
   </div>
 
   <!-- Row 2: Middle 3 Cards Grid -->
@@ -127,11 +169,14 @@
       <div class="dash-card-header">
         <h2 class="dash-card-title">{% if is_admin_or_pm %}Task Overview{% else %}My Task Overview{% endif %}</h2>
         <div class="dropdown">
-          <button class="dash-select-pill dropdown-toggle border-0" type="button" id="chartPeriodDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; font-size: 0.76rem; color: #475569; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+          <button class="dash-select-pill dropdown-toggle border-0" type="button" id="chartPeriodDropdown"
+            data-bs-toggle="dropdown" aria-expanded="false"
+            style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; font-size: 0.76rem; color: #475569; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
             <span id="chartPeriodLabel">Last 7 Days</span>
             <i class="ri-arrow-down-s-line"></i>
           </button>
-          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" aria-labelledby="chartPeriodDropdown" style="font-size: 0.8rem; border-radius: 8px; min-width: 130px;">
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" aria-labelledby="chartPeriodDropdown"
+            style="font-size: 0.8rem; border-radius: 8px; min-width: 130px;">
             <li><a class="dropdown-item chart-filter-opt active" href="#" data-period="Last 7 Days">Last 7 Days</a></li>
             <li><a class="dropdown-item chart-filter-opt" href="#" data-period="Last 14 Days">Last 14 Days</a></li>
             <li><a class="dropdown-item chart-filter-opt" href="#" data-period="Last 30 Days">Last 30 Days</a></li>
@@ -139,7 +184,7 @@
           </ul>
         </div>
       </div>
-      
+
       <!-- Chart Legend -->
       <div class="dash-chart-legend">
         <div class="legend-item"><span class="legend-dot dot-green"></span> Completed</div>
@@ -207,14 +252,15 @@
     <!-- Card 3: Upcoming Deadlines -->
     <div class="dash-card deadlines-card">
       <div class="dash-card-header">
-        <h2 class="dash-card-title">{% if is_admin_or_pm %}Upcoming Deadlines{% else %}My Upcoming Deadlines{% endif %}</h2>
+        <h2 class="dash-card-title">{% if is_admin_or_pm %}Upcoming Deadlines{% else %}My Upcoming Deadlines{% endif %}
+        </h2>
         <a href="{% url 'tasks:task_list' %}" class="dash-view-all">View All</a>
       </div>
 
       <div class="deadlines-list">
         {% for item in deadlines %}
         <div class="deadline-item">
-          <div class="deadline-indicator" style="background-color: {{ item.bar_color }};"></div>
+          <div class="deadline-indicator" data-tw-bg="{{ item.bar_color }}"></div>
           <div class="deadline-content">
             <div class="deadline-title">{{ item.title }}</div>
             <div class="deadline-project">{{ item.project }}</div>
@@ -246,7 +292,7 @@
       <div class="activity-list">
         {% for act in activities %}
         <div class="activity-item">
-          <div class="activity-icon-circle" style="background-color: {{ act.icon_bg }};">
+          <div class="activity-icon-circle" data-tw-bg="{{ act.icon_bg }}">
             <i class="{{ act.icon }}"></i>
           </div>
           <div class="activity-content">
@@ -262,18 +308,23 @@
     <!-- Card 2: Workload / Progress Breakdown -->
     <div class="dash-card">
       <div class="dash-card-header">
-        <h2 class="dash-card-title">{% if is_admin_or_pm %}Team Workload{% else %}My Workload & Checklist{% endif %}</h2>
+        <h2 class="dash-card-title">{% if is_admin_or_pm %}Team Workload{% else %}My Workload & Checklist{% endif %}
+        </h2>
         {% if is_admin_or_pm %}
         <div class="dropdown">
-          <button class="dash-select-pill dropdown-toggle border-0" type="button" id="workloadPeriodDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; font-size: 0.76rem; color: #475569; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+          <button class="dash-select-pill dropdown-toggle border-0" type="button" id="workloadPeriodDropdown"
+            data-bs-toggle="dropdown" aria-expanded="false"
+            style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; font-size: 0.76rem; color: #475569; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
             <span id="workloadPeriodLabel">This Week</span>
             <i class="ri-arrow-down-s-line"></i>
           </button>
-          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" aria-labelledby="workloadPeriodDropdown" style="font-size: 0.8rem; border-radius: 8px; min-width: 130px;">
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" aria-labelledby="workloadPeriodDropdown"
+            style="font-size: 0.8rem; border-radius: 8px; min-width: 130px;">
             <li><a class="dropdown-item workload-filter-opt active" href="#" data-period="This Week">This Week</a></li>
             <li><a class="dropdown-item workload-filter-opt" href="#" data-period="Last Week">Last Week</a></li>
             <li><a class="dropdown-item workload-filter-opt" href="#" data-period="This Month">This Month</a></li>
-            <li><a class="dropdown-item workload-filter-opt" href="#" data-period="Quarter to Date">Quarter to Date</a></li>
+            <li><a class="dropdown-item workload-filter-opt" href="#" data-period="Quarter to Date">Quarter to Date</a>
+            </li>
           </ul>
         </div>
         {% endif %}
@@ -283,9 +334,10 @@
         {% for member in team_workload %}
         <div class="workload-item">
           {% if member.avatar %}
-          <img src="{% static member.avatar %}" alt="{{ member.name }}" class="rounded-circle workload-avatar-img" width="30" height="30" style="object-fit: cover; flex-shrink: 0;">
+          <img src="{% if member.avatar|slice:':4' == 'img/' %}{% static member.avatar %}{% else %}{{ member.avatar }}{% endif %}" alt="{{ member.name }}" class="rounded-circle workload-avatar-img"
+            width="30" height="30" style="object-fit: cover; flex-shrink: 0;">
           {% else %}
-          <div class="workload-avatar" style="background-color: {{ member.avatar_bg }};">
+          <div class="workload-avatar" data-tw-bg="{{ member.avatar_bg }}">
             {{ member.initials }}
           </div>
           {% endif %}
@@ -295,7 +347,8 @@
           </div>
           <div class="workload-progress-wrap">
             <div class="workload-progress-bar">
-              <div class="workload-progress-fill" style="width: {{ member.percent }}%; background-color: {{ member.bar_color }};"></div>
+              <div class="workload-progress-fill"
+                data-tw-width="{{ member.percent }}%" data-tw-bg="{{ member.bar_color }}"></div>
             </div>
           </div>
           <div class="workload-ratio">{{ member.completed }}/{{ member.total }}</div>
@@ -317,7 +370,7 @@
       <div class="projects-tasks-list">
         {% for proj in tasks_by_project %}
         <div class="project-task-item">
-          <div class="project-task-icon" style="background-color: {{ proj.icon_bg }};">
+          <div class="project-task-icon" data-tw-bg="{{ proj.icon_bg }}">
             <i class="{{ proj.icon }}"></i>
           </div>
           <div class="project-task-details">
@@ -330,7 +383,8 @@
               <span>{{ proj.completed }}/{{ proj.total }}</span>
             </div>
             <div class="project-task-bar">
-              <div class="project-task-bar-fill" style="width: {{ proj.percent }}%; background-color: {{ proj.bar_color }};"></div>
+              <div class="project-task-bar-fill"
+                data-tw-width="{{ proj.percent }}%" data-tw-bg="{{ proj.bar_color }}"></div>
             </div>
           </div>
           <button class="dash-item-menu" type="button">
@@ -345,277 +399,143 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ dash_chart_data|json_script:"dash-chart-data" }}
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-  // 1. Task Overview Multi-line Bezier Chart
-  const ctxOverview = document.getElementById("taskOverviewChart");
-  let overviewChart = null;
-  if (ctxOverview) {
-    overviewChart = new Chart(ctxOverview, {
-      type: "line",
-      data: {
-        labels: {{ chart_labels|safe }},
-        datasets: [
-          {
-            label: "Completed",
-            data: {{ chart_completed|safe }},
-            borderColor: "#22c55e",
-            backgroundColor: "transparent",
-            borderWidth: 2.2,
-            tension: 0.38,
-            pointBackgroundColor: "#22c55e",
-            pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          },
-          {
-            label: "In Progress",
-            data: {{ chart_in_progress|safe }},
-            borderColor: "#f59e0b",
-            backgroundColor: "transparent",
-            borderWidth: 2.2,
-            tension: 0.38,
-            pointBackgroundColor: "#f59e0b",
-            pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          },
-          {
-            label: "Overdue",
-            data: {{ chart_overdue|safe }},
-            borderColor: "#ef4444",
-            backgroundColor: "transparent",
-            borderWidth: 2.2,
-            tension: 0.38,
-            pointBackgroundColor: "#ef4444",
-            pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          },
-          {
-            label: "Assigned",
-            data: {{ chart_assigned|safe }},
-            borderColor: "#94a3b8",
-            backgroundColor: "transparent",
-            borderWidth: 2.2,
-            tension: 0.38,
-            pointBackgroundColor: "#94a3b8",
-            pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            display: false
-          },
-          tooltip: {
-            backgroundColor: "#1e293b",
-            titleFont: { size: 12, family: "'Plus Jakarta Sans', sans-serif" },
-            bodyFont: { size: 12, family: "'Plus Jakarta Sans', sans-serif" },
-            padding: 10,
-            cornerRadius: 8
-          }
+  document.addEventListener("DOMContentLoaded", function () {
+    const chartCfg = JSON.parse(document.getElementById("dash-chart-data").textContent);
+
+    // 1. Task Overview Multi-line Bezier Chart
+    const ctxOverview = document.getElementById("taskOverviewChart");
+    let overviewChart = null;
+    if (ctxOverview) {
+      overviewChart = new Chart(ctxOverview, {
+        type: "line",
+        data: {
+          labels: chartCfg.labels,
+          datasets: [
+            {
+              label: "Completed",
+              data: chartCfg.completed,
+              borderColor: "#22c55e",
+              backgroundColor: "transparent",
+              borderWidth: 2.2,
+              tension: 0.38,
+              pointBackgroundColor: "#22c55e",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 1.5,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            },
+            {
+              label: "In Progress",
+              data: chartCfg.in_progress,
+              borderColor: "#f59e0b",
+              backgroundColor: "transparent",
+              borderWidth: 2.2,
+              tension: 0.38,
+              pointBackgroundColor: "#f59e0b",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 1.5,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            },
+            {
+              label: "Overdue",
+              data: chartCfg.overdue,
+              borderColor: "#ef4444",
+              backgroundColor: "transparent",
+              borderWidth: 2.2,
+              tension: 0.38,
+              pointBackgroundColor: "#ef4444",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 1.5,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            },
+            {
+              label: "Assigned",
+              data: chartCfg.assigned,
+              borderColor: "#94a3b8",
+              backgroundColor: "transparent",
+              borderWidth: 2.2,
+              tension: 0.38,
+              pointBackgroundColor: "#94a3b8",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 1.5,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }
+          ]
         },
-        scales: {
-          x: {
-            grid: {
-              display: false,
-              drawBorder: false
-            },
-            ticks: {
-              color: "#94a3b8",
-              font: { size: 11, family: "'Plus Jakarta Sans', sans-serif" }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#1e293b",
+              titleFont: { size: 12, family: "'Poppins', sans-serif" },
+              bodyFont: { size: 12, family: "'Poppins', sans-serif" },
+              padding: 10,
+              cornerRadius: 8
             }
           },
-          y: {
-            min: 0,
-            max: {{ chart_max_y|default:40 }},
-            ticks: {
-              stepSize: {% if chart_max_y <= 10 %}2{% else %}10{% endif %},
-              color: "#94a3b8",
-              font: { size: 11, family: "'Plus Jakarta Sans', sans-serif" }
+          scales: {
+            x: {
+              grid: { display: false, drawBorder: false },
+              ticks: { color: "#94a3b8", font: { size: 11, family: "'Poppins', sans-serif" } }
             },
-            grid: {
-              color: "#f1f5f9",
-              drawBorder: false
+            y: {
+              min: 0,
+              max: chartCfg.max_y,
+              ticks: {
+                stepSize: chartCfg.step_size,
+                color: "#94a3b8",
+                font: { size: 11, family: "'Poppins', sans-serif" }
+              },
+              grid: { color: "rgba(255, 255, 255, 0.06)", drawBorder: false }
             }
-          }
-        }
-      }
-    });
-  }
-
-  // 2. Task Status Distribution Donut Chart
-  const ctxDonut = document.getElementById("statusDonutChart");
-  if (ctxDonut) {
-    new Chart(ctxDonut, {
-      type: "doughnut",
-      data: {
-        labels: ["Completed", "In Progress", "Assigned", "Overdue"],
-        datasets: [
-          {
-            data: [{% if total_tasks == 0 %}0, 0, 1, 0{% else %}{{ completed_tasks|default:0 }}, {{ in_progress_tasks|default:0 }}, {{ assigned_tasks|default:0 }}, {{ overdue_tasks|default:0 }}{% endif %}],
-            backgroundColor: [{% if total_tasks == 0 %}"#e2e8f0", "#e2e8f0", "#e2e8f0", "#e2e8f0"{% else %}"#22c55e", "#f59e0b", "#94a3b8", "#ef4444"{% endif %}],
-            borderWidth: 2,
-            borderColor: "#ffffff",
-            hoverOffset: 4
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "68%",
-        plugins: {
-          legend: {
-            display: false
-          },
-          tooltip: {
-            backgroundColor: "#1e293b",
-            titleFont: { size: 12, family: "'Plus Jakarta Sans', sans-serif" },
-            bodyFont: { size: 12, family: "'Plus Jakarta Sans', sans-serif" },
-            padding: 8,
-            cornerRadius: 8
-          }
-        }
-      }
-    });
-  }
-
-  // 3. Workload Interactive Filtering
-  const workloadOpts = document.querySelectorAll(".workload-filter-opt");
-  const workloadLabel = document.getElementById("workloadPeriodLabel");
-  const workloadItems = document.querySelectorAll(".workload-item");
-
-  const workloadDataByPeriod = {
-    "This Week": [
-      { completed: 8, total: 12, percent: 67, barColor: "#22c55e" },
-      { completed: 6, total: 10, percent: 60, barColor: "#64748b" },
-      { completed: 4, total: 8, percent: 50, barColor: "#64748b" },
-      { completed: 7, total: 10, percent: 70, barColor: "#22c55e" },
-      { completed: 5, total: 8, percent: 63, barColor: "#64748b" }
-    ],
-    "Last Week": [
-      { completed: 11, total: 12, percent: 92, barColor: "#22c55e" },
-      { completed: 9, total: 10, percent: 90, barColor: "#22c55e" },
-      { completed: 7, total: 8, percent: 88, barColor: "#22c55e" },
-      { completed: 8, total: 10, percent: 80, barColor: "#22c55e" },
-      { completed: 6, total: 8, percent: 75, barColor: "#22c55e" }
-    ],
-    "This Month": [
-      { completed: 28, total: 36, percent: 78, barColor: "#22c55e" },
-      { completed: 22, total: 30, percent: 73, barColor: "#22c55e" },
-      { completed: 17, total: 24, percent: 71, barColor: "#f59e0b" },
-      { completed: 25, total: 32, percent: 78, barColor: "#22c55e" },
-      { completed: 19, total: 26, percent: 73, barColor: "#22c55e" }
-    ],
-    "Quarter to Date": [
-      { completed: 72, total: 90, percent: 80, barColor: "#22c55e" },
-      { completed: 58, total: 75, percent: 77, barColor: "#22c55e" },
-      { completed: 44, total: 60, percent: 73, barColor: "#22c55e" },
-      { completed: 65, total: 80, percent: 81, barColor: "#22c55e" },
-      { completed: 51, total: 68, percent: 75, barColor: "#22c55e" }
-    ]
-  };
-
-  {% if is_admin_or_pm %}
-  workloadOpts.forEach(opt => {
-    opt.addEventListener("click", function (e) {
-      e.preventDefault();
-      const period = this.getAttribute("data-period");
-      if (workloadLabel) workloadLabel.textContent = period;
-      workloadOpts.forEach(o => o.classList.remove("active"));
-      this.classList.add("active");
-
-      const stats = workloadDataByPeriod[period] || workloadDataByPeriod["This Week"];
-      workloadItems.forEach((item, idx) => {
-        if (stats[idx]) {
-          const ratioEl = item.querySelector(".workload-ratio");
-          const fillEl = item.querySelector(".workload-progress-fill");
-          if (ratioEl) ratioEl.textContent = `${stats[idx].completed}/${stats[idx].total}`;
-          if (fillEl) {
-            fillEl.style.width = `${stats[idx].percent}%`;
-            fillEl.style.backgroundColor = stats[idx].barColor;
           }
         }
       });
-    });
+    }
+
+    // 2. Task Status Distribution Donut Chart
+    const ctxDonut = document.getElementById("statusDonutChart");
+    if (ctxDonut) {
+      new Chart(ctxDonut, {
+        type: "doughnut",
+        data: {
+          labels: ["Completed", "In Progress", "Assigned", "Overdue"],
+          datasets: [
+            {
+              data: chartCfg.donut_data,
+              backgroundColor: chartCfg.donut_colors,
+              borderWidth: 2,
+              borderColor: "#1e2532",
+              hoverOffset: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#1e293b",
+              titleFont: { size: 12, family: "'Poppins', sans-serif" },
+              bodyFont: { size: 12, family: "'Poppins', sans-serif" },
+              padding: 8,
+              cornerRadius: 8
+            }
+          }
+        }
+      });
+    }
+
+    // Charts and workload above strictly use real database values from #dash-chart-data.
   });
-
-  // 4. Chart Period Dropdown Interactive Filtering
-  const chartOpts = document.querySelectorAll(".chart-filter-opt");
-  const chartLabel = document.getElementById("chartPeriodLabel");
-  if (overviewChart) {
-    const chartDataByPeriod = {
-      "Last 7 Days": {
-        labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-        datasets: [
-          [13, 17, 24, 21, 28, 30, 36],
-          [7, 11, 14, 12, 17, 18, 22],
-          [3, 4, 4, 7, 6, 8, 9],
-          [0, 1, 1, 2, 2, 3, 3]
-        ]
-      },
-      "Last 14 Days": {
-        labels: ["Day 1", "Day 3", "Day 5", "Day 7", "Day 9", "Day 11", "Day 14"],
-        datasets: [
-          [18, 22, 29, 31, 35, 42, 48],
-          [10, 14, 18, 20, 24, 27, 30],
-          [5, 6, 7, 9, 8, 11, 12],
-          [2, 3, 3, 4, 4, 5, 6]
-        ]
-      },
-      "Last 30 Days": {
-        labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
-        datasets: [
-          [35, 52, 68, 85],
-          [20, 32, 41, 55],
-          [8, 12, 15, 18],
-          [4, 7, 9, 12]
-        ]
-      },
-      "This Month": {
-        labels: ["Oct 1", "Oct 3", "Oct 5", "Oct 7", "Oct 9"],
-        datasets: [
-          [12, 20, 28, 35, 42],
-          [8, 14, 19, 24, 29],
-          [2, 4, 5, 8, 10],
-          [1, 2, 3, 4, 5]
-        ]
-      }
-    };
-
-    chartOpts.forEach(opt => {
-      opt.addEventListener("click", function (e) {
-        e.preventDefault();
-        const period = this.getAttribute("data-period");
-        if (chartLabel) chartLabel.textContent = period;
-        chartOpts.forEach(o => o.classList.remove("active"));
-        this.classList.add("active");
-
-        const dataObj = chartDataByPeriod[period];
-        if (dataObj) {
-          overviewChart.data.labels = dataObj.labels;
-          dataObj.datasets.forEach((arr, i) => {
-            if (overviewChart.data.datasets[i]) {
-              overviewChart.data.datasets[i].data = arr;
-            }
-          });
-          overviewChart.update();
-        }
-      });
-    });
-  }
-  {% endif %}
-});
 </script>
 {% endblock %}

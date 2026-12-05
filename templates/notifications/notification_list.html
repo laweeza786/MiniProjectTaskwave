@@ -1,7 +1,12 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Notifications - TaskWave{% endblock %}
+{% block title %}Notifications - TaskWave<div id="notifPageCfg" class="d-none"
+  data-mark-all-url="{% url 'notifications:mark_all_read' %}"
+  data-bulk-url="{% url 'notifications:bulk_action' %}"
+  data-toggle-pref-url="{% url 'notifications:toggle_preference' %}"
+  data-current-tab="{{ current_tab|escape }}"></div>
+{% endblock %}
 
 {% block content %}
 <div class="dash-viewport">
@@ -12,6 +17,11 @@
       <p class="dash-subtitle">Stay updated with important activities, tasks, and team updates.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
+      {% if can_send_notifications %}
+      <button class="btn text-white px-3 py-2 shadow-sm d-flex align-items-center gap-1" type="button" data-bs-toggle="modal" data-bs-target="#sendNotificationModal" style="background-color: #ea580c; border-radius: 8px; font-weight: 600; font-size: 0.84rem;">
+        <i class="ri-send-plane-line"></i> Send Notification
+      </button>
+      {% endif %}
       <button class="btn-import-tw d-flex align-items-center gap-1 shadow-sm" id="btnMarkAllRead" type="button" style="cursor: pointer; border-radius: 8px;">
         <i class="ri-check-line text-success"></i> Mark All as Read
       </button>
@@ -34,37 +44,37 @@
   <!-- Tabs Bar -->
   <div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
     <a href="?tab=all&per_page={{ per_page }}" class="text-decoration-none">
-      <button class="cal-view-btn {% if current_tab == 'all' %}active{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px; {% if current_tab == 'all' %}background-color: #ea580c; color: white; border-color: #ea580c;{% endif %}">
+      <button class="cal-view-btn {% if current_tab == 'all' %}active btn-primary text-white{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px;">
         All <span class="badge {% if current_tab == 'all' %}bg-white text-dark{% else %}bg-light text-muted{% endif %} rounded-pill ms-1" style="font-size: 10px;">{{ total_count }}</span>
       </button>
     </a>
 
     <a href="?tab=tasks&per_page={{ per_page }}" class="text-decoration-none">
-      <button class="cal-view-btn {% if current_tab == 'tasks' %}active{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px; {% if current_tab == 'tasks' %}background-color: #ea580c; color: white; border-color: #ea580c;{% endif %}">
+      <button class="cal-view-btn {% if current_tab == 'tasks' %}active btn-primary text-white{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px;">
         Tasks <span class="badge {% if current_tab == 'tasks' %}bg-white text-dark{% else %}bg-light text-muted{% endif %} rounded-pill ms-1" style="font-size: 10px;">{{ tasks_count }}</span>
       </button>
     </a>
 
     <a href="?tab=projects&per_page={{ per_page }}" class="text-decoration-none">
-      <button class="cal-view-btn {% if current_tab == 'projects' %}active{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px; {% if current_tab == 'projects' %}background-color: #ea580c; color: white; border-color: #ea580c;{% endif %}">
+      <button class="cal-view-btn {% if current_tab == 'projects' %}active btn-primary text-white{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px;">
         Projects <span class="badge {% if current_tab == 'projects' %}bg-white text-dark{% else %}bg-light text-muted{% endif %} rounded-pill ms-1" style="font-size: 10px;">{{ projects_count }}</span>
       </button>
     </a>
 
     <a href="?tab=messages&per_page={{ per_page }}" class="text-decoration-none">
-      <button class="cal-view-btn {% if current_tab == 'messages' %}active{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px; {% if current_tab == 'messages' %}background-color: #ea580c; color: white; border-color: #ea580c;{% endif %}">
+      <button class="cal-view-btn {% if current_tab == 'messages' %}active btn-primary text-white{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px;">
         Messages <span class="badge {% if current_tab == 'messages' %}bg-white text-dark{% else %}bg-light text-muted{% endif %} rounded-pill ms-1" style="font-size: 10px;">{{ messages_count }}</span>
       </button>
     </a>
 
     <a href="?tab=system&per_page={{ per_page }}" class="text-decoration-none">
-      <button class="cal-view-btn {% if current_tab == 'system' %}active{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px; {% if current_tab == 'system' %}background-color: #ea580c; color: white; border-color: #ea580c;{% endif %}">
+      <button class="cal-view-btn {% if current_tab == 'system' %}active btn-primary text-white{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px;">
         <i class="ri-checkbox-circle-line me-1"></i> System <span class="badge {% if current_tab == 'system' %}bg-white text-dark{% else %}bg-light text-muted{% endif %} rounded-pill ms-1" style="font-size: 10px;">{{ system_count }}</span>
       </button>
     </a>
 
     <a href="?tab=mentions&per_page={{ per_page }}" class="text-decoration-none">
-      <button class="cal-view-btn {% if current_tab == 'mentions' %}active{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px; {% if current_tab == 'mentions' %}background-color: #ea580c; color: white; border-color: #ea580c;{% endif %}">
+      <button class="cal-view-btn {% if current_tab == 'mentions' %}active btn-primary text-white{% endif %}" type="button" style="border-radius: 9999px; padding: 6px 16px;">
         Mentions <span class="badge {% if current_tab == 'mentions' %}bg-white text-dark{% else %}bg-light text-muted{% endif %} rounded-pill ms-1" style="font-size: 10px;">{{ mentions_count }}</span>
       </button>
     </a>
@@ -101,7 +111,8 @@
             <input type="checkbox" class="form-check-input notif-checkbox flex-shrink-0" value="{{ n.id }}" style="cursor: pointer;">
             
             <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                 style="width: 38px; height: 38px; background-color: {{ n.bg_color }}; color: {{ n.icon_color }}; font-size: 1.15rem;">
+                 data-tw-bg="{{ n.bg_color }}" data-tw-color="{{ n.icon_color }}"
+                 style="width: 38px; height: 38px; font-size: 1.15rem;">
               <i class="{{ n.icon }}"></i>
             </div>
 
@@ -306,6 +317,62 @@
 
 {% csrf_token %}
 
+{% if can_send_notifications %}
+<!-- Send Notification Modal (Teachers, Professors, Team Leads, Managers, Admins) -->
+<div class="modal fade" id="sendNotificationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow" style="border-radius: 12px;">
+      <form method="POST" action="{% url 'notifications:send' %}">
+        {% csrf_token %}
+        <div class="modal-header border-bottom py-3 px-4">
+          <h6 class="modal-title fw-bold text-dark mb-0">
+            <i class="ri-notification-badge-line text-warning me-1"></i> Send Notification
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-dark">Recipients</label>
+            <select name="recipient_scope" id="notifRecipientScope" class="form-select form-select-sm mb-2">
+              <option value="selected">Selected Members / Students</option>
+              <option value="all_students">All Students</option>
+              <option value="all_members">All Active Members</option>
+            </select>
+            <select name="recipients" id="notifRecipientsSelect" class="form-select form-select-sm" multiple size="4">
+              {% for u in recipient_users %}
+              <option value="{{ u.id }}">{{ u.get_full_name|default:u.email }} ({% if u.designation %}{{ u.get_designation_display }}{% else %}{{ u.role.name|default:'Member' }}{% endif %})</option>
+              {% endfor %}
+            </select>
+            <div class="form-text small">Hold Ctrl/Cmd to pick multiple recipients when using "Selected Members / Students".</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-dark">Type</label>
+            <select name="notification_type" class="form-select form-select-sm">
+              <option value="system">Announcement / General</option>
+              <option value="task_assigned">Task Reminder</option>
+              <option value="project_update">Project / Class Update</option>
+              <option value="deadline_approaching">Deadline Alert</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-dark">Title <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Assignment Deadline Reminder" required>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-bold text-dark">Message <span class="text-danger">*</span></label>
+            <textarea name="message" rows="3" class="form-control form-control-sm" placeholder="Write the notification message..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2 px-4">
+          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3 fw-semibold" style="background-color: #ea580c;">Send Notification</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <script>
 // CSRF Helper
 function getCsrfToken() {
@@ -334,7 +401,8 @@ function showToast(msg, type = 'success') {
 
 // 1. Mark All as Read
 document.getElementById('btnMarkAllRead')?.addEventListener('click', function() {
-  fetch("{% url 'notifications:mark_all_read' %}", {
+  const nCfg = document.getElementById('notifPageCfg');
+  fetch((nCfg && nCfg.dataset.markAllUrl) || '/notifications/mark-all-read/', {
     method: 'POST',
     headers: {
       'X-CSRFToken': getCsrfToken(),
@@ -458,7 +526,8 @@ document.getElementById('btnBulkMarkRead')?.addEventListener('click', function()
   const selectedIds = Array.from(document.querySelectorAll('.notif-checkbox:checked')).map(cb => cb.value);
   if (selectedIds.length === 0) return;
 
-  fetch("{% url 'notifications:bulk_action' %}", {
+  const nCfg = document.getElementById('notifPageCfg');
+  fetch((nCfg && nCfg.dataset.bulkUrl) || '/notifications/bulk-action/', {
     method: 'POST',
     headers: {
       'X-CSRFToken': getCsrfToken(),
@@ -498,7 +567,8 @@ document.getElementById('btnBulkDelete')?.addEventListener('click', function() {
   if (selectedIds.length === 0) return;
   if (!confirm(`Are you sure you want to delete ${selectedIds.length} notifications?`)) return;
 
-  fetch("{% url 'notifications:bulk_action' %}", {
+  const nCfg = document.getElementById('notifPageCfg');
+  fetch((nCfg && nCfg.dataset.bulkUrl) || '/notifications/bulk-action/', {
     method: 'POST',
     headers: {
       'X-CSRFToken': getCsrfToken(),
@@ -529,14 +599,16 @@ document.getElementById('btnBulkDelete')?.addEventListener('click', function() {
 
 // 6. Rows per page selector
 document.getElementById('rowsPerPageSelect')?.addEventListener('change', function() {
+  const nCfg = document.getElementById('notifPageCfg');
   const perPage = this.value;
-  const currentTab = "{{ current_tab }}";
+  const currentTab = (nCfg && nCfg.dataset.currentTab) || 'all';
   window.location.href = `?tab=${currentTab}&per_page=${perPage}`;
 });
 
 // 7. Notification Preference Switches Toggle
 document.querySelectorAll('.pref-toggle').forEach(toggle => {
   toggle.addEventListener('change', function() {
+    const nCfg = document.getElementById('notifPageCfg');
     const field = this.getAttribute('data-field');
     const isChecked = this.checked;
 
@@ -544,7 +616,7 @@ document.querySelectorAll('.pref-toggle').forEach(toggle => {
     formData.append('field', field);
     formData.append('value', isChecked ? '1' : '0');
 
-    fetch("{% url 'notifications:toggle_preference' %}", {
+    fetch((nCfg && nCfg.dataset.togglePrefUrl) || '/notifications/toggle-preference/', {
       method: 'POST',
       headers: {
         'X-CSRFToken': getCsrfToken()
@@ -560,4 +632,9 @@ document.querySelectorAll('.pref-toggle').forEach(toggle => {
   });
 });
 </script>
+<div id="notifPageCfg" class="d-none"
+  data-mark-all-url="{% url 'notifications:mark_all_read' %}"
+  data-bulk-url="{% url 'notifications:bulk_action' %}"
+  data-toggle-pref-url="{% url 'notifications:toggle_preference' %}"
+  data-current-tab="{{ current_tab|escape }}"></div>
 {% endblock %}

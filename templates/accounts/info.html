@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}TaskWave - Features, About &amp; Contact{% endblock %}
+
+{% block page_shell %}
+<div class="info-page-shell">
+  <header class="info-topbar">
+    <a href="{% url 'core:home' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+      <span class="tw-animated-logo-badge">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="tw-logo-svg">
+          <path class="tw-wave-1" d="M3 11.5C6.5 7 10.5 7 14 11.5C17.5 16 21.5 16 25 11.5C26.8 9.3 28 9.2 29.5 10" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+          <path class="tw-wave-2" d="M3 20.5C6.5 16 10.5 16 14 20.5C17.5 25 21.5 25 25 20.5C26.8 18.3 28 18.2 29.5 19" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="tw-brand-wordmark">TASKWAVE</span>
+    </a>
+    <nav class="d-flex align-items-center gap-3 flex-wrap">
+      <a href="{% url 'core:home' %}" class="info-nav-link">Home</a>
+      <a href="{% url 'accounts:features' %}" class="info-nav-link {% if section == 'features' %}active{% endif %}">Features</a>
+      <a href="{% url 'accounts:about' %}" class="info-nav-link {% if section == 'about' %}active{% endif %}">About</a>
+      <a href="{% url 'accounts:contact' %}" class="info-nav-link {% if section == 'contact' %}active{% endif %}">Contact</a>
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'core:dashboard' %}" class="btn btn-sm tw-btn-blue px-3" style="border-radius: 8px; font-weight: 600;">My Dashboard</a>
+      <a href="{% url 'accounts:logout' %}" class="btn btn-sm tw-btn-glass px-3" style="border-radius: 8px;">Sign Out</a>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="btn btn-sm tw-btn-glass px-3" style="border-radius: 8px;">Sign In</a>
+      <a href="{% url 'accounts:signup' %}" class="btn btn-sm tw-btn-blue px-3" style="border-radius: 8px; font-weight: 600;">Get Started</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container py-5" style="max-width: 1120px;">
+    {% if messages %}
+    <div class="mb-4">
+      {% for msg in messages %}
+      <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} py-2 px-3 small" role="alert">
+        {{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Hero Summary -->
+    <section class="tw-card p-4 p-md-5 mb-4">
+      <span class="badge mb-2" style="background-color: rgba(217, 119, 87, 0.16); color: var(--tw-accent); border: 1px solid rgba(217, 119, 87, 0.35);">
+        Academic &amp; Team Collaboration Platform
+      </span>
+      <h1 class="fw-bold mb-3" style="font-size: 2rem;">TaskWave Workspace Ecosystem</h1>
+      <p class="text-muted mb-0" style="max-width: 780px; line-height: 1.7;">
+        TaskWave brings faculty, students, project leads, and college administrators together in a structured dark-mode workspace for project groups, assignment tracking, deliverable file review, video meetings, and real-time analytics.
+      </p>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="mb-5">
+      <h2 class="h4 fw-bold mb-3">Platform Features</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="tw-card h-100 p-4">
+            <div class="mb-2" style="color: var(--tw-accent); font-size: 1.4rem;"><i class="ri-team-line"></i></div>
+            <h5 class="fw-bold fs-6">Project Groups &amp; Task Assignment</h5>
+            <p class="text-muted small mb-0">Teachers and professors can create projects, auto-create dedicated project group chats, assign tasks, and broadcast assignment guidelines directly to student groups.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="tw-card h-100 p-4">
+            <div class="mb-2" style="color: var(--tw-accent); font-size: 1.4rem;"><i class="ri-folder-check-line"></i></div>
+            <h5 class="fw-bold fs-6">File Submission &amp; Teacher Review</h5>
+            <p class="text-muted small mb-0">Students upload completed deliverables from the File Management section and route them to faculty for formal approval, revision requests, or feedback notes.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="tw-card h-100 p-4">
+            <div class="mb-2" style="color: var(--tw-accent); font-size: 1.4rem;"><i class="ri-video-chat-line"></i></div>
+            <h5 class="fw-bold fs-6">Scheduled Video Meetings</h5>
+            <p class="text-muted small mb-0">Faculty schedule live meetings with built-in camera permission handling while students join strictly within their scheduled session time window.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="tw-card h-100 p-4">
+            <div class="mb-2" style="color: var(--tw-accent); font-size: 1.4rem;"><i class="ri-shield-user-line"></i></div>
+            <h5 class="fw-bold fs-6">College-Scoped Member Directory</h5>
+            <p class="text-muted small mb-0">Role-locked registration profiles prevent privilege changes, scope college directories cleanly by institution, and give administrators full CRUD control.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="tw-card h-100 p-4">
+            <div class="mb-2" style="color: var(--tw-accent); font-size: 1.4rem;"><i class="ri-bar-chart-2-line"></i></div>
+            <h5 class="fw-bold fs-6">Real-Time Progress Analytics</h5>
+            <p class="text-muted small mb-0">Live metrics for task completion, department load, priorities, and upcoming deadlines computed directly from active workspace data.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="tw-card h-100 p-4">
+            <div class="mb-2" style="color: var(--tw-accent); font-size: 1.4rem;"><i class="ri-time-line"></i></div>
+            <h5 class="fw-bold fs-6">Faculty Overtime Management</h5>
+            <p class="text-muted small mb-0">Dedicated overtime logging and approval portal accessible exclusively to teachers and professors.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="tw-card p-4 p-md-5 mb-5">
+      <h2 class="h4 fw-bold mb-3">About TaskWave</h2>
+      <div class="row g-4">
+        <div class="col-md-7">
+          <p class="text-muted small mb-3" style="line-height: 1.75;">
+            TaskWave was built to eliminate fragmented spreadsheets, missed assignment files, and noisy communication channels across campuses and project teams.
+          </p>
+          <p class="text-muted small mb-0" style="line-height: 1.75;">
+            By linking every student and faculty member to their college during sign-up across universities and institutes in India, TaskWave keeps project groups organized, enforces clear role permissions between students and educators, and tracks every deliverable from assignment to final review.
+          </p>
+        </div>
+        <div class="col-md-5">
+          <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid var(--tw-border);">
+            <div class="small fw-bold mb-2">Role Matrix</div>
+            <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-2">
+              <li><strong class="text-white">Teachers &amp; Professors:</strong> Create projects &amp; groups, assign tasks, review student files, appoint meetings, manage overtime.</li>
+              <li><strong class="text-white">Students:</strong> Work on assigned tasks, collaborate in project groups, upload &amp; submit completed files, join scheduled meetings.</li>
+              <li><strong class="text-white">Administrators:</strong> Global multi-college user management, audit oversight, and workspace settings.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="tw-card p-4 p-md-5">
+      <div class="row g-4">
+        <div class="col-md-5">
+          <h2 class="h4 fw-bold mb-3">Contact Us</h2>
+          <p class="text-muted small mb-4">Have questions about setting up TaskWave for your college, department, or project group? Reach out below.</p>
+          <div class="d-flex flex-column gap-3 small">
+            <div><i class="ri-mail-line me-2" style="color: var(--tw-accent);"></i><strong>Support Email:</strong> support@taskwave.io</div>
+            <div><i class="ri-building-2-line me-2" style="color: var(--tw-accent);"></i><strong>Academic Support:</strong> Pan-India College Directory</div>
+            <div><i class="ri-time-line me-2" style="color: var(--tw-accent);"></i><strong>Response Hours:</strong> Mon - Sat, 9:00 AM - 6:00 PM IST</div>
+          </div>
+        </div>
+        <div class="col-md-7">
+          <form method="POST" action="{% url 'accounts:contact' %}">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label class="form-label small">Your Name</label>
+                <input type="text" name="name" class="form-control form-control-sm" placeholder="Full Name" required>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label small">Email Address</label>
+                <input type="email" name="email" class="form-control form-control-sm" placeholder="you@college.edu" required>
+              </div>
+              <div class="col-12">
+                <label class="form-label small">Message / Inquiry</label>
+                <textarea name="message" class="form-control form-control-sm" rows="3" placeholder="Tell us how we can help..." required></textarea>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-sm text-white px-4" style="background-color: var(--tw-primary); font-weight: 600;">
+                  <i class="ri-send-plane-line me-1"></i> Send Message
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}

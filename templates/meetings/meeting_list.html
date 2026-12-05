@@ -11,13 +11,49 @@
       <h1 class="dash-title">Video Meetings</h1>
       <div class="dash-subtitle">Connect, collaborate, and conduct meetings with your team.</div>
     </div>
+    {% if can_manage_meetings %}
     <div class="d-flex align-items-center gap-2">
-      <button type="button" id="openScheduleModalBtn" class="btn btn-sm btn-white border px-3 py-2 bg-white text-secondary" data-bs-toggle="modal" data-bs-target="#scheduleMeetingModal" style="border-radius: 8px; font-weight: 500; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; border-color: #e2e8f0 !important;">
-        <i class="ri-calendar-line text-muted"></i> Schedule Meeting
+      <button type="button" id="openScheduleModalBtn" class="btn btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#scheduleMeetingModal" style="border-radius: 8px; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; background: rgba(15, 28, 54, 0.9); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.35);">
+        <i class="ri-calendar-line" style="color: #38bdf8;"></i> Schedule Meeting
       </button>
-      <a href="{% url 'meetings:instant' %}" class="btn-primary-tw" style="background-color: #ea580c; border: none; padding: 8px 18px; border-radius: 8px; color: #fff; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; text-decoration: none;">
+      <button type="button" id="openInstantModalBtn" class="btn-primary-tw" data-bs-toggle="modal" data-bs-target="#instantMeetingModal" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.5); padding: 8px 18px; border-radius: 8px; color: #fff; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; text-decoration: none;">
         <i class="ri-video-on-line" style="font-size: 1.05rem;"></i> Start Instant Meeting
-      </a>
+      </button>
+    </div>
+    {% else %}
+    <span class="badge bg-light text-secondary border px-3 py-2" style="font-size: 0.78rem;">
+      <i class="ri-time-line me-1"></i> Join meetings during their scheduled time window
+    </span>
+    {% endif %}
+  </div>
+
+  <!-- Camera & Device Check Card (Prompts for Camera Permission on Entering Meetings) -->
+  <div class="bg-white border rounded-3 p-3 shadow-sm mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border-color: #edf2f7 !important;">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-3 bg-dark overflow-hidden d-flex align-items-center justify-content-center position-relative" style="width: 112px; height: 68px; flex-shrink: 0;">
+        <video id="lobbyCameraVideo" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
+        <div id="lobbyCameraPlaceholder" class="text-white-50 text-center" style="font-size: 0.7rem;">
+          <i class="ri-camera-line fs-5 d-block"></i>
+          <span>Camera</span>
+        </div>
+      </div>
+      <div>
+        <div class="fw-bold text-dark" style="font-size: 0.9rem;">
+          Device Camera &amp; Microphone Check
+          <span id="cameraPermissionBadge" class="badge bg-warning-subtle text-warning border ms-2" style="font-size: 0.7rem;">Requesting Permission...</span>
+        </div>
+        <div id="cameraPermissionHint" class="text-muted small" style="font-size: 0.78rem;">
+          Allow camera access in your browser prompt to preview your video before joining a meeting.
+        </div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" id="btnRequestCamera" onclick="requestLobbyCamera()" class="btn btn-sm text-white px-3" style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600; font-size: 0.8rem;">
+        <i class="ri-camera-line me-1"></i> Allow Camera
+      </button>
+      <button type="button" id="btnToggleLobbyCam" onclick="toggleLobbyCamera()" class="btn btn-sm btn-outline-secondary px-3 d-none" style="border-radius: 8px; font-size: 0.8rem;">
+        <i class="ri-vidicon-off-line me-1"></i> Stop Camera
+      </button>
     </div>
   </div>
 
@@ -32,8 +68,7 @@
           <span class="dash-kpi-label">Total Meetings</span>
           <span class="dash-kpi-value">{{ total_meetings }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 20%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">All scheduled &amp; live</span>
           </div>
         </div>
       </a>
@@ -41,7 +76,7 @@
         <button class="dash-card-menu-btn dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-fill"></i></button>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
           <li><a class="dropdown-item" href="{% url 'meetings:list' %}?status=all"><i class="ri-eye-line me-2"></i>All Meetings</a></li>
-          <li><a class="dropdown-item" href="{% url 'meetings:instant' %}"><i class="ri-add-line me-2"></i>New Instant</a></li>
+          {% if can_manage_meetings %}<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#instantMeetingModal"><i class="ri-add-line me-2"></i>New Instant</a></li>{% endif %}
         </ul>
       </div>
     </div>
@@ -55,8 +90,7 @@
           <span class="dash-kpi-label">Scheduled</span>
           <span class="dash-kpi-value">{{ scheduled_meetings }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 14%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Upcoming sessions</span>
           </div>
         </div>
       </a>
@@ -86,7 +120,7 @@
         <button class="dash-card-menu-btn dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-fill"></i></button>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
           <li><a class="dropdown-item" href="{% url 'meetings:list' %}?status=ongoing"><i class="ri-live-line me-2 text-danger"></i>Ongoing Meetings</a></li>
-          <li><a class="dropdown-item" href="{% url 'meetings:instant' %}"><i class="ri-video-add-line me-2"></i>Start New Call</a></li>
+          {% if can_manage_meetings %}<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#instantMeetingModal"><i class="ri-video-add-line me-2"></i>Start New Call</a></li>{% endif %}
         </ul>
       </div>
     </div>
@@ -100,8 +134,7 @@
           <span class="dash-kpi-label">Completed</span>
           <span class="dash-kpi-value">{{ completed_meetings }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 27%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Finished calls</span>
           </div>
         </div>
       </a>
@@ -125,16 +158,16 @@
             <span class="badge bg-light text-secondary border font-monospace" style="font-size: 11px;">{{ main_list|length }}</span>
           </div>
           {% if status_filter and status_filter != 'all' %}
-            <a href="{% url 'meetings:list' %}?status=all" class="text-decoration-none fw-semibold" style="color: #ea580c; font-size: 0.78rem;" title="View all meetings">View All</a>
+            <a href="{% url 'meetings:list' %}?status=all" class="text-decoration-none fw-semibold" style="color: #38bdf8; font-size: 0.78rem;" title="View all meetings">View All</a>
           {% else %}
-            <a href="{% url 'meetings:list' %}" class="text-decoration-none fw-semibold" style="color: #ea580c; font-size: 0.78rem;" title="View upcoming meetings">Upcoming</a>
+            <a href="{% url 'meetings:list' %}" class="text-decoration-none fw-semibold" style="color: #38bdf8; font-size: 0.78rem;" title="View upcoming meetings">Upcoming</a>
           {% endif %}
         </div>
         <div class="d-flex flex-column gap-3 overflow-auto pe-1">
           {% for item in main_list %}
           <div class="d-flex align-items-center justify-content-between p-1 rounded hover-bg-light">
             <div class="d-flex align-items-center gap-2">
-              <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background-color: {{ item.style.bg }}; color: {{ item.style.color }}; flex-shrink: 0;">
+              <div class="rounded-3 d-flex align-items-center justify-content-center" data-tw-bg="{{ item.style.bg }}" data-tw-color="{{ item.style.color }}" style="width: 34px; height: 34px; flex-shrink: 0;">
                 <i class="{{ item.style.icon }}"></i>
               </div>
               <div>
@@ -153,17 +186,23 @@
               </div>
             </div>
             {% if item.is_completed %}
+              {% if can_manage_meetings %}
               <a href="{% url 'meetings:room' item.meeting.meeting_id %}" class="btn btn-sm btn-outline-secondary px-3 py-1 text-decoration-none" style="font-size: 0.75rem; border-radius: 6px; font-weight: 600;">
                 View
               </a>
-            {% elif item.is_ongoing %}
-              <a href="{% url 'meetings:room' item.meeting.meeting_id %}" class="btn btn-sm text-white px-3 py-1 text-decoration-none" style="background-color: #2563eb; font-size: 0.75rem; border-radius: 6px; font-weight: 600;">
+              {% else %}
+              <button type="button" class="btn btn-sm btn-light border text-muted px-3 py-1" disabled style="font-size: 0.75rem; border-radius: 6px; font-weight: 600;">
+                Ended
+              </button>
+              {% endif %}
+            {% elif item.can_join %}
+              <a href="{% url 'meetings:room' item.meeting.meeting_id %}" class="btn btn-sm text-white px-3 py-1 text-decoration-none" style="background: linear-gradient(135deg, #0284c7, #2563eb); font-size: 0.75rem; border-radius: 6px; font-weight: 600;">
                 Join
               </a>
             {% else %}
-              <a href="{% url 'meetings:room' item.meeting.meeting_id %}" class="btn btn-sm text-white px-3 py-1 text-decoration-none" style="background-color: #ea580c; font-size: 0.75rem; border-radius: 6px; font-weight: 600;">
-                Join
-              </a>
+              <button type="button" class="btn btn-sm btn-light border text-muted px-3 py-1" disabled title="Students can only join during the scheduled time window" style="font-size: 0.72rem; border-radius: 6px; font-weight: 600;">
+                {{ item.join_hint }}
+              </button>
             {% endif %}
           </div>
           {% empty %}
@@ -183,7 +222,7 @@
         <div class="h-100 d-flex flex-column">
           <!-- Panel Header Tabs -->
           <div class="d-flex align-items-center border-bottom pb-2 mb-3" style="border-color: #edf2f7 !important;">
-            <a href="javascript:void(0)" id="tabParticipantsBtn" onclick="switchRightTab('participants')" class="pb-1 text-decoration-none fw-semibold me-3" style="color: #ea580c; border-bottom: 2px solid #ea580c; font-size: 0.82rem;">Participants ({{ participants_data|length }})</a>
+            <a href="javascript:void(0)" id="tabParticipantsBtn" onclick="switchRightTab('participants')" class="pb-1 text-decoration-none fw-semibold me-3" style="color: #38bdf8; border-bottom: 2px solid #38bdf8; font-size: 0.82rem;">Participants ({{ participants_data|length }})</a>
             <a href="javascript:void(0)" id="tabChatBtn" onclick="switchRightTab('chat')" class="pb-1 text-decoration-none text-muted" style="font-size: 0.82rem;">Chat</a>
           </div>
 
@@ -224,21 +263,23 @@
           <!-- Tab Content: Chat -->
           <div id="tabContentChat" class="d-none flex-column flex-grow-1 overflow-hidden">
             <div id="chatMessagesBox" class="flex-grow-1 overflow-auto p-2 border rounded mb-2 bg-light" style="font-size: 0.78rem; max-height: 190px;">
-              <div class="mb-2"><strong class="text-primary">Rahul Kumar:</strong> <span class="text-dark">Good morning everyone, welcome to the sprint sync!</span> <span class="text-muted" style="font-size: 9px;">10:01 AM</span></div>
-              <div class="mb-2"><strong class="text-success">Priya Singh:</strong> <span class="text-dark">Hi Rahul! I have uploaded the updated design assets.</span> <span class="text-muted" style="font-size: 9px;">10:03 AM</span></div>
-              <div class="mb-2"><strong class="text-purple" style="color: #9333ea;">Aman Sharma:</strong> <span class="text-dark">Backend services are ready for staging testing.</span> <span class="text-muted" style="font-size: 9px;">10:05 AM</span></div>
+              <div class="text-muted text-center py-4 small">No meeting chat messages yet.</div>
             </div>
             <div class="d-flex gap-2">
               <input type="text" id="chatInputMessage" class="form-control form-control-sm" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-              <button type="button" onclick="sendChatMessage()" class="btn btn-sm text-white" style="background-color: #ea580c; font-size: 0.75rem;"><i class="ri-send-plane-fill"></i></button>
+              <button type="button" onclick="sendChatMessage()" class="btn btn-sm text-white" style="background: linear-gradient(135deg, #0284c7, #2563eb); font-size: 0.75rem;"><i class="ri-send-plane-fill"></i></button>
             </div>
           </div>
         </div>
 
         <!-- Panel Footer -->
         <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-2" style="border-color: #edf2f7 !important;">
+          {% if can_manage_meetings %}
           <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-1" onclick="document.getElementById('openScheduleModalBtn').click()" style="font-size: 0.75rem; border-radius: 6px;">Invite</button>
           <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-1" onclick="muteAllParticipants()" style="font-size: 0.75rem; border-radius: 6px;">Mute All</button>
+          {% else %}
+          <span class="text-muted small" style="font-size: 0.75rem;">Participant Directory</span>
+          {% endif %}
           <button type="button" class="btn btn-sm btn-link text-muted p-0" onclick="showAppToast('All participants refreshed.')"><i class="ri-refresh-line"></i></button>
         </div>
       </div>
@@ -276,12 +317,14 @@
               <div class="text-dark fw-medium mt-1" style="font-size: 0.72rem;">Raise Hand</div>
             </div>
           </div>
+          {% if can_manage_meetings %}
           <div class="col-6">
             <div class="border rounded p-2 text-center tool-card" onclick="document.getElementById('openScheduleModalBtn').click()" style="background-color: #f8fafc; cursor: pointer;">
               <i class="ri-user-add-line" style="color: #9333ea; font-size: 1.25rem;"></i>
               <div class="text-dark fw-medium mt-1" style="font-size: 0.72rem;">Invite Members</div>
             </div>
           </div>
+          {% endif %}
           <div class="col-6">
             <div class="border rounded p-2 text-center tool-card" onclick="copyMeetingLink()" style="background-color: #f8fafc; cursor: pointer;">
               <i class="ri-links-line text-info" style="font-size: 1.25rem;"></i>
@@ -309,13 +352,13 @@
       <div class="bg-white border rounded-3 p-3 shadow-sm h-100" style="border-color: #edf2f7 !important;">
         <div class="d-flex align-items-center justify-content-between mb-3">
           <h6 class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">Recent Meetings</h6>
-          <a href="{% url 'meetings:list' %}?status=completed" class="text-decoration-none fw-semibold" style="color: #ea580c; font-size: 0.78rem;" title="View all completed meetings">View All</a>
+          <a href="{% url 'meetings:list' %}?status=completed" class="text-decoration-none fw-semibold" style="color: #38bdf8; font-size: 0.78rem;" title="View all completed meetings">View All</a>
         </div>
         <div class="d-flex flex-column gap-3">
           {% for item in recent_list %}
           <div class="d-flex align-items-center justify-content-between p-1 rounded hover-bg-light">
             <div class="d-flex align-items-center gap-2">
-              <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background-color: {{ item.style.bg }}; color: {{ item.style.color }}; flex-shrink: 0;">
+              <div class="rounded-circle d-flex align-items-center justify-content-center" data-tw-bg="{{ item.style.bg }}" data-tw-color="{{ item.style.color }}" style="width: 32px; height: 32px; flex-shrink: 0;">
                 <i class="{{ item.style.icon }}"></i>
               </div>
               <div>
@@ -428,39 +471,103 @@
 <!-- Schedule Modal -->
 <div class="modal fade" id="scheduleMeetingModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius: 12px; border: 1px solid #edf2f7;">
+    <div class="modal-content" style="border-radius: 14px; background: rgba(11, 21, 41, 0.98); border: 1px solid rgba(56, 189, 248, 0.35); color: #f8fafc;">
       <form method="POST" action="{% url 'meetings:create' %}">
         {% csrf_token %}
-        <div class="modal-header border-0 pb-0 pt-4 px-4">
-          <h5 class="modal-title fw-bold text-dark">Schedule Video Conference</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
+          <h5 class="modal-title fw-bold mb-0" style="color: #f8fafc;"><i class="ri-calendar-event-line text-info me-1"></i> Schedule Video Conference</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body px-4 pt-3 pb-2">
           <div class="mb-3">
-            <label class="form-label small fw-semibold text-secondary">MEETING TITLE</label>
-            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Project Review - TaskWave" required style="border-radius: 8px;">
+            <label class="form-label small fw-semibold" style="color: #93c5fd;">MEETING TITLE</label>
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Project Review - TaskWave" required style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold text-secondary">AGENDA / DETAILS</label>
-            <textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Meeting discussion points..." style="border-radius: 8px;"></textarea>
+            <label class="form-label small fw-semibold" style="color: #93c5fd;">AGENDA / DETAILS</label>
+            <textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Meeting discussion points..." style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);"></textarea>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-7">
+              <label class="form-label small fw-semibold" style="color: #93c5fd;">SCHEDULED DATE &amp; TIME</label>
+              <input type="datetime-local" name="scheduled_start" class="form-control form-control-sm" required style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">
+            </div>
+            <div class="col-5">
+              <label class="form-label small fw-semibold" style="color: #93c5fd;">DURATION</label>
+              <select name="duration_minutes" class="form-select form-select-sm" style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">
+                <option value="30">30 minutes</option>
+                <option value="60" selected>1 hour</option>
+                <option value="90">1.5 hours</option>
+                <option value="120">2 hours</option>
+              </select>
+            </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold text-secondary">SCHEDULED DATE & TIME</label>
-            <input type="datetime-local" name="scheduled_start" class="form-control form-control-sm" required style="border-radius: 8px;">
-          </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold text-secondary">SELECT ATTENDEES</label>
-            <select name="participants" class="form-select form-select-sm" multiple size="4" style="border-radius: 8px;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-semibold mb-0" style="color: #93c5fd;">SELECT MEMBERS / STUDENTS</label>
+              <button type="button" class="btn btn-link btn-sm p-0 text-info text-decoration-none" onclick="toggleAllMeetingMembers('scheduleMembersList', true)">Select All</button>
+            </div>
+            <input type="text" class="form-control form-control-sm mb-2" placeholder="Search members..." oninput="filterMeetingMemberModal(this, 'scheduleMembersList')" style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.25);">
+            <div id="scheduleMembersList" class="d-flex flex-column gap-2" style="max-height: 170px; overflow-y: auto;">
               {% for u in users %}
-              <option value="{{ u.id }}">{{ u.get_full_name }} ({{ u.role.name|default:'Member' }})</option>
+              <label class="d-flex align-items-center gap-2 p-2 border rounded meeting-member-option" data-search="{{ u.get_full_name|lower }} {{ u.email|lower }} {{ u.role.name|default:'member'|lower }}" style="cursor: pointer; font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.82);">
+                <input type="checkbox" name="participants" value="{{ u.id }}" class="form-check-input mt-0">
+                <span class="fw-medium" style="color: #f8fafc;">{{ u.get_full_name|default:u.email }}</span>
+                <span class="ms-auto" style="font-size: 0.72rem; color: #94a3b8;">{% if u.designation == 'student' %}Student{% else %}{{ u.role.name|default:'Member' }}{% endif %}</span>
+              </label>
+              {% empty %}
+              <div class="small text-center py-2" style="color: #94a3b8;">No other active members found.</div>
               {% endfor %}
-            </select>
-            <div class="form-text" style="font-size: 11px;">Hold Ctrl/Cmd to select multiple members.</div>
+            </div>
           </div>
         </div>
-        <div class="modal-footer border-0 px-4 pb-4">
-          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white" style="background-color: #ea580c; border-radius: 8px; font-weight: 600; padding: 6px 16px;">Schedule</button>
+        <div class="modal-footer border-top px-4 py-3" style="border-color: rgba(56, 189, 248, 0.2) !important;">
+          <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white" style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600; padding: 6px 18px;">Schedule Meeting</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Start Instant Meeting Modal (Select Members) -->
+<div class="modal fade" id="instantMeetingModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 14px; background: rgba(11, 21, 41, 0.98); border: 1px solid rgba(56, 189, 248, 0.35); color: #f8fafc;">
+      <form method="POST" action="{% url 'meetings:instant' %}">
+        {% csrf_token %}
+        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
+          <h5 class="modal-title fw-bold mb-0" style="color: #f8fafc;"><i class="ri-video-add-line text-info me-1"></i> Start Instant Video Call</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 pt-3 pb-2">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" style="color: #93c5fd;">CALL TOPIC (OPTIONAL)</label>
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Live Doubt Clearing Session" style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-semibold mb-0" style="color: #93c5fd;">INVITE MEMBERS / STUDENTS</label>
+              <button type="button" class="btn btn-link btn-sm p-0 text-info text-decoration-none" onclick="toggleAllMeetingMembers('instantMembersList', true)">Select All</button>
+            </div>
+            <div class="small mb-2" style="color: #94a3b8; font-size: 0.74rem;">Selected students will immediately receive a live call popup on their screen.</div>
+            <input type="text" class="form-control form-control-sm mb-2" placeholder="Search members..." oninput="filterMeetingMemberModal(this, 'instantMembersList')" style="border-radius: 8px; background: rgba(7, 14, 28, 0.92); color: #f8fafc; border-color: rgba(56, 189, 248, 0.25);">
+            <div id="instantMembersList" class="d-flex flex-column gap-2" style="max-height: 200px; overflow-y: auto;">
+              {% for u in users %}
+              <label class="d-flex align-items-center gap-2 p-2 border rounded meeting-member-option" data-search="{{ u.get_full_name|lower }} {{ u.email|lower }} {{ u.role.name|default:'member'|lower }}" style="cursor: pointer; font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.82);">
+                <input type="checkbox" name="participants" value="{{ u.id }}" class="form-check-input mt-0">
+                <span class="fw-medium" style="color: #f8fafc;">{{ u.get_full_name|default:u.email }}</span>
+                <span class="ms-auto" style="font-size: 0.72rem; color: #94a3b8;">{% if u.designation == 'student' %}Student{% else %}{{ u.role.name|default:'Member' }}{% endif %}</span>
+              </label>
+              {% empty %}
+              <div class="small text-center py-2" style="color: #94a3b8;">No other active members found.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top px-4 py-3" style="border-color: rgba(56, 189, 248, 0.2) !important;">
+          <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white" style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600; padding: 6px 18px;"><i class="ri-video-on-line me-1"></i> Start Call &amp; Notify</button>
         </div>
       </form>
     </div>
@@ -468,6 +575,7 @@
 </div>
 
 <!-- Floating Toast Container -->
+<div id="meetingsPageCfg" class="d-none" data-instant-url="{% url 'meetings:instant' %}" data-settings-url="{% url 'meetings:update_settings' %}"></div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
   <div id="appActionToast" class="toast align-items-center text-white bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
     <div class="d-flex">
@@ -482,6 +590,83 @@
 
 {% block extra_js %}
 <script>
+let lobbyMediaStream = null;
+
+async function requestLobbyCamera() {
+  const videoEl = document.getElementById('lobbyCameraVideo');
+  const placeholderEl = document.getElementById('lobbyCameraPlaceholder');
+  const badgeEl = document.getElementById('cameraPermissionBadge');
+  const hintEl = document.getElementById('cameraPermissionHint');
+  const reqBtn = document.getElementById('btnRequestCamera');
+  const toggleBtn = document.getElementById('btnToggleLobbyCam');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (badgeEl) {
+      badgeEl.className = 'badge bg-secondary-subtle text-secondary border ms-2';
+      badgeEl.textContent = 'Camera API Unavailable';
+    }
+    if (hintEl) hintEl.textContent = 'Your browser or context does not support camera access.';
+    return;
+  }
+
+  try {
+    if (badgeEl) {
+      badgeEl.className = 'badge bg-warning-subtle text-warning border ms-2';
+      badgeEl.textContent = 'Requesting Permission...';
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    lobbyMediaStream = stream;
+    if (videoEl) {
+      videoEl.srcObject = stream;
+      videoEl.style.display = 'block';
+    }
+    if (placeholderEl) placeholderEl.style.display = 'none';
+    if (badgeEl) {
+      badgeEl.className = 'badge bg-success-subtle text-success border ms-2';
+      badgeEl.textContent = 'Camera Permission Granted';
+    }
+    if (hintEl) hintEl.textContent = 'Your camera and microphone are ready for video meetings.';
+    if (reqBtn) reqBtn.classList.add('d-none');
+    if (toggleBtn) toggleBtn.classList.remove('d-none');
+  } catch (err) {
+    if (badgeEl) {
+      badgeEl.className = 'badge bg-danger-subtle text-danger border ms-2';
+      badgeEl.textContent = 'Permission Needed / Denied';
+    }
+    if (hintEl) hintEl.textContent = 'Camera access was blocked or not granted. Click "Allow Camera" and approve browser permission.';
+    if (reqBtn) reqBtn.classList.remove('d-none');
+    if (toggleBtn) toggleBtn.classList.add('d-none');
+  }
+}
+
+function toggleLobbyCamera() {
+  const videoEl = document.getElementById('lobbyCameraVideo');
+  const placeholderEl = document.getElementById('lobbyCameraPlaceholder');
+  const badgeEl = document.getElementById('cameraPermissionBadge');
+  const reqBtn = document.getElementById('btnRequestCamera');
+  const toggleBtn = document.getElementById('btnToggleLobbyCam');
+
+  if (lobbyMediaStream) {
+    lobbyMediaStream.getTracks().forEach(t => t.stop());
+    lobbyMediaStream = null;
+  }
+  if (videoEl) {
+    videoEl.srcObject = null;
+    videoEl.style.display = 'none';
+  }
+  if (placeholderEl) placeholderEl.style.display = 'block';
+  if (badgeEl) {
+    badgeEl.className = 'badge bg-secondary-subtle text-secondary border ms-2';
+    badgeEl.textContent = 'Camera Off';
+  }
+  if (toggleBtn) toggleBtn.classList.add('d-none');
+  if (reqBtn) reqBtn.classList.remove('d-none');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  requestLobbyCamera();
+});
+
 function showAppToast(message) {
   const toastEl = document.getElementById('appActionToast');
   const toastBody = document.getElementById('appActionToastBody');
@@ -601,7 +786,8 @@ function triggerMeetingTool(toolName) {
 }
 
 function copyMeetingLink() {
-  const dummyLink = window.location.origin + "{% url 'meetings:instant' %}";
+  const cfg = document.getElementById('meetingsPageCfg');
+  const dummyLink = window.location.origin + (cfg ? cfg.dataset.instantUrl : '/meetings/instant/');
   navigator.clipboard.writeText(dummyLink).then(() => {
     showAppToast('Meeting link copied to clipboard!');
   }).catch(() => {
@@ -610,10 +796,13 @@ function copyMeetingLink() {
 }
 
 function toggleMeetingSetting(settingName, checked) {
-  fetch("{% url 'meetings:update_settings' %}", {
+  const cfg = document.getElementById('meetingsPageCfg');
+  const url = cfg ? cfg.dataset.settingsUrl : '/meetings/update-settings/';
+  const csrf = typeof getCookie === 'function' ? (getCookie('csrftoken') || '') : '';
+  fetch(url, {
     method: 'POST',
     headers: {
-      'X-CSRFToken': '{{ csrf_token }}',
+      'X-CSRFToken': csrf,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: `setting=${encodeURIComponent(settingName)}&value=${checked}`
@@ -623,5 +812,35 @@ function toggleMeetingSetting(settingName, checked) {
     showAppToast(`${settingName} updated.`);
   });
 }
+
+function filterMeetingMemberModal(inputEl, listId) {
+  const q = (inputEl.value || '').toLowerCase().trim();
+  const container = document.getElementById(listId);
+  if (!container) return;
+  container.querySelectorAll('.meeting-member-option').forEach(function (item) {
+    const s = item.getAttribute('data-search') || '';
+    item.style.display = (!q || s.includes(q)) ? 'flex' : 'none';
+  });
+}
+
+function toggleAllMeetingMembers(listId, checked) {
+  const container = document.getElementById(listId);
+  if (!container) return;
+  container.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+    cb.checked = checked;
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const params = new URLSearchParams(window.location.search);
+  const openTarget = params.get('open');
+  if (openTarget === 'schedule') {
+    const el = document.getElementById('scheduleMeetingModal');
+    if (el && typeof bootstrap !== 'undefined') new bootstrap.Modal(el).show();
+  } else if (openTarget === 'instant') {
+    const el = document.getElementById('instantMeetingModal');
+    if (el && typeof bootstrap !== 'undefined') new bootstrap.Modal(el).show();
+  }
+});
 </script>
 {% endblock %}

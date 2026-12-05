@@ -176,13 +176,13 @@
             </div>
             <div class="flex-grow-1 overflow-hidden">
               <div class="small fw-semibold text-dark text-truncate">
-                <span class="event-dot me-1" style="width: 6px; height: 6px; border-radius: 50%; display: inline-block; background-color: {{ ev.get_color }};"></span>{{ ev.title }}
+                <span class="event-dot me-1" data-tw-bg="{{ ev.get_color }}" style="width: 6px; height: 6px; border-radius: 50%; display: inline-block;"></span>{{ ev.title }}
               </div>
               <div class="small text-muted" style="font-size: 11px;"><i class="ri-time-line me-1"></i>{{ ev.start_datetime|date:'g:i A' }}{% if ev.end_datetime %} - {{ ev.end_datetime|date:'g:i A' }}{% endif %}</div>
               <div class="small text-muted text-truncate mb-1" style="font-size: 11px;"><i class="ri-map-pin-line me-1"></i>{{ ev.location|default:'Main Office' }}</div>
               <div class="d-flex align-items-center mt-1">
                 {% for a in ev.attendees.all|slice:':3' %}
-                  <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light border text-secondary fw-semibold" style="width: 18px; height: 18px; font-size: 8px; margin-left: {% if forloop.first %}0{% else %}-4px{% endif %};">
+                  <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light border text-secondary fw-semibold" data-tw-ml="{% if forloop.first %}0{% else %}-4px{% endif %}" style="width: 18px; height: 18px; font-size: 8px;">
                     {{ a.first_name|slice:':1' }}{{ a.last_name|slice:':1' }}
                   </span>
                 {% endfor %}
@@ -338,7 +338,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  let currentDate = new Date(2026, 9, 15); // October 15, 2026 default matching mock
+  let currentDate = new Date();
   let currentView = 'month'; // 'month' | 'week' | 'day' | 'list'
   let eventsList = [];
   let activeEventId = null;
@@ -693,29 +693,21 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  // Event Colors Helper
+  // Event Colors Helper (Midnight-Blue Dark Theme)
   function getEventBg(type) {
     const map = {
-      'meeting': '#eff6ff',
-      'task_deadline': '#fef2f2',
-      'project_milestone': '#f0fdf4',
-      'review': '#faf5ff',
-      'training': '#fffbeb',
-      'other': '#f8fafc'
+      'meeting': 'rgba(29, 78, 216, 0.34)',
+      'task_deadline': 'rgba(14, 116, 144, 0.36)',
+      'project_milestone': 'rgba(37, 99, 235, 0.32)',
+      'review': 'rgba(30, 58, 138, 0.42)',
+      'training': 'rgba(2, 132, 199, 0.32)',
+      'other': 'rgba(15, 29, 60, 0.72)'
     };
-    return map[type] || '#f8fafc';
+    return map[type] || 'rgba(15, 29, 60, 0.72)';
   }
 
   function getEventTextCol(type) {
-    const map = {
-      'meeting': '#1e40af',
-      'task_deadline': '#991b1b',
-      'project_milestone': '#166534',
-      'review': '#6b21a8',
-      'training': '#92400e',
-      'other': '#334155'
-    };
-    return map[type] || '#334155';
+    return '#e0f2fe';
   }
 
   // 2. View Switcher Tabs Listener

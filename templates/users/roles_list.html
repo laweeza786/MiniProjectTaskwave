@@ -51,7 +51,7 @@
     </div>
 
     <!-- Active Roles -->
-    <div class="dash-kpi-card kpi-interactive {% if selected_status == 'active' %}border-success shadow-sm" style="border: 2px solid #16a34a !important; background-color: #f0fdf4 !important;{% endif %}"
+    <div class="dash-kpi-card kpi-interactive {% if selected_status == 'active' %}border border-2 border-success shadow-sm{% endif %}"
          id="kpiCardActiveRoles"
          role="button"
          tabindex="0"
@@ -113,7 +113,7 @@
   </div>
 
   <!-- Active Roles Filter Notice Bar -->
-  <div id="rolesActiveFilterNotice" class="alert alert-success py-2 px-3 align-items-center justify-content-between mb-3" style="font-size: 0.78rem; border-radius: 8px; {% if selected_status == 'active' %}display: flex;{% else %}display: none;{% endif %}">
+  <div id="rolesActiveFilterNotice" class="alert alert-success py-2 px-3 align-items-center justify-content-between mb-3 {% if selected_status == 'active' %}d-flex{% else %}d-none{% endif %}" style="font-size: 0.78rem; border-radius: 8px;">
     <div class="d-flex align-items-center gap-2">
       <i class="ri-filter-3-line text-success fw-bold"></i>
       <span>Showing <strong>Active Roles</strong> only (<span id="filteredActiveRolesCount">{{ active_roles }}</span> roles).</span>
@@ -150,8 +150,8 @@
                data-role-active="{{ r.is_active|yesno:'true,false' }}"
                data-role-perms='{{ r.permissions_codenames_json|safe }}'
                data-role-count="{{ r.permissions_count }}"
-               style="cursor: pointer; transition: all 0.15s ease; {% if forloop.first %}background-color: #fff7ed; border-color: #ffedd5 !important;{% else %}background-color: #fff; border-color: #edf2f7 !important;{% endif %}">
-            <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background-color: {{ r.icon_bg }}; color: {{ r.icon_color }}; flex-shrink: 0; font-size: 1.1rem;">
+               style="cursor: pointer; transition: all 0.15s ease;">
+            <div class="rounded-3 d-flex align-items-center justify-content-center" data-tw-bg="{{ r.icon_bg }}" data-tw-color="{{ r.icon_color }}" style="width: 32px; height: 32px; flex-shrink: 0; font-size: 1.1rem;">
               <i class="{{ r.icon }}"></i>
             </div>
             <div class="flex-grow-1" style="min-width: 0;">
@@ -318,7 +318,7 @@
                 {% for mod in modules %}
                 <div class="border rounded p-2 d-flex align-items-center justify-content-between module-choice-row"
                      id="modChoiceRow-{{ mod.slug }}"
-                     style="font-size: 0.8rem; cursor: pointer; transition: all 0.15s ease; {% if forloop.counter <= 3 %}background-color: #fff7ed; border-color: #fed7aa !important;{% endif %}">
+                     style="font-size: 0.8rem; cursor: pointer; transition: all 0.15s ease;">
                   <label class="d-flex align-items-center gap-2 mb-0" style="cursor: pointer; width: 100%;">
                     <input type="checkbox" name="module_permissions" value="{{ mod.name }}" class="form-check-input new-role-mod-cb" {% if forloop.counter <= 3 %}checked{% endif %}>
                     <i class="{{ mod.icon }} text-muted"></i>
@@ -494,11 +494,13 @@
   </div>
 </div>
 
+<div id="rolesPageCfg" class="d-none" data-selected-status="{{ selected_status|escape }}"></div>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   let currentRoleId = null;
   let currentRoleName = '';
-  let isFilteringActive = {% if selected_status == 'active' %}true{% else %}false{% endif %};
+  const _rolesCfg = document.getElementById('rolesPageCfg');
+  let isFilteringActive = ((_rolesCfg && _rolesCfg.dataset.selectedStatus) === 'active');
 
   const roleCards = document.querySelectorAll('.role-card');
   const matrixCbs = document.querySelectorAll('.perm-matrix-cb');

@@ -18,7 +18,7 @@ def update_task_status_api(request, task_id):
             task = Task.objects.get(id=task_id)
             
             # Simple permission check
-            if request.user in task.assignees.all() or request.user == task.created_by or request.user.is_admin_user:
+            if request.user in task.assignees.all() or request.user == task.created_by or request.user.is_lead_or_above:
                 task.status = new_status
                 if new_status == 'completed':
                     task.progress = 100
@@ -36,10 +36,12 @@ def toggle_subtask_api(request, subtask_id):
     if request.method == 'POST':
         try:
             subtask = Subtask.objects.get(id=subtask_id)
+            task = subtask.task
+            if request.user.is_student and request.user not in task.assignees.all():
+                return JsonResponse({'error': 'Unauthorized'}, status=403)
             subtask.is_completed = not subtask.is_completed
             subtask.save()
             # update task progress
-            task = subtask.task
             task.progress = task.get_subtask_progress()
             task.save()
             return JsonResponse({'success': True, 'is_completed': subtask.is_completed, 'progress': task.progress})

@@ -7,6 +7,7 @@ from django.db.models import Q
 
 from apps.messaging.models import Conversation, ConversationMember, Message, MessageAttachment, MessageStatus
 from apps.users.models import User
+from apps.notifications.models import Notification
 from apps.audit.middleware import log_activity
 
 
@@ -164,7 +165,8 @@ def inbox_view(request):
         'shared_files': shared_files,
         'all_users': all_users,
         'total_unread': total_unread_all,
-        'last_message_id': messages_list.last().id if messages_list.exists() else 0,
+        'last_message_id': messages_list.last().id if active_convo and messages_list.exists() else 0,
+        'can_send_messages': user.is_lead_or_above,
     }
     return render(request, 'messaging/inbox.html', context)
 
@@ -173,6 +175,9 @@ def inbox_view(request):
 def send_message_api(request, conversation_id):
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
+
+    if not request.user.is_lead_or_above:
+        return JsonResponse({'error': 'Only teachers, professors, and team leads/managers can send messages.'}, status=403)
 
     convo = get_object_or_404(Conversation, id=conversation_id, members=request.user)
     content = request.POST.get('content', '').strip()
@@ -191,9 +196,17 @@ def send_message_api(request, conversation_id):
     # Sender has read their own message
     MessageStatus.objects.create(message=msg, user=request.user, is_read=True, read_at=timezone.now())
 
-    # Create unread notification status for all other conversation members
+    # Create unread notification status and alert for all other conversation members
     for member in convo.members.exclude(id=request.user.id):
         MessageStatus.objects.get_or_create(message=msg, user=member, defaults={'is_read': False})
+        Notification.objects.create(
+            recipient=member,
+            actor=request.user,
+            notification_type='new_message',
+            title=f'New message from {request.user.get_full_name() or request.user.email}',
+            message=(content or 'Sent an attachment')[:200],
+            url=f'/messages/?c={convo.id}',
+        )
 
     att_data = None
     if uploaded_file:
@@ -371,6 +384,9 @@ def conversation_detail_api(request, conversation_id):
 
 @login_required
 def start_direct_message(request, user_id):
+    if not request.user.is_lead_or_above:
+        messages.error(request, 'Only teachers, professors, and team leads/managers can start direct messages.')
+        return redirect('messaging:inbox')
     target_user = get_object_or_404(User, id=user_id)
     if target_user.id == request.user.id:
         return redirect('messaging:inbox')
@@ -394,6 +410,9 @@ def start_direct_message(request, user_id):
 
 @login_required
 def create_conversation_view(request):
+    if not request.user.is_lead_or_above:
+        messages.error(request, 'Only teachers, professors, and team leads/managers can create conversations and send messages.')
+        return redirect('messaging:inbox')
     if request.method == 'POST':
         convo_type = request.POST.get('type', 'group')
         name = request.POST.get('name', '').strip()
@@ -401,8 +420,8 @@ def create_conversation_view(request):
         user_ids = request.POST.getlist('members')
 
         if convo_type == 'direct':
-            target_user_id = request.POST.get('target_user')
-            if target_user_id and target_user_id.isdigit():
+            target_user_id = request.POST.get('target_user') or (user_ids[0] if user_ids else None)
+            if target_user_id and str(target_user_id).isdigit():
                 return start_direct_message(request, int(target_user_id))
 
         if not name:
@@ -427,3 +446,83 @@ def create_conversation_view(request):
         return redirect(f'/messages/?c={convo.id}')
 
     return redirect('messaging:inbox')
+
+
+@login_required
+def add_conversation_members_view(request, conversation_id):
+    if not request.user.is_lead_or_above:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'error': 'Only teachers, professors, and leads can add members.'}, status=403)
+        messages.error(request, 'Only teachers, professors, and team leads can add members to conversations.')
+        return redirect('messaging:inbox')
+
+    convo = get_object_or_404(Conversation, id=conversation_id, members=request.user)
+    if request.method == 'POST':
+        user_ids = request.POST.getlist('members')
+        added_names = []
+        for uid in user_ids:
+            if str(uid).isdigit():
+                u = User.objects.filter(id=int(uid), is_active=True).first()
+                if u:
+                    _, created = ConversationMember.objects.get_or_create(conversation=convo, user=u)
+                    if created:
+                        added_names.append(u.get_full_name() or u.email)
+                        if u != request.user:
+                            Notification.objects.create(
+                                recipient=u,
+                                actor=request.user,
+                                notification_type='member_joined',
+                                title='Added to Conversation',
+                                message=f'{request.user.get_full_name() or request.user.email} added you to "{convo.name}".',
+                                url=f'/messages/?c={convo.id}',
+                            )
+
+        if convo.conversation_type == 'direct' and convo.members.count() > 2:
+            convo.conversation_type = 'group'
+            convo.save(update_fields=['conversation_type'])
+
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            members_payload = []
+            for m in convo.members.all().order_by('first_name'):
+                is_admin = ConversationMember.objects.filter(conversation=convo, user=m, is_admin=True).exists()
+                members_payload.append({
+                    'id': m.id,
+                    'name': m.get_full_name() or m.email,
+                    'role': m.role.name if m.role else 'Member',
+                    'is_admin': is_admin,
+                    'status': 'Online' if m.id == request.user.id else ('Online' if m.is_active else 'Offline'),
+                    'avatar': m.profile_picture.url if m.profile_picture else '',
+                    'initials': (m.first_name[:1] + m.last_name[:1]) if m.first_name else 'U',
+                })
+            return JsonResponse({
+                'success': True,
+                'added': added_names,
+                'members': members_payload,
+                'members_count': len(members_payload),
+            })
+
+        if added_names:
+            messages.success(request, f'Added {", ".join(added_names)} to "{convo.name}".')
+        else:
+            messages.info(request, 'No new members were added.')
+        return redirect(f'/messages/?c={convo.id}')
+
+    return redirect(f'/messages/?c={convo.id}')
+
+
+@login_required
+def update_conversation_view(request, conversation_id):
+    if not request.user.is_lead_or_above:
+        messages.error(request, 'Only teachers, professors, and team leads can edit conversation details.')
+        return redirect('messaging:inbox')
+
+    convo = get_object_or_404(Conversation, id=conversation_id, members=request.user)
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        description = request.POST.get('description', '').strip()
+        if name:
+            convo.name = name
+        convo.description = description
+        convo.save()
+        messages.success(request, 'Conversation details updated.')
+    return redirect(f'/messages/?c={convo.id}')

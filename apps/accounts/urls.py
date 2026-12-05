@@ -5,6 +5,8 @@ app_name = 'accounts'
 
 urlpatterns = [
     path('login/', views.login_view, name='login'),
+    path('signup/', views.signup_view, name='signup'),
+    path('register/', views.signup_view, name='register'),
     path('logout/', views.logout_view, name='logout'),
     path('change-password/', views.change_password_view, name='change_password'),
     path('forgot-password/', views.forgot_password_view, name='forgot_password'),
@@ -15,5 +17,8 @@ urlpatterns = [
     path('oauth/<str:provider>/', views.oauth_login_view, name='oauth_login'),
     path('oauth/<str:provider>/callback/', views.oauth_callback_view, name='oauth_callback'),
     path('oauth/<str:provider>/demo-login/', views.oauth_demo_login_view, name='oauth_demo_login'),
+    path('features/', views.info_page_view, {'section': 'features'}, name='features'),
+    path('about/', views.info_page_view, {'section': 'about'}, name='about'),
+    path('contact/', views.info_page_view, {'section': 'contact'}, name='contact'),
 ]
 

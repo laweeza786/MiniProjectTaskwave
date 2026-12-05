@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.subtask-toggle').forEach(checkbox => {
     checkbox.addEventListener('change', async (e) => {
       const subtaskId = e.target.dataset.subtaskId;
+      if (!subtaskId) return;
       const progressLabel = document.getElementById('taskProgressValue');
       const progressBar = document.getElementById('taskProgressBar');
 
@@ -67,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.success) {
           if (progressLabel) progressLabel.innerText = `${data.progress}%`;
           if (progressBar) progressBar.style.width = `${data.progress}%`;
-          const textSpan = e.target.closest('li').querySelector('.subtask-title');
+          const textSpan = e.target.closest('li') ? e.target.closest('li').querySelector('.subtask-title') : null;
           if (textSpan) {
             textSpan.classList.toggle('text-decoration-line-through', data.is_completed);
             textSpan.classList.toggle('text-muted', data.is_completed);
@@ -91,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     draggable.addEventListener('dragend', async () => {
       draggable.classList.remove('dragging');
       const newColumn = draggable.closest('.kanban-column');
-      const newStatus = newColumn.dataset.status;
+      const newStatus = newColumn ? newColumn.dataset.status : '';
       const taskId = draggable.dataset.taskId;
 
       if (newStatus && taskId) {
@@ -119,5 +120,35 @@ document.addEventListener('DOMContentLoaded', () => {
         container.appendChild(dragging);
       }
     });
+  });
+
+  // Subtle click ripple animation on interactive buttons & cards
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('.btn, .btn-primary-tw, .auth-submit-button, .auth-social-button, .sidebar-link, .dash-kpi-card');
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    ripple.className = 'tw-ripple-dot';
+    ripple.style.left = `${e.clientX - rect.left}px`;
+    ripple.style.top = `${e.clientY - rect.top}px`;
+    target.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 520);
+  });
+
+  // Hydrate dynamic data-tw-* styles cleanly without inline template CSS syntax errors
+  document.querySelectorAll('[data-tw-bg]').forEach(el => {
+    if (el.dataset.twBg) el.style.backgroundColor = el.dataset.twBg;
+  });
+  document.querySelectorAll('[data-tw-color]').forEach(el => {
+    if (el.dataset.twColor) el.style.color = el.dataset.twColor;
+  });
+  document.querySelectorAll('[data-tw-width]').forEach(el => {
+    if (el.dataset.twWidth) el.style.width = el.dataset.twWidth;
+  });
+  document.querySelectorAll('[data-tw-border]').forEach(el => {
+    if (el.dataset.twBorder) el.style.borderColor = el.dataset.twBorder;
+  });
+  document.querySelectorAll('[data-tw-ml]').forEach(el => {
+    if (el.dataset.twMl) el.style.marginLeft = el.dataset.twMl;
   });
 });

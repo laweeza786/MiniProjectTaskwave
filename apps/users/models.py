@@ -33,6 +33,28 @@ class User(AbstractBaseUser, PermissionsMixin):
         ('suspended', 'Suspended'),
     ]
 
+    DESIGNATION_CHOICES = [
+        ('student', 'Student'),
+        ('teacher', 'Teacher'),
+        ('professor', 'Professor'),
+        ('assistant_professor', 'Assistant / Associate Professor'),
+        ('researcher', 'Researcher / Scholar'),
+        ('teaching_assistant', 'Teaching Assistant'),
+        ('employee', 'Employee / Professional'),
+        ('other', 'Other'),
+    ]
+
+    QUALIFICATION_CHOICES = [
+        ('high_school', 'High School / Secondary'),
+        ('diploma', 'Diploma / Associate Degree'),
+        ('bachelors', "Bachelor's Degree (B.Tech / B.Sc / B.A / B.Com)"),
+        ('masters', "Master's Degree (M.Tech / M.Sc / M.A / MBA)"),
+        ('doctorate', 'Doctorate / Ph.D.'),
+        ('postdoc', 'Post-Doctoral'),
+        ('certification', 'Professional Certification'),
+        ('other', 'Other'),
+    ]
+
     # Basic info
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=100)
@@ -43,6 +65,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     address = models.TextField(blank=True)
     bio = models.TextField(blank=True)
     profile_picture = models.ImageField(upload_to='profiles/', null=True, blank=True)
+
+    # Academic / Professional profile
+    designation = models.CharField(max_length=40, choices=DESIGNATION_CHOICES, blank=True, default='')
+    qualification = models.CharField(max_length=40, choices=QUALIFICATION_CHOICES, blank=True, default='')
+    specialization = models.CharField(max_length=150, blank=True, default='', help_text='Field of study, subject, or specialization')
+    institution = models.CharField(max_length=200, blank=True, default='', help_text='School, university, or organization')
 
     # Skills as comma-separated or JSON
     skills = models.TextField(blank=True, help_text='Comma-separated skills')
@@ -125,7 +153,15 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_lead_or_above(self):
-        return self.is_superuser or bool(self.role and self.role.name in ('Administrator', 'Project Manager', 'Team Lead'))
+        return (
+            self.is_superuser
+            or bool(self.role and self.role.name in ('Administrator', 'Project Manager', 'Team Lead'))
+            or self.designation in ('teacher', 'professor', 'assistant_professor')
+        )
+
+    @property
+    def is_student(self):
+        return self.designation == 'student' and not self.is_lead_or_above
 
     @property
     def profile_picture_url(self):

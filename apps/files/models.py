@@ -26,6 +26,27 @@ class ProjectFile(models.Model):
     is_deleted = models.BooleanField(default=False)
     deleted_at = models.DateTimeField(null=True, blank=True)
 
+    SUBMISSION_STATUS_CHOICES = [
+        ('general', 'General File'),
+        ('submitted_for_review', 'Pending Teacher Review'),
+        ('approved', 'Approved'),
+        ('changes_requested', 'Changes Requested'),
+        ('rejected', 'Rejected'),
+    ]
+    submission_status = models.CharField(
+        max_length=30, choices=SUBMISSION_STATUS_CHOICES, default='general'
+    )
+    assigned_reviewer = models.ForeignKey(
+        'users.User', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='assigned_file_reviews'
+    )
+    review_notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        'users.User', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='reviewed_files'
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         db_table = 'project_files'
         ordering = ['-uploaded_at']

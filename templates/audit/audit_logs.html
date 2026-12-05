@@ -32,7 +32,7 @@
   <!-- 4 Stat KPI Cards Grid (Clickable Filters) -->
   <div class="dash-kpi-grid mb-4">
     <!-- Total Events -->
-    <a href="{% url 'audit:logs' %}" class="dash-kpi-card text-decoration-none {% if selected_type == 'all' or not selected_type %}border-primary shadow-sm" style="border: 2px solid #0284c7 !important; background-color: #f0f9ff !important;{% endif %}" title="Show all activity logs">
+    <a href="{% url 'audit:logs' %}" class="dash-kpi-card text-decoration-none {% if selected_type == 'all' or not selected_type %}border border-2 border-info shadow-sm{% endif %}" title="Show all activity logs">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon" style="background-color: #e0f2fe; color: #0284c7;">
           <i class="ri-file-list-line"></i>
@@ -49,7 +49,7 @@
     </a>
 
     <!-- User Actions -->
-    <a href="{% url 'audit:logs' %}?type=user_actions" class="dash-kpi-card text-decoration-none {% if selected_type == 'user_actions' %}border-success shadow-sm" style="border: 2px solid #16a34a !important; background-color: #f0fdf4 !important;{% endif %}" title="Filter User Actions">
+    <a href="{% url 'audit:logs' %}?type=user_actions" class="dash-kpi-card text-decoration-none {% if selected_type == 'user_actions' %}border border-2 border-success shadow-sm{% endif %}" title="Filter User Actions">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon" style="background-color: #dcfce7; color: #16a34a;">
           <i class="ri-user-line"></i>
@@ -66,7 +66,7 @@
     </a>
 
     <!-- System Changes -->
-    <a href="{% url 'audit:logs' %}?type=system_changes" class="dash-kpi-card text-decoration-none {% if selected_type == 'system_changes' %}shadow-sm" style="border: 2px solid #ea580c !important; background-color: #fff7ed !important;{% endif %}" title="Filter System Changes">
+    <a href="{% url 'audit:logs' %}?type=system_changes" class="dash-kpi-card text-decoration-none {% if selected_type == 'system_changes' %}border border-2 border-warning shadow-sm{% endif %}" title="Filter System Changes">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-orange">
           <i class="ri-settings-3-line"></i>
@@ -83,7 +83,7 @@
     </a>
 
     <!-- Security Events -->
-    <a href="{% url 'audit:logs' %}?type=security_events" class="dash-kpi-card text-decoration-none {% if selected_type == 'security_events' %}shadow-sm" style="border: 2px solid #ef4444 !important; background-color: #fef2f2 !important;{% endif %}" title="Filter Security Events">
+    <a href="{% url 'audit:logs' %}?type=security_events" class="dash-kpi-card text-decoration-none {% if selected_type == 'security_events' %}border border-2 border-danger shadow-sm{% endif %}" title="Filter Security Events">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-red">
           <i class="ri-shield-line"></i>
@@ -211,7 +211,8 @@
                   data-details="{{ log.details|default:log.object_repr }}"
                   data-object-type="{{ log.object_type|default:log.module }}"
                   data-object-repr="{{ log.object_repr|default:log.details }}"
-                  style="border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background-color 0.15s ease; {% if forloop.first %}background-color: #fbfcfe;{% endif %}">
+                  {% if forloop.first %}data-tw-bg="rgba(37, 99, 235, 0.14)"{% endif %}
+                  style="border-bottom: 1px solid rgba(56, 189, 248, 0.14); cursor: pointer; transition: background-color 0.15s ease;">
                 <td style="padding-left: 16px;" class="text-muted">{{ forloop.counter0|add:page_obj.start_index }}</td>
                 <td class="text-muted" style="white-space: nowrap;">{{ log.timestamp|date:'d M Y, h:i A' }}</td>
                 <td>

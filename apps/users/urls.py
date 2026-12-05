@@ -13,5 +13,6 @@ urlpatterns = [
     path('roles/<int:pk>/toggle-status/', views.role_toggle_status_view, name='role_toggle_status'),
     path('<int:pk>/', views.member_detail_view, name='member_detail'),
     path('<int:pk>/edit/', views.member_edit_view, name='member_edit'),
+    path('<int:pk>/delete/', views.member_delete_view, name='member_delete'),
     path('<int:pk>/toggle-status/', views.member_toggle_status_view, name='member_toggle_status'),
 ]

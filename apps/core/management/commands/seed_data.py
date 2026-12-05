@@ -131,21 +131,16 @@ class Command(BaseCommand):
             )
             departments[name] = dept
 
-        # 4. Users (Password: TaskWave2026!)
+        # 4. Users: Admin + ONLY 2 Bot Users (1 Professor, 1 Student)
         default_pwd = 'TaskWave2026!'
         users_seed = [
-            ('admin@taskwave.io', 'Alex', 'Morgan', 'Administrator', 'Engineering', 'EMP-001', '+1 555-100-001', 'Python, Django, System Architecture, AWS'),
-            ('pm.sarah@taskwave.io', 'Sarah', 'Jenkins', 'Project Manager', 'Product Management', 'EMP-002', '+1 555-100-002', 'Scrum, Agile, Roadmap, Jira'),
-            ('lead.david@taskwave.io', 'David', 'Kim', 'Team Lead', 'Engineering', 'EMP-003', '+1 555-100-003', 'React, TypeScript, Django, GraphQL'),
-            ('design.elena@taskwave.io', 'Elena', 'Rostova', 'Employee', 'UI/UX Design', 'EMP-004', '+1 555-100-004', 'Figma, UI/UX, Design Systems, Prototyping'),
-            ('dev.marcus@taskwave.io', 'Marcus', 'Chen', 'Employee', 'Engineering', 'EMP-005', '+1 555-100-005', 'Python, PostgreSQL, Redis, Docker'),
-            ('qa.priya@taskwave.io', 'Priya', 'Sharma', 'Employee', 'Quality Assurance', 'EMP-006', '+1 555-100-006', 'Selenium, Cypress, Performance Testing, Jest'),
-            ('mark.lisa@taskwave.io', 'Lisa', 'Vance', 'Employee', 'Marketing & Sales', 'EMP-007', '+1 555-100-007', 'SEO, Content Strategy, Analytics'),
-            ('viewer.tom@taskwave.io', 'Tom', 'Hansen', 'Viewer', 'Product Management', 'EMP-008', '+1 555-100-008', 'Auditing, Reporting'),
+            ('admin@taskwave.io', 'Alex', 'Morgan', 'Administrator', 'Engineering', 'EMP-001', '+1 555-100-001', 'System Administration, Oversight', 'admin', 'TaskWave University'),
+            ('lead.david@taskwave.io', 'David', 'Kim', 'Team Lead', 'Engineering', 'BOT-FAC-01', '+1 555-100-003', 'React, Django, Mentoring', 'professor', 'TaskWave College'),
+            ('dev.marcus@taskwave.io', 'Marcus', 'Chen', 'Employee', 'Engineering', 'BOT-STU-01', '+1 555-100-005', 'Python, Web Development', 'student', 'TaskWave College'),
         ]
 
         users = {}
-        for email, first, last, role_name, dept_name, emp_id, phone, skills in users_seed:
+        for email, first, last, role_name, dept_name, emp_id, phone, skills, designation, institution in users_seed:
             user = User.objects.filter(email=email).first()
             if not user:
                 user = User.objects.create(
@@ -157,6 +152,8 @@ class Command(BaseCommand):
                     employee_id=emp_id,
                     phone=phone,
                     skills=skills,
+                    designation=designation,
+                    institution=institution,
                     account_status='active',
                     is_active=True,
                     is_staff=(role_name == 'Administrator'),
@@ -170,7 +167,7 @@ class Command(BaseCommand):
         # Set Department heads
         departments['Engineering'].head = users['admin@taskwave.io']
         departments['Engineering'].save()
-        departments['Product Management'].head = users['pm.sarah@taskwave.io']
+        departments['Product Management'].head = users['lead.david@taskwave.io']
         departments['Product Management'].save()
 
         # 5. Task Categories
@@ -192,7 +189,7 @@ class Command(BaseCommand):
 
         # 6. Projects
         admin_user = users['admin@taskwave.io']
-        pm_user = users['pm.sarah@taskwave.io']
+        pm_user = users['lead.david@taskwave.io']
 
         projects_data = [
             {
@@ -238,7 +235,7 @@ class Command(BaseCommand):
                 'name': 'Automated QA & Security Pipeline',
                 'description': 'Implement End-to-End Cypress integration tests and daily vulnerability scanning for SOC2 compliance.',
                 'department': departments['Quality Assurance'],
-                'manager': users['qa.priya@taskwave.io'],
+                'manager': users['lead.david@taskwave.io'],
                 'status': 'active',
                 'priority': 'high',
                 'category': 'api',
@@ -283,7 +280,7 @@ class Command(BaseCommand):
                 'priority': 'high',
                 'progress': 100,
                 'due_date': timezone.now().date() - timedelta(days=2),
-                'assignee': users['design.elena@taskwave.io'],
+                'assignee': users['dev.marcus@taskwave.io'],
             },
             {
                 'title': 'Implement WebSocket Consumer for Real-time Notifications',
@@ -331,7 +328,7 @@ class Command(BaseCommand):
                 'priority': 'high',
                 'progress': 15,
                 'due_date': timezone.now().date() + timedelta(days=7),
-                'assignee': users['qa.priya@taskwave.io'],
+                'assignee': users['dev.marcus@taskwave.io'],
             },
             {
                 'title': 'Overtime Request Calculation Logic & Notification Triggers',
@@ -367,9 +364,9 @@ class Command(BaseCommand):
                 defaults={'content': 'Great progress! Please make sure to test responsiveness on tablet viewports.'}
             )
 
-        # 8. Overtime Requests
+        # 8. Overtime Requests (Faculty/Admin only)
         OvertimeRequest.objects.get_or_create(
-            employee=users['dev.marcus@taskwave.io'],
+            employee=users['lead.david@taskwave.io'],
             project=projects['TW-CP2'],
             department=departments['Engineering'],
             start_date=timezone.now().date() - timedelta(days=3),
@@ -379,22 +376,9 @@ class Command(BaseCommand):
                 'approved_hours': 4.0,
                 'hourly_rate': 45.0,
                 'status': 'approved',
-                'description': 'Critical infrastructure migration during scheduled maintenance window.',
+                'description': 'Scheduled department review session.',
                 'reviewed_by': admin_user,
                 'reviewed_at': timezone.now() - timedelta(days=2)
-            }
-        )
-
-        OvertimeRequest.objects.get_or_create(
-            employee=users['lead.david@taskwave.io'],
-            project=projects['TW-CP2'],
-            department=departments['Engineering'],
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date(),
-            defaults={
-                'requested_hours': 3.5,
-                'status': 'pending',
-                'description': 'Deploying hotfix for websocket broadcast listener.'
             }
         )
 
@@ -449,7 +433,6 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(' TaskWave Database Successfully Seeded!'))
         self.stdout.write(self.style.SUCCESS('============================================================'))
         self.stdout.write(f'  Admin User:      admin@taskwave.io  |  Password: {default_pwd}')
-        self.stdout.write(f'  Project Manager: pm.sarah@taskwave.io|  Password: {default_pwd}')
-        self.stdout.write(f'  Team Lead:       lead.david@taskwave.io| Password: {default_pwd}')
-        self.stdout.write(f'  Employee:        dev.marcus@taskwave.io| Password: {default_pwd}')
+        self.stdout.write(f'  Professor Bot:   lead.david@taskwave.io| Password: {default_pwd}')
+        self.stdout.write(f'  Student Bot:     dev.marcus@taskwave.io| Password: {default_pwd}')
         self.stdout.write(self.style.SUCCESS('============================================================\n'))

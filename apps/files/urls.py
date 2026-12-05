@@ -12,4 +12,6 @@ urlpatterns = [
     path('<int:pk>/restore/', views.file_restore_view, name='restore'),
     path('<int:pk>/rename/', views.file_rename_view, name='rename'),
     path('<int:pk>/share/', views.file_share_view, name='share'),
+    path('<int:pk>/submit-review/', views.file_submit_for_review_view, name='submit_review'),
+    path('<int:pk>/review/', views.file_review_view, name='review'),
 ]

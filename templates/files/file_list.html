@@ -21,18 +21,22 @@
 
   <!-- Messages Alert -->
   {% if messages %}
-    {% for message in messages %}
-      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2 px-3 mb-4" role="alert" style="font-size: 0.84rem; border-radius: 8px;">
-        <i class="ri-information-line me-1"></i> {{ message }}
-        <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-    {% endfor %}
+  {% for message in messages %}
+  <div
+    class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2 px-3 mb-4"
+    role="alert" style="font-size: 0.84rem; border-radius: 8px;">
+    <i class="ri-information-line me-1"></i> {{ message }}
+    <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
   {% endif %}
 
   <!-- 4 Stat KPI Cards Grid (Clickable Filters) -->
   <div class="dash-kpi-grid mb-4">
     <!-- Total Files -->
-    <a href="{% url 'files:list' %}" class="dash-kpi-card text-decoration-none {% if selected_type == 'all' or not selected_type %}shadow-sm" style="border: 2px solid #0284c7 !important; background-color: #f0f9ff !important;{% endif %}" title="Show all active files">
+    <a href="{% url 'files:list' %}"
+      class="dash-kpi-card text-decoration-none {% if selected_type == 'all' or not selected_type %}shadow-sm tw-kpi-active{% endif %}"
+      title="Show all active files">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon" style="background-color: #e0f2fe; color: #0284c7;">
           <i class="ri-file-line"></i>
@@ -41,32 +45,34 @@
           <span class="dash-kpi-label">Total Files</span>
           <span class="dash-kpi-value text-dark" id="kpiTotalFiles">{{ total_files }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 12%</span>
-            <span class="trend-vs">from last month</span>
+            <span class="trend-vs">Active files ({{ total_storage_display }})</span>
           </div>
         </div>
       </div>
     </a>
 
-    <!-- Total Storage Used -->
-    <a href="{% url 'files:list' %}" class="dash-kpi-card text-decoration-none" title="Total Storage Volume">
+    <!-- Pending Teacher Review -->
+    <a href="{% url 'files:list' %}?type=pending_review"
+      class="dash-kpi-card text-decoration-none {% if selected_type == 'pending_review' %}shadow-sm tw-kpi-active{% endif %}"
+      title="Filter files waiting for teacher review">
       <div class="kpi-left-group">
-        <div class="dash-kpi-icon" style="background-color: #dcfce7; color: #16a34a;">
-          <i class="ri-folder-line"></i>
+        <div class="dash-kpi-icon" style="background-color: #ede9fe; color: #7c3aed;">
+          <i class="ri-task-line"></i>
         </div>
         <div class="dash-kpi-info">
-          <span class="dash-kpi-label">Total Storage Used</span>
-          <span class="dash-kpi-value text-dark" id="kpiTotalStorage">{{ total_storage_display }}</span>
+          <span class="dash-kpi-label">Pending Review</span>
+          <span class="dash-kpi-value text-dark" id="kpiPendingReview">{{ pending_review_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 8%</span>
-            <span class="trend-vs">from last month</span>
+            <span class="trend-vs">{% if is_lead_or_above %}Student submissions awaiting review{% else %}Sent to teacher for review{% endif %}</span>
           </div>
         </div>
       </div>
     </a>
 
     <!-- Shared Files -->
-    <a href="{% url 'files:list' %}?type=shared" class="dash-kpi-card text-decoration-none {% if selected_type == 'shared' %}shadow-sm" style="border: 2px solid #ea580c !important; background-color: #fff7ed !important;{% endif %}" title="Filter Shared Files">
+    <a href="{% url 'files:list' %}?type=shared"
+      class="dash-kpi-card text-decoration-none {% if selected_type == 'shared' %}shadow-sm tw-kpi-active{% endif %}"
+      title="Filter Shared Files">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-orange">
           <i class="ri-user-shared-line"></i>
@@ -75,15 +81,16 @@
           <span class="dash-kpi-label">Shared Files</span>
           <span class="dash-kpi-value text-dark" id="kpiSharedFiles">{{ shared_files_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 15%</span>
-            <span class="trend-vs">from last month</span>
+            <span class="trend-vs">Shared with teachers &amp; team</span>
           </div>
         </div>
       </div>
     </a>
 
     <!-- Deleted Files -->
-    <a href="{% url 'files:list' %}?type=deleted" class="dash-kpi-card text-decoration-none {% if selected_type == 'deleted' %}shadow-sm" style="border: 2px solid #ef4444 !important; background-color: #fef2f2 !important;{% endif %}" title="View Deleted Files (Trash)">
+    <a href="{% url 'files:list' %}?type=deleted"
+      class="dash-kpi-card text-decoration-none {% if selected_type == 'deleted' %}shadow-sm tw-kpi-active{% endif %}"
+      title="View Deleted Files (Trash)">
       <div class="kpi-left-group">
         <div class="dash-kpi-icon icon-red">
           <i class="ri-delete-bin-line"></i>
@@ -92,8 +99,7 @@
           <span class="dash-kpi-label">Deleted Files</span>
           <span class="dash-kpi-value text-dark" id="kpiDeletedFiles">{{ deleted_files_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up" style="color: #ef4444;"><i class="ri-arrow-up-line"></i> 5%</span>
-            <span class="trend-vs">from last month</span>
+            <span class="trend-vs">Items in trash</span>
           </div>
         </div>
       </div>
@@ -101,34 +107,39 @@
   </div>
 
   <!-- Search & Filter Controls Bar -->
-  <form method="GET" action="{% url 'files:list' %}" id="filesFilterForm" class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <form method="GET" action="{% url 'files:list' %}" id="filesFilterForm"
+    class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     {% if selected_type and selected_type != 'all' %}
-      <input type="hidden" name="type" value="{{ selected_type }}">
+    <input type="hidden" name="type" value="{{ selected_type }}">
     {% endif %}
     {% if view_mode != 'list' %}
-      <input type="hidden" name="view" value="{{ view_mode }}">
+    <input type="hidden" name="view" value="{{ view_mode }}">
     {% endif %}
 
     <!-- Search Input -->
     <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 320px; position: relative;">
       <i class="ri-search-line" style="position: absolute; left: 14px; color: #94a3b8; font-size: 0.95rem;"></i>
-      <input type="text" name="q" value="{{ q }}" placeholder="Search files or folders..." class="form-control" style="border-radius: 8px; border: 1px solid #e2e8f0; padding-left: 38px; font-size: 0.85rem; height: 38px; background-color: #fff;" onkeydown="if(event.key==='Enter') this.form.submit()">
+      <input type="text" name="q" value="{{ q }}" placeholder="Search files or folders..." class="form-control"
+        style="border-radius: 8px; border: 1px solid #e2e8f0; padding-left: 38px; font-size: 0.85rem; height: 38px; background-color: #fff;"
+        onkeydown="if(event.key==='Enter') this.form.submit()">
     </div>
 
     <!-- Filter Dropdowns & Actions -->
     <div class="d-flex align-items-center gap-2 flex-wrap">
       <!-- All Projects -->
-      <select name="project" class="form-select form-select-sm shadow-sm" style="width: auto; height: 38px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.82rem; color: #475569; background-color: #fff;" onchange="this.form.submit()">
+      <select name="project" class="form-select form-select-sm shadow-sm"
+        style="width: auto; height: 38px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.82rem; color: #475569; background-color: #fff;"
+        onchange="this.form.submit()">
         <option value="">All Projects</option>
         {% for p in projects %}
-        <option value="{{ p.id }}" {% if selected_project == p.id|stringformat:'s' or selected_project == p.name %}selected{% endif %}>
-          {{ p.name }}
-        </option>
+        <option value="{{ p.id }}" {% if selected_project == p.id|stringformat:'s' or selected_project == p.name %}selected{% endif %}>{{ p.name }}</option>
         {% endfor %}
       </select>
 
       <!-- All File Types -->
-      <select name="file_type" class="form-select form-select-sm shadow-sm" style="width: auto; height: 38px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.82rem; color: #475569; background-color: #fff;" onchange="this.form.submit()">
+      <select name="file_type" class="form-select form-select-sm shadow-sm"
+        style="width: auto; height: 38px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.82rem; color: #475569; background-color: #fff;"
+        onchange="this.form.submit()">
         <option value="">All File Types</option>
         {% for ft in all_file_types %}
         <option value="{{ ft }}" {% if selected_file_type == ft %}selected{% endif %}>{{ ft }}</option>
@@ -136,7 +147,9 @@
       </select>
 
       <!-- All Members -->
-      <select name="member" class="form-select form-select-sm shadow-sm" style="width: auto; height: 38px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.82rem; color: #475569; background-color: #fff;" onchange="this.form.submit()">
+      <select name="member" class="form-select form-select-sm shadow-sm"
+        style="width: auto; height: 38px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.82rem; color: #475569; background-color: #fff;"
+        onchange="this.form.submit()">
         <option value="">All Members</option>
         {% for u in all_members %}
         <option value="{{ u.id }}" {% if selected_member == u.id|stringformat:'s' %}selected{% endif %}>
@@ -146,23 +159,33 @@
       </select>
 
       <!-- Grid / List View Toggle -->
-      <div class="d-flex align-items-center border rounded bg-white shadow-sm" style="height: 38px; border-color: #e2e8f0 !important;">
-        <a href="?view=grid&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}" class="btn btn-sm btn-link p-2 {% if view_mode == 'grid' %}text-dark fw-bold{% else %}text-muted{% endif %}" title="Grid View">
+      <div class="d-flex align-items-center border rounded bg-white shadow-sm"
+        style="height: 38px; border-color: #e2e8f0 !important;">
+        <a href="?view=grid&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}"
+          class="btn btn-sm btn-link p-2 {% if view_mode == 'grid' %}text-dark fw-bold{% else %}text-muted{% endif %}"
+          title="Grid View">
           <i class="ri-layout-grid-line"></i>
         </a>
-        <a href="?view=list&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}" class="btn btn-sm btn-link p-2 border-start {% if view_mode == 'list' %}text-dark fw-bold{% else %}text-muted{% endif %}" title="List View">
+        <a href="?view=list&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}"
+          class="btn btn-sm btn-link p-2 border-start {% if view_mode == 'list' %}text-dark fw-bold{% else %}text-muted{% endif %}"
+          title="List View">
           <i class="ri-list-check-2"></i>
         </a>
       </div>
 
+      {% if is_lead_or_above %}
       <!-- New Folder Button -->
-      <button type="button" class="btn btn-sm btn-white border px-3 py-2 bg-white text-secondary shadow-sm" data-bs-toggle="modal" data-bs-target="#newFolderModal" style="border-radius: 8px; font-weight: 500; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; border-color: #e2e8f0 !important; height: 38px;">
+      <button type="button" class="btn btn-sm btn-white border px-3 py-2 bg-white text-secondary shadow-sm"
+        data-bs-toggle="modal" data-bs-target="#newFolderModal"
+        style="border-radius: 8px; font-weight: 500; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; border-color: #e2e8f0 !important; height: 38px;">
         <i class="ri-folder-add-line text-muted"></i> New Folder
       </button>
+      {% endif %}
 
-      <!-- Upload Files Button -->
-      <button type="button" class="btn-primary-tw shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadFileModal" style="background-color: #ea580c; border: none; padding: 8px 16px; border-radius: 8px; color: #fff; font-weight: 600; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; height: 38px;">
-        <i class="ri-upload-2-line"></i> Upload Files
+      <!-- Upload / Submit Files Button -->
+      <button type="button" class="btn-primary-tw shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadFileModal"
+        style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.45); padding: 8px 16px; border-radius: 8px; color: #fff; font-weight: 600; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; height: 38px;">
+        <i class="ri-upload-2-line"></i> {% if is_student %}Upload / Send File{% else %}Upload Files{% endif %}
       </button>
     </div>
   </form>
@@ -171,16 +194,20 @@
   <div class="mb-4">
     <div class="d-flex align-items-center justify-content-between mb-3">
       <h6 class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">Project Folders</h6>
-      <a href="{% url 'files:list' %}" class="text-decoration-none fw-semibold" style="color: #ea580c; font-size: 0.78rem;">View All</a>
+      <a href="{% url 'files:list' %}" class="text-decoration-none fw-semibold"
+        style="color: #38bdf8; font-size: 0.78rem;">View All</a>
     </div>
     <div class="row g-3">
       {% for folder in project_folders %}
       <div class="col-md-auto" style="min-width: 190px; flex: 1;">
         <a href="{% url 'files:list' %}?project={{ folder.id }}" class="text-decoration-none">
-          <div class="bg-white border rounded-3 p-3 shadow-sm h-100 folder-card {% if folder.is_selected %}border-orange{% endif %}"
-               style="border-color: {% if folder.is_selected %}#ea580c !important; background-color: #fff7ed;{% else %}#edf2f7 !important;{% endif %} transition: transform 0.15s ease, box-shadow 0.15s ease;">
+          <div
+            class="bg-white border rounded-3 p-3 shadow-sm h-100 folder-card {% if folder.is_selected %}border-primary bg-primary bg-opacity-10{% endif %}"
+            style="transition: transform 0.15s ease, box-shadow 0.15s ease;">
             <div class="d-flex align-items-start justify-content-between mb-2">
-              <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background-color: {{ folder.bg_color }}; color: {{ folder.icon_color }}; font-size: 1.2rem;">
+              <div class="rounded-3 d-flex align-items-center justify-content-center"
+                data-tw-bg="{{ folder.bg_color }}" data-tw-color="{{ folder.icon_color }}"
+                style="width: 36px; height: 36px; font-size: 1.2rem;">
                 <i class="ri-folder-fill"></i>
               </div>
               <span class="badge bg-light text-secondary border" style="font-size: 0.65rem;">{{ folder.files_count }}</span>
@@ -190,6 +217,8 @@
           </div>
         </a>
       </div>
+      {% empty %}
+      <div class="col-12 text-muted small">No project folders assigned yet.</div>
       {% endfor %}
     </div>
   </div>
@@ -199,9 +228,10 @@
     <!-- Left: Files Content -->
     <div class="col-xl-9 col-lg-8" id="filesMainContainer">
       <div class="bg-white border rounded-3 shadow-sm overflow-hidden" style="border-color: #edf2f7 !important;">
-        <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="border-color: #edf2f7 !important;">
+        <div class="p-3 border-bottom d-flex align-items-center justify-content-between"
+          style="border-color: #edf2f7 !important;">
           <h6 class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">
-            {% if selected_type == 'deleted' %}Deleted Files (Trash){% elif selected_type == 'shared' %}Shared Files{% else %}All Files{% endif %}
+            {% if selected_type == 'deleted' %}Deleted Files (Trash){% elif selected_type == 'shared' %}Shared Files{% elif selected_type == 'pending_review' %}Pending Teacher Review{% elif selected_type == 'my_submissions' %}My Submitted Files{% else %}All Files{% endif %}
             <span class="badge bg-light text-secondary border ms-2" style="font-size: 0.72rem; font-weight: 500;">{{ total_filtered_count }} files</span>
           </h6>
           {% if selected_project or selected_file_type or selected_member or q %}
@@ -217,30 +247,34 @@
           <div class="row g-3">
             {% for f in page_obj %}
             <div class="col-xl-3 col-lg-4 col-md-6">
-              <div class="border rounded-3 p-3 bg-white h-100 d-flex flex-column justify-content-between file-card-item file-clickable-row {% if forloop.first %}selected-file-row{% endif %}"
-                   data-id="{{ f.id }}"
-                   data-name="{{ f.name }}"
-                   data-type="{{ f.file_type|default:'FILE' }}"
-                   data-size="{{ f.file_size_display }}"
-                   data-project="{% if f.project %}{{ f.project.name }}{% else %}General{% endif %}"
-                   data-user="{% if f.uploaded_by %}{{ f.uploaded_by.get_full_name|default:f.uploaded_by.email }}{% else %}System{% endif %}"
-                   data-user-avatar="{% if f.uploaded_by and f.uploaded_by.profile_picture %}{{ f.uploaded_by.profile_picture.url }}{% endif %}"
-                   data-date="{{ f.uploaded_at|date:'d M Y, h:i A' }}"
-                   data-url="{% if f.file %}{{ f.file.url }}{% endif %}"
-                   data-is-deleted="{{ f.is_deleted|yesno:'true,false' }}"
-                   style="border-color: #edf2f7 !important; cursor: pointer; transition: all 0.15s ease;">
+              <div
+                class="border rounded-3 p-3 bg-white h-100 d-flex flex-column justify-content-between file-card-item file-clickable-row {% if forloop.first %}selected-file-row{% endif %}"
+                data-id="{{ f.id }}" data-name="{{ f.name }}" data-type="{{ f.file_type|default:'FILE' }}"
+                data-size="{{ f.file_size_display }}"
+                data-project="{% if f.project %}{{ f.project.name }}{% else %}General{% endif %}"
+                data-user="{% if f.uploaded_by %}{{ f.uploaded_by.get_full_name|default:f.uploaded_by.email }}{% else %}System{% endif %}"
+                data-user-avatar="{% if f.uploaded_by and f.uploaded_by.profile_picture %}{{ f.uploaded_by.profile_picture.url }}{% endif %}"
+                data-date="{{ f.uploaded_at|date:'d M Y, h:i A' }}"
+                data-url="{% if f.file %}{{ f.file.url }}{% endif %}"
+                data-is-deleted="{{ f.is_deleted|yesno:'true,false' }}"
+                data-status="{{ f.get_submission_status_display }}" data-status-code="{{ f.submission_status }}"
+                data-reviewer="{% if f.assigned_reviewer %}{{ f.assigned_reviewer.get_full_name|default:f.assigned_reviewer.email }}{% else %}-{% endif %}"
+                data-review-notes="{{ f.review_notes|default:''|escape }}"
+                style="border-color: #edf2f7 !important; cursor: pointer; transition: all 0.15s ease;">
                 <div class="text-center py-3">
                   <div class="mx-auto rounded d-flex align-items-center justify-content-center text-white mb-2"
-                       style="width: 48px; height: 56px; border-radius: 8px; font-weight: 700; font-size: 0.85rem;
-                       {% if f.file_type == 'PDF' %}background-color: #ef4444;{% elif f.file_type == 'SQL' %}background-color: #0284c7;{% elif f.file_type == 'FIG' %}background-color: #9333ea;{% elif f.file_type == 'DOCX' %}background-color: #2563eb;{% elif f.file_type == 'XLSX' %}background-color: #16a34a;{% elif f.file_type == 'ZIP' %}background-color: #ea580c;{% else %}background-color: #0d9488;{% endif %}">
+                    data-tw-bg="{% if f.file_type == 'PDF' %}#ef4444{% elif f.file_type == 'SQL' %}#0284c7{% elif f.file_type == 'FIG' %}#9333ea{% elif f.file_type == 'DOCX' %}#2563eb{% elif f.file_type == 'XLSX' %}#16a34a{% elif f.file_type == 'ZIP' %}#2563eb{% else %}#0d9488{% endif %}"
+                    style="width: 48px; height: 56px; border-radius: 8px; font-weight: 700; font-size: 0.85rem;">
                     {{ f.file_type|default:'FILE' }}
                   </div>
                   <div class="fw-bold text-dark text-truncate mt-2" style="font-size: 0.82rem;" title="{{ f.name }}">{{ f.name }}</div>
                   <div class="text-muted" style="font-size: 0.72rem;">{{ f.file_size_display }}</div>
                 </div>
-                <div class="border-top pt-2 d-flex align-items-center justify-content-between text-muted" style="font-size: 0.72rem;">
+                <div class="border-top pt-2 d-flex align-items-center justify-content-between text-muted"
+                  style="font-size: 0.72rem;">
                   <span class="text-truncate" style="max-width: 100px;">{{ f.project.name|default:"General" }}</span>
-                  <a href="{% url 'files:download' f.id %}" class="btn btn-sm btn-link text-muted p-0" title="Download"><i class="ri-download-2-line"></i></a>
+                  <a href="{% url 'files:download' f.id %}" class="btn btn-sm btn-link text-muted p-0"
+                    title="Download"><i class="ri-download-2-line"></i></a>
                 </div>
               </div>
             </div>
@@ -256,35 +290,39 @@
         <!-- List View (Table) -->
         <div class="table-responsive">
           <table class="table align-middle mb-0" style="font-size: 0.84rem;">
-            <thead style="background-color: #f8fafc; border-bottom: 1px solid #edf2f7; color: #64748b; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.5px;">
+            <thead
+              style="background-color: #f8fafc; border-bottom: 1px solid #edf2f7; color: #64748b; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.5px;">
               <tr>
-                <th style="width: 38px; padding-left: 18px;"><input type="checkbox" id="masterFileCb" class="form-check-input" style="cursor: pointer;"></th>
+                <th style="width: 38px; padding-left: 18px;"><input type="checkbox" id="masterFileCb"
+                    class="form-check-input" style="cursor: pointer;"></th>
                 <th style="width: 36px;">#</th>
                 <th>File Name</th>
                 <th>Type</th>
                 <th>Project</th>
+                <th>Review Status</th>
                 <th>Uploaded By</th>
                 <th>Size</th>
                 <th>Last Modified</th>
-                <th style="width: 60px; text-align: center;">Actions</th>
+                <th style="width: 110px; text-align: center;">Actions</th>
               </tr>
             </thead>
             <tbody id="filesTableBody">
               {% for f in page_obj %}
               <tr class="file-table-row file-clickable-row {% if forloop.first %}selected-file-row{% endif %}"
-                  id="fileRow-{{ f.id }}"
-                  data-id="{{ f.id }}"
-                  data-name="{{ f.name }}"
-                  data-type="{{ f.file_type|default:'FILE' }}"
-                  data-size="{{ f.file_size_display }}"
-                  data-project="{% if f.project %}{{ f.project.name }}{% else %}General{% endif %}"
-                  data-user="{% if f.uploaded_by %}{{ f.uploaded_by.get_full_name|default:f.uploaded_by.email }}{% else %}System{% endif %}"
-                  data-user-avatar="{% if f.uploaded_by and f.uploaded_by.profile_picture %}{{ f.uploaded_by.profile_picture.url }}{% endif %}"
-                  data-user-initials="{% if f.uploaded_by %}{{ f.uploaded_by.first_name|slice:':1' }}{{ f.uploaded_by.last_name|slice:':1' }}{% else %}SY{% endif %}"
-                  data-date="{{ f.uploaded_at|date:'d M Y, h:i A' }}"
-                  data-url="{% if f.file %}{{ f.file.url }}{% endif %}"
-                  data-is-deleted="{{ f.is_deleted|yesno:'true,false' }}"
-                  style="border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background-color 0.15s ease; {% if forloop.first %}background-color: #fbfcfe;{% endif %}">
+                id="fileRow-{{ f.id }}" data-id="{{ f.id }}" data-name="{{ f.name }}"
+                data-type="{{ f.file_type|default:'FILE' }}" data-size="{{ f.file_size_display }}"
+                data-project="{% if f.project %}{{ f.project.name }}{% else %}General{% endif %}"
+                data-user="{% if f.uploaded_by %}{{ f.uploaded_by.get_full_name|default:f.uploaded_by.email }}{% else %}System{% endif %}"
+                data-user-avatar="{% if f.uploaded_by and f.uploaded_by.profile_picture %}{{ f.uploaded_by.profile_picture.url }}{% endif %}"
+                data-user-initials="{% if f.uploaded_by %}{{ f.uploaded_by.first_name|slice:':1' }}{{ f.uploaded_by.last_name|slice:':1' }}{% else %}SY{% endif %}"
+                data-date="{{ f.uploaded_at|date:'d M Y, h:i A' }}"
+                data-url="{% if f.file %}{{ f.file.url }}{% endif %}"
+                data-is-deleted="{{ f.is_deleted|yesno:'true,false' }}"
+                data-status="{{ f.get_submission_status_display }}" data-status-code="{{ f.submission_status }}"
+                data-reviewer="{% if f.assigned_reviewer %}{{ f.assigned_reviewer.get_full_name|default:f.assigned_reviewer.email }}{% else %}-{% endif %}"
+                data-review-notes="{{ f.review_notes|default:''|escape }}"
+                {% if forloop.first %}data-tw-bg="rgba(37, 99, 235, 0.16)"{% endif %}
+                style="border-bottom: 1px solid rgba(56, 189, 248, 0.14); cursor: pointer; transition: background-color 0.15s ease;">
                 <td style="padding-left: 18px;" onclick="event.stopPropagation()">
                   <input type="checkbox" class="form-check-input row-file-cb" style="cursor: pointer;">
                 </td>
@@ -292,8 +330,8 @@
                 <td>
                   <div class="d-flex align-items-center gap-2">
                     <div class="rounded d-flex align-items-center justify-content-center text-white"
-                         style="width: 22px; height: 22px; border-radius: 4px; font-weight: 700; font-size: 0.62rem;
-                         {% if f.file_type == 'PDF' %}background-color: #ef4444;{% elif f.file_type == 'SQL' %}background-color: #0284c7;{% elif f.file_type == 'FIG' %}background-color: #9333ea;{% elif f.file_type == 'DOCX' %}background-color: #2563eb;{% elif f.file_type == 'XLSX' %}background-color: #16a34a;{% elif f.file_type == 'ZIP' %}background-color: #ea580c;{% else %}background-color: #0d9488;{% endif %}">
+                      data-tw-bg="{% if f.file_type == 'PDF' %}#ef4444{% elif f.file_type == 'SQL' %}#0284c7{% elif f.file_type == 'FIG' %}#9333ea{% elif f.file_type == 'DOCX' %}#2563eb{% elif f.file_type == 'XLSX' %}#16a34a{% elif f.file_type == 'ZIP' %}#2563eb{% else %}#0d9488{% endif %}"
+                      style="width: 22px; height: 22px; border-radius: 4px; font-weight: 700; font-size: 0.62rem;">
                       {{ f.file_type|default:'F'|slice:':3' }}
                     </div>
                     <span class="fw-semibold text-dark file-name-display">{{ f.name }}</span>
@@ -302,13 +340,29 @@
                 <td class="text-muted">{{ f.file_type|default:"FILE" }}</td>
                 <td class="text-secondary fw-medium">{{ f.project.name|default:"General" }}</td>
                 <td>
+                  {% if f.submission_status == 'submitted_for_review' %}
+                  <span class="badge" style="background-color: #fef3c7; color: #b45309;">Pending Review</span>
+                  {% elif f.submission_status == 'approved' %}
+                  <span class="badge" style="background-color: #dcfce7; color: #15803d;">Approved</span>
+                  {% elif f.submission_status == 'changes_requested' %}
+                  <span class="badge" style="background-color: #ffedd5; color: #c2410c;">Changes Requested</span>
+                  {% elif f.submission_status == 'rejected' %}
+                  <span class="badge" style="background-color: #fee2e2; color: #b91c1c;">Rejected</span>
+                  {% else %}
+                  <span class="badge bg-light text-secondary border">General</span>
+                  {% endif %}
+                </td>
+                <td>
                   <div class="d-flex align-items-center gap-2">
                     {% if f.uploaded_by and f.uploaded_by.profile_picture %}
-                      <img src="{{ f.uploaded_by.profile_picture.url }}" class="rounded-circle" width="22" height="22" style="object-fit: cover;">
+                    <img src="{{ f.uploaded_by.profile_picture.url }}" class="rounded-circle" width="22" height="22"
+                      style="object-fit: cover;">
                     {% else %}
-                      <div class="rounded-circle d-flex align-items-center justify-content-center bg-light text-secondary border fw-bold" style="width: 22px; height: 22px; font-size: 0.65rem;">
-                        {% if f.uploaded_by %}{{ f.uploaded_by.first_name|slice:':1' }}{{ f.uploaded_by.last_name|slice:':1' }}{% else %}SY{% endif %}
-                      </div>
+                    <div
+                      class="rounded-circle d-flex align-items-center justify-content-center bg-light text-secondary border fw-bold"
+                      style="width: 22px; height: 22px; font-size: 0.65rem;">
+                      {% if f.uploaded_by %}{{ f.uploaded_by.get_initials }}{% else %}SY{% endif %}
+                    </div>
                     {% endif %}
                     <span class="text-secondary">{{ f.uploaded_by.get_full_name|default:"System" }}</span>
                   </div>
@@ -317,24 +371,39 @@
                 <td class="text-muted" style="white-space: nowrap;">{{ f.uploaded_at|date:'d M Y, h:i A' }}</td>
                 <td class="text-center" onclick="event.stopPropagation()">
                   <div class="d-flex align-items-center justify-content-center gap-1">
-                    <a href="{% url 'files:download' f.id %}" class="btn btn-sm btn-link text-muted p-1" title="Download File">
+                    <a href="{% url 'files:download' f.id %}" class="btn btn-sm btn-link text-muted p-1"
+                      title="Download File">
                       <i class="ri-download-2-line"></i>
                     </a>
+                    {% if not f.is_deleted and is_lead_or_above %}
+                    <button type="button" class="btn btn-sm btn-link text-primary p-1 btn-open-review"
+                      data-file-id="{{ f.id }}" data-file-name="{{ f.name }}" title="Review File">
+                      <i class="ri-checkbox-circle-line"></i>
+                    </button>
+                    {% elif not f.is_deleted and f.submission_status != 'submitted_for_review' and f.uploaded_by_id == request.user.id %}
+                    <button type="button" class="btn btn-sm btn-link text-info p-1 btn-open-submit-review"
+                      data-file-id="{{ f.id }}" data-file-name="{{ f.name }}"
+                      title="Send Completed File to Teacher for Review">
+                      <i class="ri-send-plane-line"></i>
+                    </button>
+                    {% endif %}
                     {% if f.is_deleted %}
-                      <a href="{% url 'files:restore' f.id %}" class="btn btn-sm btn-link text-success p-1" title="Restore File">
-                        <i class="ri-restart-line"></i>
-                      </a>
+                    <a href="{% url 'files:restore' f.id %}" class="btn btn-sm btn-link text-success p-1"
+                      title="Restore File">
+                      <i class="ri-restart-line"></i>
+                    </a>
                     {% else %}
-                      <a href="{% url 'files:delete' f.id %}" class="btn btn-sm btn-link text-danger p-1" title="Delete File" onclick="return confirm('Move this file to trash?')">
-                        <i class="ri-delete-bin-line"></i>
-                      </a>
+                    <a href="{% url 'files:delete' f.id %}" class="btn btn-sm btn-link text-danger p-1"
+                      title="Delete File" onclick="return confirm('Move this file to trash?')">
+                      <i class="ri-delete-bin-line"></i>
+                    </a>
                     {% endif %}
                   </div>
                 </td>
               </tr>
               {% empty %}
               <tr>
-                <td colspan="9" class="text-center py-5 text-muted">
+                <td colspan="10" class="text-center py-5 text-muted">
                   <i class="ri-inbox-line d-block mb-2" style="font-size: 2rem; color: #cbd5e1;"></i>
                   No files found matching your search criteria.
                   <div class="mt-2">
@@ -349,10 +418,12 @@
         {% endif %}
 
         <!-- Pagination Footer -->
-        <div class="d-flex align-items-center justify-content-between p-3 border-top flex-wrap gap-2" style="border-color: #edf2f7 !important; font-size: 0.82rem; color: #64748b;">
+        <div class="d-flex align-items-center justify-content-between p-3 border-top flex-wrap gap-2"
+          style="border-color: #edf2f7 !important; font-size: 0.82rem; color: #64748b;">
           <div class="d-flex align-items-center gap-2">
             <span>Show</span>
-            <select class="form-select form-select-sm" id="selectPerPage" style="width: auto; font-size: 0.8rem; border-color: #e2e8f0;">
+            <select class="form-select form-select-sm" id="selectPerPage"
+              style="width: auto; font-size: 0.8rem; border-color: #e2e8f0;">
               <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
               <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
               <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
@@ -367,30 +438,33 @@
           <!-- Page navigation buttons -->
           <div class="d-flex align-items-center gap-1">
             {% if page_obj.has_previous %}
-              <a href="?page={{ page_obj.previous_page_number }}&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}&view={{ view_mode }}&per_page={{ per_page }}" class="btn btn-sm btn-light border text-muted px-2 py-1" style="border-radius: 6px;">
-                <i class="ri-arrow-left-s-line"></i>
-              </a>
+            <a href="?page={{ page_obj.previous_page_number }}&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}&view={{ view_mode }}&per_page={{ per_page }}"
+              class="btn btn-sm btn-light border text-muted px-2 py-1" style="border-radius: 6px;">
+              <i class="ri-arrow-left-s-line"></i>
+            </a>
             {% else %}
-              <button class="btn btn-sm btn-light border text-muted px-2 py-1" disabled style="border-radius: 6px;"><i class="ri-arrow-left-s-line"></i></button>
+            <button class="btn btn-sm btn-light border text-muted px-2 py-1" disabled style="border-radius: 6px;"><i
+                class="ri-arrow-left-s-line"></i></button>
             {% endif %}
 
             {% for num in page_obj.paginator.page_range %}
-              {% if num == page_obj.number %}
-                <button class="btn btn-sm px-2 py-1 text-white" style="background-color: #ea580c; border-radius: 6px; font-weight: 600;">{{ num }}</button>
-              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <a href="?page={{ num }}&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}&view={{ view_mode }}&per_page={{ per_page }}" class="btn btn-sm btn-light border text-muted px-2 py-1" style="border-radius: 6px;">
-                  {{ num }}
-                </a>
-              {% endif %}
+            {% if num == page_obj.number %}
+            <button class="btn btn-sm px-2 py-1 text-white" style="background-color: #2563eb; border-radius: 6px; font-weight: 600;">{{ num }}</button>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}&view={{ view_mode }}&per_page={{ per_page }}"
+              class="btn btn-sm btn-light border text-muted px-2 py-1" style="border-radius: 6px;">{{ num }}</a>
+            {% endif %}
             {% endfor %}
 
-            {% if page_obj.has_next %}
-              <a href="?page={{ page_obj.next_page_number }}&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}&view={{ view_mode }}&per_page={{ per_page }}" class="btn btn-sm btn-light border text-muted px-2 py-1" style="border-radius: 6px;">
+              {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}&type={{ selected_type }}&project={{ selected_project }}&file_type={{ selected_file_type }}&member={{ selected_member }}&q={{ q }}&view={{ view_mode }}&per_page={{ per_page }}"
+                class="btn btn-sm btn-light border text-muted px-2 py-1" style="border-radius: 6px;">
                 <i class="ri-arrow-right-s-line"></i>
               </a>
-            {% else %}
-              <button class="btn btn-sm btn-light border text-muted px-2 py-1" disabled style="border-radius: 6px;"><i class="ri-arrow-right-s-line"></i></button>
-            {% endif %}
+              {% else %}
+              <button class="btn btn-sm btn-light border text-muted px-2 py-1" disabled style="border-radius: 6px;"><i
+                  class="ri-arrow-right-s-line"></i></button>
+              {% endif %}
           </div>
         </div>
       </div>
@@ -398,56 +472,99 @@
 
     <!-- Right: File Preview Drawer -->
     <div class="col-xl-3 col-lg-4" id="filePreviewDrawerCol">
-      <div class="bg-white border rounded-3 p-3 shadow-sm" id="filePreviewDrawer" style="border-color: #edf2f7 !important; position: sticky; top: 20px;">
+      <div class="bg-white border rounded-3 p-3 shadow-sm" id="filePreviewDrawer"
+        style="border-color: #edf2f7 !important; position: sticky; top: 20px;">
         <div class="d-flex align-items-center justify-content-between mb-4">
           <h6 class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">File Preview</h6>
-          <button type="button" class="btn btn-sm btn-link text-muted p-0" id="btnClosePreviewDrawer" title="Close Drawer">
+          <button type="button" class="btn btn-sm btn-link text-muted p-0" id="btnClosePreviewDrawer"
+            title="Close Drawer">
             <i class="ri-close-line" style="font-size: 1.1rem;"></i>
           </button>
         </div>
 
         <div class="text-center py-3 border-bottom mb-3" style="border-color: #edf2f7 !important;">
-          <div id="drawerFileTypeBox" class="mx-auto rounded d-flex align-items-center justify-content-center text-white mb-2"
-               style="width: 54px; height: 64px; background-color: #ef4444; font-size: 1.1rem; font-weight: 700; border-radius: 8px;">
-            PDF
+          <div id="drawerFileTypeBox"
+            class="mx-auto rounded d-flex align-items-center justify-content-center text-white mb-2"
+            data-tw-bg="{% if first_file %}#ef4444{% else %}#64748b{% endif %}"
+            style="width: 54px; height: 64px; font-size: 1.1rem; font-weight: 700; border-radius: 8px;">
+            {% if first_file %}{{ first_file.file_type|default:'FILE'|slice:':4' }}{% else %}FILE{% endif %}
           </div>
-          <div class="fw-bold text-dark text-truncate px-2" id="drawerFileName" style="font-size: 0.9rem;">API_Documentation.pdf</div>
-          <div class="text-muted" id="drawerFileSize" style="font-size: 0.75rem;">2.4 MB</div>
-          <button type="button" class="btn w-100 text-white mt-3 shadow-sm" id="btnOpenPreviewModal" style="background-color: #ea580c; border-radius: 8px; font-weight: 600; font-size: 0.82rem; padding: 8px;">
+          <div class="fw-bold text-dark text-truncate px-2" id="drawerFileName" style="font-size: 0.9rem;">
+            {% if first_file %}{{ first_file.name }}{% else %}No file selected{% endif %}
+          </div>
+          <div class="text-muted" id="drawerFileSize" style="font-size: 0.75rem;">
+            {% if first_file %}{{ first_file.file_size_display }}{% else %}Upload a file to preview{% endif %}
+          </div>
+          <button type="button" class="btn w-100 text-white mt-3 shadow-sm" id="btnOpenPreviewModal"
+            {% if not first_file %}disabled{% endif %}
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600; font-size: 0.82rem; padding: 8px;">
             <i class="ri-eye-line me-1"></i> Open Preview
           </button>
         </div>
 
         <!-- Details List -->
         <h6 class="fw-bold mb-2 text-dark" style="font-size: 0.85rem;">Details</h6>
-        <div class="d-flex flex-column gap-2 border-bottom pb-3 mb-3" style="font-size: 0.76rem; border-color: #edf2f7 !important;">
+        <div class="d-flex flex-column gap-2 border-bottom pb-3 mb-3"
+          style="font-size: 0.76rem; border-color: #edf2f7 !important;">
           <div class="d-flex justify-content-between">
             <span class="text-muted">File Name</span>
-            <span class="fw-medium text-dark text-truncate" id="drawerDetailName" style="max-width: 150px;">API_Documentation.pdf</span>
+            <span class="fw-medium text-dark text-truncate" id="drawerDetailName" style="max-width: 150px;">
+              {% if first_file %}{{ first_file.name }}{% else %}-{% endif %}
+            </span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted">File Type</span>
-            <span class="fw-medium text-dark" id="drawerDetailType">PDF Document</span>
+            <span class="fw-medium text-dark" id="drawerDetailType">
+              {% if first_file %}{{ first_file.file_type|default:'FILE' }} Document{% else %}-{% endif %}
+            </span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted">File Size</span>
-            <span class="fw-medium text-dark" id="drawerDetailSize">2.4 MB</span>
+            <span class="fw-medium text-dark" id="drawerDetailSize">
+              {% if first_file %}{{ first_file.file_size_display }}{% else %}-{% endif %}
+            </span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted">Project</span>
-            <span class="fw-medium text-dark" id="drawerDetailProject">TaskWave API</span>
+            <span class="fw-medium text-dark" id="drawerDetailProject">
+              {% if first_file %}{{ first_file.project.name|default:'General' }}{% else %}-{% endif %}
+            </span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted">Uploaded By</span>
-            <span class="fw-medium text-dark" id="drawerDetailUser">Rahul Kumar</span>
+            <span class="fw-medium text-dark" id="drawerDetailUser">
+              {% if first_file and first_file.uploaded_by %}
+              {{ first_file.uploaded_by.get_full_name|default:first_file.uploaded_by.email }}
+              {% else %}-{% endif %}
+            </span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted">Uploaded On</span>
-            <span class="fw-medium text-dark" id="drawerDetailDate">12 Oct 2026, 10:24 AM</span>
+            <span class="fw-medium text-dark" id="drawerDetailDate">
+              {% if first_file %}{{ first_file.uploaded_at|date:'d M Y, h:i A' }}{% else %}-{% endif %}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Review Status</span>
+            <span class="fw-medium text-dark" id="drawerDetailStatus">
+              {% if first_file %}{{ first_file.get_submission_status_display }}{% else %}-{% endif %}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Reviewer</span>
+            <span class="fw-medium text-dark" id="drawerDetailReviewer">
+              {% if first_file and first_file.assigned_reviewer %}{{ first_file.assigned_reviewer.get_full_name }}{% else %}-{% endif %}
+            </span>
           </div>
           <div class="d-flex justify-content-between">
             <span class="text-muted">Last Modified</span>
-            <span class="fw-medium text-dark" id="drawerDetailModified">12 Oct 2026, 10:24 AM</span>
+            <span class="fw-medium text-dark" id="drawerDetailModified">
+              {% if first_file %}{{ first_file.uploaded_at|date:'d M Y, h:i A' }}{% else %}-{% endif %}
+            </span>
+          </div>
+          <div class="mt-1 p-2 rounded bg-light border d-none" id="drawerReviewNotesBox" style="font-size: 0.74rem;">
+            <strong class="d-block text-dark mb-1">Teacher Feedback:</strong>
+            <span id="drawerReviewNotesText" class="text-secondary"></span>
           </div>
         </div>
 
@@ -459,27 +576,43 @@
               <span class="badge bg-light text-secondary border">Team Members</span>
             </div>
           </div>
-          <button type="button" class="btn btn-sm btn-outline-secondary" id="btnOpenShareModal" data-bs-toggle="modal" data-bs-target="#shareModal" style="font-size: 0.72rem; border-radius: 6px;">Manage Access</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="btnOpenShareModal" data-bs-toggle="modal"
+            data-bs-target="#shareModal" style="font-size: 0.72rem; border-radius: 6px;">Manage Access</button>
         </div>
 
         <!-- Action Buttons -->
         <div class="d-grid gap-2">
           <div class="d-flex gap-2">
-            <a href="#" id="drawerDownloadLink" class="btn btn-sm btn-outline-secondary flex-fill" style="border-radius: 6px; font-size: 0.78rem;">
+            <a href="#" id="drawerDownloadLink" class="btn btn-sm btn-outline-secondary flex-fill"
+              style="border-radius: 6px; font-size: 0.78rem;">
               <i class="ri-download-2-line me-1"></i> Download
             </a>
-            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" data-bs-toggle="modal" data-bs-target="#shareModal" style="border-radius: 6px; font-size: 0.78rem;">
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" data-bs-toggle="modal"
+              data-bs-target="#shareModal" style="border-radius: 6px; font-size: 0.78rem;">
               <i class="ri-share-line me-1"></i> Share
             </button>
           </div>
           <div class="d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="btnOpenRenameModal" data-bs-toggle="modal" data-bs-target="#renameModal" style="border-radius: 6px; font-size: 0.78rem;">
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="btnOpenRenameModal"
+              data-bs-toggle="modal" data-bs-target="#renameModal" style="border-radius: 6px; font-size: 0.78rem;">
               <i class="ri-edit-line me-1"></i> Rename
             </button>
-            <a href="#" id="drawerDeleteLink" class="btn btn-sm btn-outline-danger flex-fill" style="border-radius: 6px; font-size: 0.78rem;" onclick="return confirm('Move this file to trash?')">
+            <a href="#" id="drawerDeleteLink" class="btn btn-sm btn-outline-danger flex-fill"
+              style="border-radius: 6px; font-size: 0.78rem;" onclick="return confirm('Move this file to trash?')">
               <i class="ri-delete-bin-line me-1"></i> Delete
             </a>
           </div>
+          {% if is_lead_or_above %}
+          <button type="button" class="btn btn-sm btn-outline-primary w-100" id="btnDrawerReview"
+            style="border-radius: 6px; font-size: 0.78rem;">
+            <i class="ri-checkbox-circle-line me-1"></i> Review Student File
+          </button>
+          {% else %}
+          <button type="button" class="btn btn-sm btn-outline-warning w-100 text-dark" id="btnDrawerSubmitReview"
+            style="border-radius: 6px; font-size: 0.78rem;">
+            <i class="ri-send-plane-line me-1"></i> Send to Teacher for Review
+          </button>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -501,8 +634,10 @@
         <div class="modal-body p-4">
           <div class="mb-3">
             <label class="form-label small fw-semibold text-secondary">CHOOSE FILE(S) *</label>
-            <input type="file" name="file" class="form-control form-control-sm" required multiple style="border-radius: 8px;">
-            <div class="form-text text-muted" style="font-size: 0.74rem;">You can select multiple files at once. Supports PDF, DOCX, XLSX, FIG, ZIP, SQL, PNG, JPG.</div>
+            <input type="file" name="file" class="form-control form-control-sm" required multiple
+              style="border-radius: 8px;">
+            <div class="form-text text-muted" style="font-size: 0.74rem;">You can select multiple files at once.
+              Supports PDF, DOCX, XLSX, FIG, ZIP, SQL, PNG, JPG.</div>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold text-secondary">ASSOCIATE WITH PROJECT</label>
@@ -513,10 +648,40 @@
               {% endfor %}
             </select>
           </div>
+          {% if user_tasks %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">RELATED TASK / ASSIGNMENT</label>
+            <select name="task" class="form-select form-select-sm" style="border-radius: 8px;">
+              <option value="">Select Task (Optional)</option>
+              {% for t in user_tasks %}
+              <option value="{{ t.id }}">{{ t.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="p-3 rounded-3 border bg-light mb-2">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="uploadSubmitReviewCb" name="submit_for_review"
+                value="1" {% if is_student %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold text-dark" for="uploadSubmitReviewCb">
+                Send completed file to Teacher / Faculty for Review
+              </label>
+            </div>
+            <label class="form-label small fw-semibold text-secondary mb-1">SELECT TEACHER REVIEWER</label>
+            <select name="assigned_reviewer" class="form-select form-select-sm" style="border-radius: 8px;">
+              <option value="">Auto-select Project Teacher / Lead</option>
+              {% for r in reviewers %}
+              <option value="{{ r.id }}">{{ r.get_full_name|default:r.email }} ({{ r.get_designation_display }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
         </div>
         <div class="modal-footer border-top py-2 px-4" style="border-color: #edf2f7 !important;">
-          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal" style="border-radius: 6px;">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ea580c; border-radius: 6px; font-weight: 600;">Upload Now</button>
+          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal"
+            style="border-radius: 6px;">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3"
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 6px; font-weight: 600;">{% if is_student %}Upload &amp; Submit{% else %}Upload Now{% endif %}</button>
         </div>
       </form>
     </div>
@@ -538,16 +703,20 @@
         <div class="modal-body p-4">
           <div class="mb-3">
             <label class="form-label small fw-semibold text-secondary">FOLDER NAME *</label>
-            <input type="text" name="folder_name" class="form-control form-control-sm" placeholder="e.g. Mobile App, Marketing Assets" required style="border-radius: 8px;">
+            <input type="text" name="folder_name" class="form-control form-control-sm"
+              placeholder="e.g. Mobile App, Marketing Assets" required style="border-radius: 8px;">
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold text-secondary">DESCRIPTION</label>
-            <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="Optional folder purpose or project details..." style="border-radius: 8px;"></textarea>
+            <textarea name="description" class="form-control form-control-sm" rows="3"
+              placeholder="Optional folder purpose or project details..." style="border-radius: 8px;"></textarea>
           </div>
         </div>
         <div class="modal-footer border-top py-2 px-4" style="border-color: #edf2f7 !important;">
-          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal" style="border-radius: 6px;">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ea580c; border-radius: 6px; font-weight: 600;">Create Folder</button>
+          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal"
+            style="border-radius: 6px;">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3"
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 6px; font-weight: 600;">Create Folder</button>
         </div>
       </form>
     </div>
@@ -566,11 +735,13 @@
         </div>
         <div class="modal-body p-3">
           <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">NEW FILE NAME</label>
-          <input type="text" name="new_name" id="inputNewFileName" class="form-control form-control-sm" required style="border-radius: 6px;">
+          <input type="text" name="new_name" id="inputNewFileName" class="form-control form-control-sm" required
+            style="border-radius: 6px;">
         </div>
         <div class="modal-footer border-top py-2 px-3" style="border-color: #edf2f7 !important;">
           <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ea580c; font-weight: 600;">Save Name</button>
+          <button type="submit" class="btn btn-sm text-white px-3"
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); font-weight: 600;">Save Name</button>
         </div>
       </form>
     </div>
@@ -590,10 +761,12 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body p-3">
-          <p class="text-muted mb-2" style="font-size: 0.75rem;">Select team members to give access to this document:</p>
+          <p class="text-muted mb-2" style="font-size: 0.75rem;">Select team members to give access to this document:
+          </p>
           <div class="d-flex flex-column gap-2" style="max-height: 220px; overflow-y: auto;">
             {% for u in all_members %}
-            <label class="d-flex align-items-center gap-2 p-2 border rounded" style="cursor: pointer; font-size: 0.8rem;">
+            <label class="d-flex align-items-center gap-2 p-2 border rounded"
+              style="cursor: pointer; font-size: 0.8rem;">
               <input type="checkbox" name="users" value="{{ u.id }}" class="form-check-input">
               <span class="fw-medium text-dark">{{ u.get_full_name|default:u.email }}</span>
               <span class="text-muted ms-auto" style="font-size: 0.72rem;">{{ u.role.name|default:"Member" }}</span>
@@ -603,7 +776,8 @@
         </div>
         <div class="modal-footer border-top py-2 px-3" style="border-color: #edf2f7 !important;">
           <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ea580c; font-weight: 600;">Share Document</button>
+          <button type="submit" class="btn btn-sm text-white px-3"
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); font-weight: 600;">Share Document</button>
         </div>
       </form>
     </div>
@@ -629,7 +803,8 @@
           <i class="ri-file-text-line d-block mb-3" style="font-size: 3rem; color: #94a3b8;"></i>
           <h6 class="fw-bold text-dark mb-1" id="previewModalFilename">API_Documentation.pdf</h6>
           <p class="text-muted mb-3" style="font-size: 0.8rem;">Click download to view the full file content.</p>
-          <a href="#" id="previewModalDirectLink" class="btn btn-sm text-white px-4 py-2" target="_blank" style="background-color: #ea580c; border-radius: 6px; font-weight: 600;">
+          <a href="#" id="previewModalDirectLink" class="btn btn-sm text-white px-4 py-2" target="_blank"
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 6px; font-weight: 600;">
             Open in New Tab
           </a>
         </div>
@@ -638,150 +813,293 @@
   </div>
 </div>
 
+<!-- Modal 6: Student Submit File for Teacher Review -->
+<div class="modal fade" id="submitReviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+    <div class="modal-content shadow border-0" style="border-radius: 12px;">
+      <form method="POST" id="submitReviewForm" action="">
+        {% csrf_token %}
+        <div class="modal-header border-bottom py-2 px-3" style="border-color: #edf2f7 !important;">
+          <h6 class="modal-title fw-bold text-dark mb-0" style="font-size: 0.95rem;">
+            <i class="ri-send-plane-line text-warning me-1"></i> Send File to Teacher for Review
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div class="small text-muted mb-2">File: <strong id="submitReviewFileName" class="text-dark"></strong></div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">PROJECT</label>
+            <select name="project" class="form-select form-select-sm">
+              <option value="">Keep current / General</option>
+              {% for p in projects %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold text-secondary">TEACHER / FACULTY REVIEWER</label>
+            <select name="assigned_reviewer" class="form-select form-select-sm">
+              <option value="">Auto-select Project Teacher</option>
+              {% for r in reviewers %}
+              <option value="{{ r.id }}">{{ r.get_full_name|default:r.email }} ({{ r.get_designation_display }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2 px-3" style="border-color: #edf2f7 !important;">
+          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3"
+            style="background: linear-gradient(135deg, #0284c7, #2563eb); font-weight: 600;">Send for Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 7: Teacher Review Student File -->
+<div class="modal fade" id="teacherReviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+    <div class="modal-content shadow border-0" style="border-radius: 12px;">
+      <form method="POST" id="teacherReviewForm" action="">
+        {% csrf_token %}
+        <div class="modal-header border-bottom py-2 px-3" style="border-color: #edf2f7 !important;">
+          <h6 class="modal-title fw-bold text-dark mb-0" style="font-size: 0.95rem;">
+            <i class="ri-checkbox-circle-line text-primary me-1"></i> Review Student File
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div class="small text-muted mb-2">Reviewing: <strong id="teacherReviewFileName" class="text-dark"></strong>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">REVIEW DECISION *</label>
+            <select name="decision" class="form-select form-select-sm" required>
+              <option value="approved">Approve Completed File</option>
+              <option value="changes_requested">Request Changes</option>
+              <option value="rejected">Reject Submission</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold text-secondary">FEEDBACK / REVIEW NOTES</label>
+            <textarea name="review_notes" class="form-control form-control-sm" rows="3"
+              placeholder="Provide feedback for the student..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2 px-3" style="border-color: #edf2f7 !important;">
+          <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3"
+            style="background-color: #16a34a; font-weight: 600;">Submit Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  const clickableRows = document.querySelectorAll('.file-clickable-row');
-  const drawerCol = document.getElementById('filePreviewDrawerCol');
-  const btnClosePreview = document.getElementById('btnClosePreviewDrawer');
+  document.addEventListener('DOMContentLoaded', function () {
+    const clickableRows = document.querySelectorAll('.file-clickable-row');
+    const drawerCol = document.getElementById('filePreviewDrawerCol');
+    const btnClosePreview = document.getElementById('btnClosePreviewDrawer');
 
-  const drawerFileTypeBox = document.getElementById('drawerFileTypeBox');
-  const drawerFileName = document.getElementById('drawerFileName');
-  const drawerFileSize = document.getElementById('drawerFileSize');
-  const drawerDetailName = document.getElementById('drawerDetailName');
-  const drawerDetailType = document.getElementById('drawerDetailType');
-  const drawerDetailSize = document.getElementById('drawerDetailSize');
-  const drawerDetailProject = document.getElementById('drawerDetailProject');
-  const drawerDetailUser = document.getElementById('drawerDetailUser');
-  const drawerDetailDate = document.getElementById('drawerDetailDate');
-  const drawerDetailModified = document.getElementById('drawerDetailModified');
-  const drawerDownloadLink = document.getElementById('drawerDownloadLink');
-  const drawerDeleteLink = document.getElementById('drawerDeleteLink');
+    const drawerFileTypeBox = document.getElementById('drawerFileTypeBox');
+    const drawerFileName = document.getElementById('drawerFileName');
+    const drawerFileSize = document.getElementById('drawerFileSize');
+    const drawerDetailName = document.getElementById('drawerDetailName');
+    const drawerDetailType = document.getElementById('drawerDetailType');
+    const drawerDetailSize = document.getElementById('drawerDetailSize');
+    const drawerDetailProject = document.getElementById('drawerDetailProject');
+    const drawerDetailUser = document.getElementById('drawerDetailUser');
+    const drawerDetailDate = document.getElementById('drawerDetailDate');
+    const drawerDetailStatus = document.getElementById('drawerDetailStatus');
+    const drawerDetailReviewer = document.getElementById('drawerDetailReviewer');
+    const drawerDetailModified = document.getElementById('drawerDetailModified');
+    const drawerReviewNotesBox = document.getElementById('drawerReviewNotesBox');
+    const drawerReviewNotesText = document.getElementById('drawerReviewNotesText');
+    const drawerDownloadLink = document.getElementById('drawerDownloadLink');
+    const drawerDeleteLink = document.getElementById('drawerDeleteLink');
 
-  const btnOpenPreviewModal = document.getElementById('btnOpenPreviewModal');
-  const previewModalTitle = document.getElementById('previewModalTitle');
-  const previewModalFilename = document.getElementById('previewModalFilename');
-  const previewDownloadBtn = document.getElementById('previewDownloadBtn');
-  const previewModalDirectLink = document.getElementById('previewModalDirectLink');
+    const submitReviewForm = document.getElementById('submitReviewForm');
+    const submitReviewFileName = document.getElementById('submitReviewFileName');
+    const teacherReviewForm = document.getElementById('teacherReviewForm');
+    const teacherReviewFileName = document.getElementById('teacherReviewFileName');
 
-  const renameForm = document.getElementById('renameForm');
-  const inputNewFileName = document.getElementById('inputNewFileName');
-  const shareForm = document.getElementById('shareForm');
+    const btnOpenPreviewModal = document.getElementById('btnOpenPreviewModal');
+    const previewModalTitle = document.getElementById('previewModalTitle');
+    const previewModalFilename = document.getElementById('previewModalFilename');
+    const previewDownloadBtn = document.getElementById('previewDownloadBtn');
+    const previewModalDirectLink = document.getElementById('previewModalDirectLink');
 
-  let currentFile = null;
+    const renameForm = document.getElementById('renameForm');
+    const inputNewFileName = document.getElementById('inputNewFileName');
+    const shareForm = document.getElementById('shareForm');
 
-  const typeColors = {
-    'PDF': '#ef4444',
-    'SQL': '#0284c7',
-    'FIG': '#9333ea',
-    'DOCX': '#2563eb',
-    'XLSX': '#16a34a',
-    'ZIP': '#ea580c',
-    'PNG': '#0d9488',
-    'JPG': '#0d9488',
-  };
+    let currentFile = null;
 
-  function selectFile(row) {
-    if (!row) return;
+    const typeColors = {
+      'PDF': '#ef4444',
+      'SQL': '#0284c7',
+      'FIG': '#9333ea',
+      'DOCX': '#2563eb',
+      'XLSX': '#16a34a',
+      'ZIP': '#ea580c',
+      'PNG': '#0d9488',
+      'JPG': '#0d9488',
+    };
 
-    clickableRows.forEach(r => {
-      r.classList.remove('selected-file-row');
-      r.style.backgroundColor = '';
-    });
-    row.classList.add('selected-file-row');
-    row.style.backgroundColor = '#fbfcfe';
+    function selectFile(row) {
+      if (!row) return;
 
-    const d = row.dataset;
-    currentFile = d;
+      clickableRows.forEach(r => {
+        r.classList.remove('selected-file-row');
+        r.style.backgroundColor = '';
+      });
+      row.classList.add('selected-file-row');
+      row.style.backgroundColor = 'rgba(37, 99, 235, 0.16)';
 
-    const fileType = (d.type || 'FILE').toUpperCase();
-    const boxColor = typeColors[fileType] || '#64748b';
+      const d = row.dataset;
+      currentFile = d;
 
-    if (drawerFileTypeBox) {
-      drawerFileTypeBox.textContent = fileType.slice(0, 4);
-      drawerFileTypeBox.style.backgroundColor = boxColor;
-    }
+      const fileType = (d.type || 'FILE').toUpperCase();
+      const boxColor = typeColors[fileType] || '#64748b';
 
-    if (drawerFileName) drawerFileName.textContent = d.name;
-    if (drawerFileSize) drawerFileSize.textContent = d.size;
-    if (drawerDetailName) drawerDetailName.textContent = d.name;
-    if (drawerDetailType) drawerDetailType.textContent = `${fileType} Document`;
-    if (drawerDetailSize) drawerDetailSize.textContent = d.size;
-    if (drawerDetailProject) drawerDetailProject.textContent = d.project;
-    if (drawerDetailUser) drawerDetailUser.textContent = d.user;
-    if (drawerDetailDate) drawerDetailDate.textContent = d.date;
-    if (drawerDetailModified) drawerDetailModified.textContent = d.date;
+      if (drawerFileTypeBox) {
+        drawerFileTypeBox.textContent = fileType.slice(0, 4);
+        drawerFileTypeBox.style.backgroundColor = boxColor;
+      }
 
-    const fileId = d.id;
-    if (drawerDownloadLink) drawerDownloadLink.href = `/files/${fileId}/download/`;
-    if (drawerDeleteLink) drawerDeleteLink.href = `/files/${fileId}/delete/`;
-
-    if (renameForm) renameForm.action = `/files/${fileId}/rename/`;
-    if (inputNewFileName) inputNewFileName.value = d.name;
-    if (shareForm) shareForm.action = `/files/${fileId}/share/`;
-
-    if (drawerCol) drawerCol.style.display = 'block';
-  }
-
-  // Row click
-  clickableRows.forEach(row => {
-    row.addEventListener('click', function(e) {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'A' || e.target.closest('a')) return;
-      selectFile(this);
-    });
-  });
-
-  // Select first file on load
-  const firstRow = document.querySelector('.file-clickable-row');
-  if (firstRow) {
-    selectFile(firstRow);
-  }
-
-  // Close drawer
-  if (btnClosePreview) {
-    btnClosePreview.addEventListener('click', function() {
-      if (drawerCol) drawerCol.style.display = 'none';
-      const mainCol = document.getElementById('filesMainContainer');
-      if (mainCol) mainCol.className = 'col-12';
-    });
-  }
-
-  // Preview button
-  if (btnOpenPreviewModal) {
-    btnOpenPreviewModal.addEventListener('click', function() {
-      if (!currentFile) return;
-      if (previewModalTitle) previewModalTitle.textContent = `Preview: ${currentFile.name}`;
-      if (previewModalFilename) previewModalFilename.textContent = currentFile.name;
-      if (previewDownloadBtn) previewDownloadBtn.href = `/files/${currentFile.id}/download/`;
-      if (previewModalDirectLink) {
-        if (currentFile.url) {
-          previewModalDirectLink.href = currentFile.url;
+      if (drawerFileName) drawerFileName.textContent = d.name;
+      if (drawerFileSize) drawerFileSize.textContent = d.size;
+      if (drawerDetailName) drawerDetailName.textContent = d.name;
+      if (drawerDetailType) drawerDetailType.textContent = `${fileType} Document`;
+      if (drawerDetailSize) drawerDetailSize.textContent = d.size;
+      if (drawerDetailProject) drawerDetailProject.textContent = d.project;
+      if (drawerDetailUser) drawerDetailUser.textContent = d.user;
+      if (drawerDetailDate) drawerDetailDate.textContent = d.date;
+      if (drawerDetailStatus) drawerDetailStatus.textContent = d.status || 'General File';
+      if (drawerDetailReviewer) drawerDetailReviewer.textContent = d.reviewer || '-';
+      if (drawerDetailModified) drawerDetailModified.textContent = d.date;
+      if (drawerReviewNotesBox && drawerReviewNotesText) {
+        if (d.reviewNotes) {
+          drawerReviewNotesText.textContent = d.reviewNotes;
+          drawerReviewNotesBox.classList.remove('d-none');
         } else {
-          previewModalDirectLink.href = `/files/${currentFile.id}/download/`;
+          drawerReviewNotesText.textContent = '';
+          drawerReviewNotesBox.classList.add('d-none');
         }
       }
-      const modal = new bootstrap.Modal(document.getElementById('previewModal'));
-      modal.show();
-    });
-  }
 
-  // Master checkbox toggle
-  const masterFileCb = document.getElementById('masterFileCb');
-  if (masterFileCb) {
-    masterFileCb.addEventListener('change', function() {
-      document.querySelectorAll('.row-file-cb').forEach(cb => cb.checked = masterFileCb.checked);
-    });
-  }
+      const fileId = d.id;
+      if (drawerDownloadLink) drawerDownloadLink.href = `/files/${fileId}/download/`;
+      if (drawerDeleteLink) drawerDeleteLink.href = `/files/${fileId}/delete/`;
 
-  // Per page select
-  const selectPerPage = document.getElementById('selectPerPage');
-  if (selectPerPage) {
-    selectPerPage.addEventListener('change', function() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('per_page', this.value);
-      url.searchParams.set('page', '1');
-      window.location.href = url.toString();
+      if (renameForm) renameForm.action = `/files/${fileId}/rename/`;
+      if (inputNewFileName) inputNewFileName.value = d.name;
+      if (shareForm) shareForm.action = `/files/${fileId}/share/`;
+
+      if (drawerCol) drawerCol.style.display = 'block';
+    }
+
+    // Row click
+    clickableRows.forEach(row => {
+      row.addEventListener('click', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'A' || e.target.closest('a') || e.target.closest('button')) return;
+        selectFile(this);
+      });
     });
-  }
-});
+
+    function openSubmitReviewModal(fileId, fileName) {
+      if (!fileId || !submitReviewForm) return;
+      submitReviewForm.action = `/files/${fileId}/submit-review/`;
+      if (submitReviewFileName) submitReviewFileName.textContent = fileName || '';
+      new bootstrap.Modal(document.getElementById('submitReviewModal')).show();
+    }
+
+    function openTeacherReviewModal(fileId, fileName) {
+      if (!fileId || !teacherReviewForm) return;
+      teacherReviewForm.action = `/files/${fileId}/review/`;
+      if (teacherReviewFileName) teacherReviewFileName.textContent = fileName || '';
+      new bootstrap.Modal(document.getElementById('teacherReviewModal')).show();
+    }
+
+    document.querySelectorAll('.btn-open-submit-review').forEach(btn => {
+      btn.addEventListener('click', function () {
+        openSubmitReviewModal(this.dataset.fileId, this.dataset.fileName);
+      });
+    });
+
+    document.querySelectorAll('.btn-open-review').forEach(btn => {
+      btn.addEventListener('click', function () {
+        openTeacherReviewModal(this.dataset.fileId, this.dataset.fileName);
+      });
+    });
+
+    const btnDrawerSubmitReview = document.getElementById('btnDrawerSubmitReview');
+    if (btnDrawerSubmitReview) {
+      btnDrawerSubmitReview.addEventListener('click', function () {
+        if (currentFile) openSubmitReviewModal(currentFile.id, currentFile.name);
+      });
+    }
+
+    const btnDrawerReview = document.getElementById('btnDrawerReview');
+    if (btnDrawerReview) {
+      btnDrawerReview.addEventListener('click', function () {
+        if (currentFile) openTeacherReviewModal(currentFile.id, currentFile.name);
+      });
+    }
+
+    // Select first file on load
+    const firstRow = document.querySelector('.file-clickable-row');
+    if (firstRow) {
+      selectFile(firstRow);
+    }
+
+    // Close drawer
+    if (btnClosePreview) {
+      btnClosePreview.addEventListener('click', function () {
+        if (drawerCol) drawerCol.style.display = 'none';
+        const mainCol = document.getElementById('filesMainContainer');
+        if (mainCol) mainCol.className = 'col-12';
+      });
+    }
+
+    // Preview button
+    if (btnOpenPreviewModal) {
+      btnOpenPreviewModal.addEventListener('click', function () {
+        if (!currentFile) return;
+        if (previewModalTitle) previewModalTitle.textContent = `Preview: ${currentFile.name}`;
+        if (previewModalFilename) previewModalFilename.textContent = currentFile.name;
+        if (previewDownloadBtn) previewDownloadBtn.href = `/files/${currentFile.id}/download/`;
+        if (previewModalDirectLink) {
+          if (currentFile.url) {
+            previewModalDirectLink.href = currentFile.url;
+          } else {
+            previewModalDirectLink.href = `/files/${currentFile.id}/download/`;
+          }
+        }
+        const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+        modal.show();
+      });
+    }
+
+    // Master checkbox toggle
+    const masterFileCb = document.getElementById('masterFileCb');
+    if (masterFileCb) {
+      masterFileCb.addEventListener('change', function () {
+        document.querySelectorAll('.row-file-cb').forEach(cb => cb.checked = masterFileCb.checked);
+      });
+    }
+
+    // Per page select
+    const selectPerPage = document.getElementById('selectPerPage');
+    if (selectPerPage) {
+      selectPerPage.addEventListener('change', function () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('per_page', this.value);
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+      });
+    }
+  });
 </script>
 {% endblock %}

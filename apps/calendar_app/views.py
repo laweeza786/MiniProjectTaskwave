@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 import json
@@ -12,60 +13,28 @@ from apps.tasks.models import Task
 from apps.users.models import User
 
 
-def ensure_sample_calendar_events(user):
-    """Seed sample events if database has few events, matching calender.jpeg design."""
-    if CalendarEvent.objects.count() >= 8:
-        return
-
-    sample_items = [
-        ('Project Planning', 'Initial sprint backlog and timeline planning.', 'meeting', '2026-09-30 10:00:00', '2026-09-30 11:00:00', 'Online Zoom', '#3b82f6'),
-        ('UI Design Review', 'Figma design tokens and component audit.', 'review', '2026-10-02 11:00:00', '2026-10-02 12:00:00', 'Meeting Room 2', '#ef4444'),
-        ('Database Setup', 'PostgreSQL / MySQL replication configuration.', 'project_milestone', '2026-10-06 09:00:00', '2026-10-06 11:00:00', 'Server Room', '#10b981'),
-        ('Team Meeting', 'Weekly engineering sync and blocker clearing.', 'meeting', '2026-10-07 14:00:00', '2026-10-07 15:00:00', 'Conference Room A', '#f59e0b'),
-        ('API Development', 'Build REST endpoints for mobile client.', 'task_deadline', '2026-10-09 10:00:00', '2026-10-09 13:00:00', 'Dev Floor', '#3b82f6'),
-        ('Client Review', 'Sprint milestone demonstration to stakeholders.', 'review', '2026-10-14 11:00:00', '2026-10-14 12:00:00', 'Boardroom', '#ef4444'),
-        ('Testing & QA', 'End-to-end Cypress regression testing run.', 'training', '2026-10-15 09:00:00', '2026-10-15 12:00:00', 'Development Lab', '#10b981'),
-        ('Design Discussion', 'Design system typography and responsive grids.', 'meeting', '2026-10-17 14:00:00', '2026-10-17 15:00:00', 'Meeting Room 1', '#8b5cf6'),
-        ('Documentation', 'Update API docs and developer onboarding manual.', 'other', '2026-10-20 10:00:00', '2026-10-20 13:00:00', 'Online Meet', '#3b82f6'),
-        ('Sprint Planning', 'Sprint 15 backlog grooming and estimation.', 'meeting', '2026-10-22 11:00:00', '2026-10-22 12:00:00', 'War Room', '#f59e0b'),
-        ('Security Testing', 'Vulnerability scanning and pen testing assessment.', 'review', '2026-10-23 09:00:00', '2026-10-23 11:00:00', 'IT Lab', '#ef4444'),
-        ('Final Review', 'Final QA sign-off and release validation.', 'review', '2026-10-27 14:00:00', '2026-10-27 16:00:00', 'Meeting Room B', '#10b981'),
-        ('Deployment', 'Production server deployment and smoke testing.', 'project_milestone', '2026-10-28 10:00:00', '2026-10-28 12:00:00', 'DevOps Ops Center', '#3b82f6'),
-        ('Project Presentation', 'Executive leadership project wrap-up presentation.', 'meeting', '2026-10-30 11:00:00', '2026-10-30 13:00:00', 'Auditorium', '#f59e0b'),
-    ]
-
-    project = Project.objects.first()
-    all_users = list(User.objects.filter(is_active=True)[:4])
-
-    for title, desc, etype, s_str, e_str, loc, col in sample_items:
-        if not CalendarEvent.objects.filter(title=title).exists():
-            s_dt = timezone.make_aware(datetime.strptime(s_str, '%Y-%m-%d %H:%M:%S'))
-            e_dt = timezone.make_aware(datetime.strptime(e_str, '%Y-%m-%d %H:%M:%S'))
-            ev = CalendarEvent.objects.create(
-                title=title,
-                description=desc,
-                event_type=etype,
-                start_datetime=s_dt,
-                end_datetime=e_dt,
-                location=loc,
-                color=col,
-                project=project,
-                created_by=user
-            )
-            if all_users:
-                ev.attendees.set(all_users[:2])
+def _accessible_events_qs(user):
+    qs = CalendarEvent.objects.select_related('project', 'created_by').prefetch_related('attendees').all()
+    if user.is_admin_user:
+        return qs
+    return qs.filter(
+        Q(created_by=user) |
+        Q(attendees=user) |
+        Q(project__members=user) |
+        Q(project__manager=user)
+    ).distinct()
 
 
 @login_required
 def calendar_view(request):
-    ensure_sample_calendar_events(request.user)
-
     projects = Project.objects.all().order_by('name')
+    if not request.user.is_admin_user:
+        projects = projects.filter(Q(members=request.user) | Q(manager=request.user) | Q(created_by=request.user)).distinct()
     members = User.objects.filter(is_active=True).order_by('first_name')
     event_types = CalendarEvent.TYPE_CHOICES
 
-    # Upcoming events from today or next upcoming
-    upcoming_events = CalendarEvent.objects.all().select_related('project', 'created_by').prefetch_related('attendees').order_by('start_datetime')[:6]
+    # Upcoming events from real DB records only
+    upcoming_events = _accessible_events_qs(request.user).order_by('start_datetime')[:6]
 
     context = {
         'projects': projects,
@@ -82,7 +51,7 @@ def calendar_events_json(request):
     member_filter = request.GET.get('member', '')
     type_filter = request.GET.get('event_type', '')
 
-    events = CalendarEvent.objects.all().select_related('project', 'created_by').prefetch_related('attendees')
+    events = _accessible_events_qs(request.user)
 
     if project_filter:
         events = events.filter(project_id=project_filter)
@@ -95,10 +64,10 @@ def calendar_events_json(request):
     for ev in events:
         attendees_data = []
         for a in ev.attendees.all():
-            avatar_url = a.profile_picture.url if hasattr(a, 'profile_picture') and a.profile_picture else '/static/img/avatars/rahul_kumar.jpg'
+            avatar_url = a.profile_picture.url if hasattr(a, 'profile_picture') and a.profile_picture else ''
             attendees_data.append({
                 'id': a.id,
-                'name': a.get_full_name(),
+                'name': a.get_full_name() or a.email,
                 'avatar': avatar_url,
             })
 

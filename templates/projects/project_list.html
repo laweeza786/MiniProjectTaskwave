@@ -72,8 +72,7 @@
           <span class="dash-kpi-label">Completed Projects</span>
           <span class="dash-kpi-value text-dark">{{ completed_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 50%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Finished projects</span>
           </div>
         </div>
       </div>
@@ -92,8 +91,7 @@
           <span class="dash-kpi-label">On Hold</span>
           <span class="dash-kpi-value text-dark">{{ on_hold_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-down"><i class="ri-arrow-down-line"></i> 50%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Paused projects</span>
           </div>
         </div>
       </div>
@@ -158,7 +156,7 @@
       <!-- Card Header -->
       <div class="project-box-top">
         <div class="project-box-identity">
-          <div class="project-box-icon" style="background-color: {{ p.icon_bg }}; color: {{ p.icon_color }};">
+          <div class="project-box-icon" data-tw-bg="{{ p.icon_bg }}" data-tw-color="{{ p.icon_color }}">
             <i class="{{ p.icon }}"></i>
           </div>
           <div>
@@ -178,18 +176,25 @@
       <div class="project-box-progress-section">
         <div class="project-box-percent-text">{{ p.progress }}%</div>
         <div class="project-box-progress-bar">
-          <div class="project-box-progress-fill" style="width: {{ p.progress }}%; background-color: {{ p.bar_color }};"></div>
+          <div class="project-box-progress-fill" data-tw-width="{{ p.progress }}%" data-tw-bg="{{ p.bar_color }}"></div>
         </div>
       </div>
 
       <!-- Status & Team Avatars -->
       <div class="project-box-meta-row">
-        <span class="priority-pill {{ p.status_class }}">{{ p.status }}</span>
+        <div class="d-flex align-items-center gap-1">
+          <span class="priority-pill {{ p.status_class }}">{{ p.status }}</span>
+          {% if p.group_convo %}
+          <span class="badge bg-light text-primary border" style="font-size: 0.65rem;">Group</span>
+          {% endif %}
+        </div>
         <div class="project-box-team" style="display: flex; align-items: center;">
-          {% for av in p.avatars %}
-          <img src="{% static av %}" class="rounded-circle border border-white" width="22" height="22" style="object-fit: cover; margin-left: {% if forloop.first %}0{% else %}-6px{% endif %};">
+          {% for ini in p.member_initials %}
+          <span class="rounded-circle border border-white d-inline-flex align-items-center justify-content-center fw-semibold" data-tw-ml="{% if forloop.first %}0{% else %}-6px{% endif %}" style="width: 22px; height: 22px; font-size: 0.62rem; background-color: #e2e8f0; color: #334155;">{{ ini }}</span>
           {% endfor %}
+          {% if p.extra_count > 0 %}
           <span class="team-avatar-extra" style="margin-left: -6px; width: 22px; height: 22px; font-size: 0.65rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background-color: #f1f5f9; color: #64748b; border: 1px solid #ffffff;">+{{ p.extra_count }}</span>
+          {% endif %}
         </div>
       </div>
 
@@ -240,17 +245,19 @@
             <td style="width: 140px;">
               <div class="d-flex align-items-center gap-2">
                 <div class="project-box-progress-bar flex-grow-1" style="margin: 0;">
-                  <div class="project-box-progress-fill" style="width: {{ p.progress }}%; background-color: {{ p.bar_color }};"></div>
+                  <div class="project-box-progress-fill" data-tw-width="{{ p.progress }}%" data-tw-bg="{{ p.bar_color }}"></div>
                 </div>
                 <span class="small text-muted fw-semibold" style="width: 35px;">{{ p.progress }}%</span>
               </div>
             </td>
             <td>
               <div class="project-box-team" style="display: flex; align-items: center;">
-                {% for av in p.avatars %}
-                <img src="{% static av %}" class="rounded-circle border border-white" width="22" height="22" style="object-fit: cover; margin-left: {% if forloop.first %}0{% else %}-6px{% endif %};">
+                {% for ini in p.member_initials %}
+                <span class="rounded-circle border border-white d-inline-flex align-items-center justify-content-center fw-semibold" data-tw-ml="{% if forloop.first %}0{% else %}-6px{% endif %}" style="width: 22px; height: 22px; font-size: 0.62rem; background-color: #e2e8f0; color: #334155;">{{ ini }}</span>
                 {% endfor %}
+                {% if p.extra_count > 0 %}
                 <span class="team-avatar-extra" style="margin-left: -6px; width: 22px; height: 22px; font-size: 0.65rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background-color: #f1f5f9; color: #64748b; border: 1px solid #ffffff;">+{{ p.extra_count }}</span>
+                {% endif %}
               </div>
             </td>
             <td>

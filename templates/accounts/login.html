@@ -10,13 +10,20 @@
     <div class="auth-hero-section">
       <!-- Top Brand & Navigation -->
       <div class="auth-hero-top">
-        <div class="d-flex align-items-center">
-          <img src="{% static 'img/taskwave-logo-transparent.png' %}" alt="TaskWave Logo" style="height: 34px; width: auto; object-fit: contain;">
-        </div>
+        <a href="{% url 'core:home' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+          <span class="tw-animated-logo-badge">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="tw-logo-svg">
+              <path class="tw-wave-1" d="M3 11.5C6.5 7 10.5 7 14 11.5C17.5 16 21.5 16 25 11.5C26.8 9.3 28 9.2 29.5 10" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+              <path class="tw-wave-2" d="M3 20.5C6.5 16 10.5 16 14 20.5C17.5 25 21.5 25 25 20.5C26.8 18.3 28 18.2 29.5 19" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="tw-brand-wordmark">TASKWAVE</span>
+        </a>
         <nav class="auth-hero-nav">
-          <a href="#features">Features</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
+          <a href="{% url 'core:home' %}">Home</a>
+          <a href="{% url 'accounts:features' %}">Features</a>
+          <a href="{% url 'accounts:about' %}">About</a>
+          <a href="{% url 'accounts:contact' %}">Contact</a>
         </nav>
       </div>
 
@@ -80,34 +87,44 @@
     <!-- Right Login Form Column -->
     <div class="auth-form-section">
       <div class="auth-form-card">
+        <!-- Login / Sign Up Switcher -->
+        <div class="auth-mode-tabs" role="tablist" aria-label="Authentication Options">
+          <a href="{% url 'accounts:login' %}" class="auth-mode-tab active" aria-current="page">Sign In</a>
+          <a href="{% url 'accounts:signup' %}" class="auth-mode-tab">Sign Up</a>
+        </div>
+
         <h2 class="auth-form-title">Welcome Back</h2>
         <p class="auth-form-subtitle">Sign in to your TaskWave account</p>
 
         {% if messages %}
         <div class="mb-3">
           {% for msg in messages %}
-          <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} small py-2 px-3 rounded-2" role="alert">
+          <div
+            class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} small py-2 px-3 rounded-2"
+            role="alert">
             {{ msg }}
           </div>
           {% endfor %}
         </div>
         {% endif %}
 
-        <form method="POST" action="{% url 'accounts:login' %}">
+        <form method="POST" action="{% url 'accounts:login' %}" novalidate>
           {% csrf_token %}
 
           <!-- Email Input -->
           <label class="auth-input-label" for="email">Email</label>
           <div class="auth-input-container">
             <i class="ri-mail-line input-left-icon"></i>
-            <input type="email" name="email" id="email" class="auth-input-field" placeholder="Enter your email address" value="{{ form.email.value|default:'' }}" required>
+            <input type="email" name="email" id="email" class="auth-input-field" placeholder="Enter your email address"
+              value="{{ form.email.value|default:'' }}" required>
           </div>
 
           <!-- Password Input -->
           <label class="auth-input-label" for="password">Password</label>
           <div class="auth-input-container">
             <i class="ri-lock-line input-left-icon"></i>
-            <input type="password" name="password" id="password" class="auth-input-field" placeholder="Enter your password" required>
+            <input type="password" name="password" id="password" class="auth-input-field"
+              placeholder="Enter your password" required>
             <i class="ri-eye-line password-toggle-icon" id="togglePassword"></i>
           </div>
 
@@ -128,7 +145,7 @@
 
         <!-- Footer -->
         <div class="auth-card-footer">
-          Don't have an account? <a href="mailto:admin@taskwave.com">Contact your administrator</a>
+          Don't have an account? <a href="{% url 'accounts:signup' %}">Sign up</a>
         </div>
       </div>
     </div>
@@ -136,16 +153,16 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  const toggleBtn = document.getElementById('togglePassword');
-  const pwdInput = document.getElementById('password');
-  if (toggleBtn && pwdInput) {
-    toggleBtn.addEventListener('click', function() {
-      const isPwd = pwdInput.type === 'password';
-      pwdInput.type = isPwd ? 'text' : 'password';
-      toggleBtn.className = isPwd ? 'ri-eye-off-line password-toggle-icon' : 'ri-eye-line password-toggle-icon';
-    });
-  }
-});
+  document.addEventListener('DOMContentLoaded', function () {
+    const toggleBtn = document.getElementById('togglePassword');
+    const pwdInput = document.getElementById('password');
+    if (toggleBtn && pwdInput) {
+      toggleBtn.addEventListener('click', function () {
+        const isPwd = pwdInput.type === 'password';
+        pwdInput.type = isPwd ? 'text' : 'password';
+        toggleBtn.className = isPwd ? 'ri-eye-off-line password-toggle-icon' : 'ri-eye-line password-toggle-icon';
+      });
+    }
+  });
 </script>
 {% endblock %}

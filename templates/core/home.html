@@ -1,0 +1,709 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}TaskWave - Academic & Team Collaboration Workspace{% endblock %}
+
+{% block page_shell %}
+<div class="tw-home-root">
+  <!-- Sticky Top Navigation Bar -->
+  <header class="tw-home-navbar">
+    <div class="container d-flex align-items-center justify-content-between py-3">
+      <a href="{% url 'core:home' %}" class="d-flex align-items-center gap-2 text-decoration-none tw-brand-link">
+        <span class="tw-animated-logo-badge">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="tw-logo-svg">
+            <path class="tw-wave-1" d="M3 11.5C6.5 7 10.5 7 14 11.5C17.5 16 21.5 16 25 11.5C26.8 9.3 28 9.2 29.5 10" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+            <path class="tw-wave-2" d="M3 20.5C6.5 16 10.5 16 14 20.5C17.5 25 21.5 25 25 20.5C26.8 18.3 28 18.2 29.5 19" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="tw-brand-wordmark">TASKWAVE</span>
+      </a>
+
+      <nav class="d-none d-lg-flex align-items-center gap-4">
+        <a href="#benefits" class="tw-home-nav-link">Benefits</a>
+        <a href="#modules" class="tw-home-nav-link">Modules</a>
+        <a href="#workflows" class="tw-home-nav-link">How It Works</a>
+        <a href="#about" class="tw-home-nav-link">About</a>
+        <a href="#contact" class="tw-home-nav-link">Contact</a>
+      </nav>
+
+      <div class="d-flex align-items-center gap-2">
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'core:dashboard' %}" class="btn btn-sm tw-btn-blue px-3 py-2 fw-bold">
+            <i class="ri-dashboard-line me-1"></i>
+            {% if is_student %}Student Workspace{% elif is_faculty %}Faculty Workspace{% else %}My Dashboard{% endif %}
+          </a>
+          <div class="dropdown">
+            <button class="btn btn-sm tw-btn-glass dropdown-toggle d-flex align-items-center gap-2 px-3 py-2" type="button" id="homeUserDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="ri-user-3-line"></i>
+              <span class="fw-semibold">{{ request.user.first_name|default:request.user.email }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border mt-2" aria-labelledby="homeUserDropdown">
+              <li><a class="dropdown-item py-2" href="{% url 'users:profile' %}"><i class="ri-user-line me-2"></i>My Profile</a></li>
+              <li><a class="dropdown-item py-2" href="{% url 'core:dashboard' %}"><i class="ri-dashboard-line me-2"></i>Go to Dashboard</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item py-2 text-danger" href="{% url 'accounts:logout' %}"><i class="ri-logout-box-r-line me-2"></i>Log Out</a></li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="btn btn-sm tw-btn-glass px-3 py-2 fw-semibold">Sign In</a>
+          <a href="{% url 'accounts:signup' %}" class="btn btn-sm tw-btn-blue px-4 py-2 fw-bold">Sign Up</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+  <div class="container pt-3">
+    {% for msg in messages %}
+    <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} alert-dismissible fade show py-2 px-3 small" role="alert">
+      {{ msg }}
+      <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Hero Section with GSAP Animated School Girl Studying Scene -->
+  <section class="tw-home-hero py-5">
+    <div class="container py-lg-4">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6 home-hero-copy">
+          <div class="tw-hero-pill mb-3">
+            <i class="ri-sparkling-2-line me-1"></i> Built for Campuses, Faculty &amp; Student Teams Across India
+          </div>
+          <h1 class="tw-hero-headline mb-3">
+            Organize Learning,<br>
+            Collaborate in <span class="tw-blue-gradient-text">Real Time</span>,<br>
+            Deliver Every Goal.
+          </h1>
+          <p class="tw-hero-subhead mb-4">
+            TaskWave unifies assignments, project groups, student deliverable reviews, scheduled video classrooms, and faculty analytics in one calm midnight-blue workspace.
+          </p>
+
+          <div class="d-flex flex-wrap gap-3 mb-4">
+            {% if request.user.is_authenticated %}
+              <a href="{% url 'core:dashboard' %}" class="btn tw-btn-blue px-4 py-3 fw-bold">
+                Open My Dashboard <i class="ri-arrow-right-line ms-1"></i>
+              </a>
+            {% else %}
+              <a href="{% url 'accounts:signup' %}" class="btn tw-btn-blue px-4 py-3 fw-bold">
+                Create Free Account <i class="ri-arrow-right-line ms-1"></i>
+              </a>
+              <a href="{% url 'accounts:login' %}" class="btn tw-btn-glass px-4 py-3 fw-semibold">
+                Sign In to Workspace
+              </a>
+            {% endif %}
+            <a href="#modules" class="btn tw-btn-glass px-4 py-3 fw-semibold">
+              Explore Modules
+            </a>
+          </div>
+
+          <div class="row g-3 pt-2">
+            <div class="col-4">
+              <div class="tw-mini-metric p-3 rounded-3">
+                <div class="fw-bold fs-4 text-white">9+</div>
+                <div class="small tw-sub-ink">Core Modules</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="tw-mini-metric p-3 rounded-3">
+                <div class="fw-bold fs-4 text-white">100%</div>
+                <div class="small tw-sub-ink">Role Scoped</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="tw-mini-metric p-3 rounded-3">
+                <div class="fw-bold fs-4 text-white">Pan-India</div>
+                <div class="small tw-sub-ink">College Directory</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Interactive GSAP Animated Girl Studying at School Desk -->
+        <div class="col-lg-6">
+          <div class="tw-study-stage" id="gsapStudyStage">
+            <!-- Floating GSAP Achievement Cards -->
+            <div class="tw-float-badge tw-float-1" id="floatBadge1">
+              <i class="ri-checkbox-circle-fill me-2" style="color: #38bdf8;"></i>
+              <div>
+                <div class="fw-bold small text-white">Assignment Submitted</div>
+                <div class="tw-sub-ink" style="font-size: 0.72rem;">Sent to Teacher for Review</div>
+              </div>
+            </div>
+            <div class="tw-float-badge tw-float-2" id="floatBadge2">
+              <i class="ri-team-fill me-2" style="color: #60a5fa;"></i>
+              <div>
+                <div class="fw-bold small text-white">Project Group Active</div>
+                <div class="tw-sub-ink" style="font-size: 0.72rem;">Real-time class updates</div>
+              </div>
+            </div>
+            <div class="tw-float-badge tw-float-3" id="floatBadge3">
+              <i class="ri-video-on-line me-2" style="color: #38bdf8;"></i>
+              <div>
+                <div class="fw-bold small text-white">Live Class @ 4:00 PM</div>
+                <div class="tw-sub-ink" style="font-size: 0.72rem;">Camera &amp; Schedule Verified</div>
+              </div>
+            </div>
+
+            <!-- Custom Multi-Layer SVG: Animated Girl Studying in School -->
+            <svg viewBox="0 0 560 440" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-100 h-auto tw-study-svg" role="img" aria-label="Animated student girl studying at her school desk">
+              <defs>
+                <radialGradient id="lampBeamGrad" cx="50%" cy="0%" r="85%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#0a162e" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="screenGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#1d4ed8"/>
+                  <stop offset="100%" stop-color="#38bdf8"/>
+                </linearGradient>
+                <linearGradient id="deskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#0f1d38"/>
+                  <stop offset="100%" stop-color="#16294d"/>
+                </linearGradient>
+              </defs>
+
+              <!-- School Classroom Chalkboard / Smartboard in Background -->
+              <rect x="42" y="24" width="320" height="165" rx="14" fill="#091326" stroke="#1e3a6d" stroke-width="2"/>
+              <rect x="56" y="38" width="292" height="137" rx="8" fill="#060e1f"/>
+              <text x="74" y="68" fill="#60a5fa" font-family="Poppins, sans-serif" font-size="13" font-weight="700">CLASSWORK &amp; PROJECT PLANNER</text>
+              <line x1="74" y1="84" x2="210" y2="84" stroke="#1e40af" stroke-width="3" stroke-linecap="round"/>
+              <line x1="74" y1="102" x2="275" y2="102" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>
+              <line x1="74" y1="120" x2="240" y2="120" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round"/>
+              <!-- Mini chalkboard wave diagram -->
+              <path id="boardWave" d="M225 148 Q245 128 265 148 T305 148" stroke="#38bdf8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+              <!-- Classroom Window Stars -->
+              <circle class="tw-sparkle" cx="430" cy="58" r="3" fill="#38bdf8"/>
+              <circle class="tw-sparkle" cx="485" cy="90" r="2.2" fill="#93c5fd"/>
+              <circle class="tw-sparkle" cx="405" cy="112" r="2" fill="#60a5fa"/>
+
+              <!-- Desk Lamp -->
+              <g id="studyLamp">
+                <path d="M465 322 L495 322 L488 312 L472 312 Z" fill="#1e3a6d"/>
+                <path d="M480 312 L496 225 L455 182" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M430 185 C442 162 470 165 474 190 Z" fill="#2563eb" stroke="#60a5fa" stroke-width="2"/>
+                <polygon id="lampGlow" points="434,188 470,192 505,322 330,322" fill="url(#lampBeamGrad)"/>
+              </g>
+
+              <!-- School Girl Character Group -->
+              <g id="schoolGirl">
+                <!-- Chair back -->
+                <rect x="200" y="218" width="96" height="108" rx="16" fill="#0d1b36" stroke="#1e3a6d" stroke-width="2"/>
+
+                <!-- Ponytail Hair (animated sway) -->
+                <path id="girlPonytail" d="M276 154 C312 150 326 190 308 228 C294 216 286 196 284 176 Z" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+
+                <!-- Torso / School Sweater -->
+                <path d="M196 298 C198 250 222 232 250 232 C278 232 302 250 304 298 L304 322 L196 322 Z" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.8"/>
+                <!-- White-silver collar -->
+                <polygon points="234,232 250,254 266,232" fill="#dbeafe"/>
+                <!-- School Tie -->
+                <polygon points="246,246 254,246 256,282 250,292 244,282" fill="#38bdf8"/>
+
+                <!-- Head Group (nods subtly) -->
+                <g id="girlHead">
+                  <!-- Neck -->
+                  <rect x="242" y="214" width="16" height="22" rx="6" fill="#f2c6b4"/>
+                  <!-- Face -->
+                  <circle cx="250" cy="184" r="36" fill="#f5ccb9"/>
+                  <!-- Hair Top & Bangs -->
+                  <path d="M212 182 C210 144 234 132 256 134 C280 136 292 156 286 184 C278 164 264 156 248 158 C232 160 220 170 212 182 Z" fill="#0f172a" stroke="#3b82f6" stroke-width="1.2"/>
+                  <!-- Glasses frames (smart school look) -->
+                  <circle cx="235" cy="184" r="9" stroke="#38bdf8" stroke-width="2" fill="#0f172a" fill-opacity="0.15"/>
+                  <circle cx="261" cy="184" r="9" stroke="#38bdf8" stroke-width="2" fill="#0f172a" fill-opacity="0.15"/>
+                  <line x1="244" y1="184" x2="252" y2="184" stroke="#38bdf8" stroke-width="2"/>
+                  <!-- Eyes (blinking) -->
+                  <g id="girlEyes">
+                    <circle cx="235" cy="184" r="2.7" fill="#0f172a"/>
+                    <circle cx="261" cy="184" r="2.7" fill="#0f172a"/>
+                  </g>
+                  <!-- Gentle focused smile -->
+                  <path d="M242 200 Q249 205 256 200" stroke="#9f5848" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                </g>
+
+                <!-- Left & Right Arms Reaching Desk -->
+                <path id="girlRightArm" d="M294 256 C322 278 320 306 292 314" stroke="#1e3a8a" stroke-width="18" stroke-linecap="round" fill="none"/>
+                <circle cx="288" cy="314" r="8" fill="#f5ccb9"/>
+                <path id="girlLeftArm" d="M206 256 C182 280 190 308 220 314" stroke="#1e3a8a" stroke-width="18" stroke-linecap="round" fill="none"/>
+                <circle cx="224" cy="314" r="8" fill="#f5ccb9"/>
+              </g>
+
+              <!-- School Desk Surface -->
+              <rect x="64" y="320" width="445" height="22" rx="10" fill="url(#deskGrad)" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.5"/>
+              <rect x="92" y="342" width="14" height="72" rx="4" fill="#0d1b36"/>
+              <rect x="466" y="342" width="14" height="72" rx="4" fill="#0d1b36"/>
+
+              <!-- Stack of Textbooks Left -->
+              <rect x="88" y="302" width="70" height="18" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1"/>
+              <rect x="94" y="285" width="60" height="17" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+              <rect x="100" y="270" width="50" height="15" rx="4" fill="#2563eb"/>
+
+              <!-- Open Notebook + Animated Flipping Page Center -->
+              <g id="studyNotebook">
+                <path d="M188 318 L244 312 L244 288 L188 296 Z" fill="#dbeafe"/>
+                <path d="M244 312 L302 318 L302 296 L244 288 Z" fill="#eff6ff"/>
+                <path id="turningPage" d="M244 312 L292 296 L284 274 L244 288 Z" fill="#93c5fd" opacity="0.88"/>
+              </g>
+
+              <!-- Glowing Study Laptop Right -->
+              <g id="studyLaptop">
+                <path d="M324 318 L412 318 L428 258 L340 258 Z" fill="#081226" stroke="#38bdf8" stroke-width="2"/>
+                <polygon points="334,310 404,310 417,265 347,265" fill="url(#screenGlow)" opacity="0.82"/>
+                <line x1="354" y1="278" x2="398" y2="278" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="350" y1="290" x2="386" y2="290" stroke="#dbeafe" stroke-width="2" stroke-linecap="round"/>
+                <rect x="312" y="317" width="112" height="6" rx="3" fill="#60a5fa"/>
+              </g>
+
+              <!-- Pencil Cup -->
+              <rect x="434" y="290" width="22" height="30" rx="4" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1.2"/>
+              <line x1="440" y1="290" x2="436" y2="274" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+              <line x1="449" y1="290" x2="453" y2="276" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benefits Section -->
+  <section id="benefits" class="py-5 tw-section-divider">
+    <div class="container py-4">
+      <div class="text-center mb-5 reveal-block">
+        <span class="tw-section-eyebrow">WHY TASKWAVE</span>
+        <h2 class="h2 fw-bold mt-2 mb-2">Built to Make Academic &amp; Project Collaboration Effortless</h2>
+        <p class="tw-sub-ink mx-auto" style="max-width: 680px;">
+          Every feature is crafted around real student, teacher, and administrator workflows so projects move cleanly from kickoff to final review.
+        </p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4 reveal-card">
+          <div class="tw-feature-panel h-100 p-4 rounded-4">
+            <div class="tw-icon-pill mb-3"><i class="ri-shield-check-line"></i></div>
+            <h5 class="fw-bold mb-2">Verified Academic Integrity</h5>
+            <p class="tw-sub-ink small mb-0">Initial profile roles, qualifications, and college details remain locked after registration so student privileges cannot be altered.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4 reveal-card">
+          <div class="tw-feature-panel h-100 p-4 rounded-4">
+            <div class="tw-icon-pill mb-3"><i class="ri-team-line"></i></div>
+            <h5 class="fw-bold mb-2">Dedicated Project Groups</h5>
+            <p class="tw-sub-ink small mb-0">Teachers assign student teams to projects and automatically spin up dedicated project group spaces for guidelines and updates.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4 reveal-card">
+          <div class="tw-feature-panel h-100 p-4 rounded-4">
+            <div class="tw-icon-pill mb-3"><i class="ri-file-check-line"></i></div>
+            <h5 class="fw-bold mb-2">Seamless Deliverable Reviews</h5>
+            <p class="tw-sub-ink small mb-0">Students send completed files directly from File Management to their teacher for approval, feedback notes, or revision requests.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4 reveal-card">
+          <div class="tw-feature-panel h-100 p-4 rounded-4">
+            <div class="tw-icon-pill mb-3"><i class="ri-building-2-line"></i></div>
+            <h5 class="fw-bold mb-2">Pan-India College Scoping</h5>
+            <p class="tw-sub-ink small mb-0">Connects colleges across India while automatically keeping member directories scoped per institution and role.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4 reveal-card">
+          <div class="tw-feature-panel h-100 p-4 rounded-4">
+            <div class="tw-icon-pill mb-3"><i class="ri-video-chat-line"></i></div>
+            <h5 class="fw-bold mb-2">Time-Window Video Meetings</h5>
+            <p class="tw-sub-ink small mb-0">Faculty schedule sessions with camera checks while students join strictly within authorized meeting times.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4 reveal-card">
+          <div class="tw-feature-panel h-100 p-4 rounded-4">
+            <div class="tw-icon-pill mb-3"><i class="ri-eye-2-line"></i></div>
+            <h5 class="fw-bold mb-2">Calm Midnight-Blue Interface</h5>
+            <p class="tw-sub-ink small mb-0">Engineered with eye-friendly midnight-black and deep cobalt-blue animated gradients for long study and review sessions.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive All-Modules Explorer -->
+  <section id="modules" class="py-5 tw-section-divider">
+    <div class="container py-4">
+      <div class="text-center mb-5 reveal-block">
+        <span class="tw-section-eyebrow">COMPLETE MODULE SUITE</span>
+        <h2 class="h2 fw-bold mt-2 mb-2">Explore Every Module Inside TaskWave</h2>
+        <p class="tw-sub-ink mx-auto" style="max-width: 680px;">Click any module below to inspect how students, teachers, professors, and administrators interact with it.</p>
+      </div>
+
+      <div class="row g-4 align-items-stretch">
+        <div class="col-lg-4">
+          <div class="d-flex flex-column gap-2" id="moduleTabs">
+            <button type="button" class="tw-module-tab active" data-mod="projects">
+              <i class="ri-folder-3-line me-2"></i> Projects &amp; Project Groups
+            </button>
+            <button type="button" class="tw-module-tab" data-mod="tasks">
+              <i class="ri-task-line me-2"></i> Tasks &amp; Kanban Board
+            </button>
+            <button type="button" class="tw-module-tab" data-mod="files">
+              <i class="ri-upload-cloud-2-line me-2"></i> File Management &amp; Reviews
+            </button>
+            <button type="button" class="tw-module-tab" data-mod="meetings">
+              <i class="ri-video-line me-2"></i> Meetings &amp; Calendar
+            </button>
+            <button type="button" class="tw-module-tab" data-mod="analytics">
+              <i class="ri-bar-chart-2-line me-2"></i> Analytics &amp; Faculty Overtime
+            </button>
+            <button type="button" class="tw-module-tab" data-mod="directory">
+              <i class="ri-group-line me-2"></i> College Directory, Chat &amp; Alerts
+            </button>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="tw-feature-panel p-4 p-md-5 rounded-4 h-100 d-flex flex-column justify-content-between" id="modulePreviewCard">
+            <div>
+              <span class="badge mb-3 px-3 py-2" id="modBadge" style="background: rgba(56, 189, 248, 0.16); color: #38bdf8;">MODULE 01</span>
+              <h3 class="h3 fw-bold mb-3" id="modTitle">Projects &amp; Project Groups</h3>
+              <p class="tw-sub-ink mb-4" id="modDesc" style="line-height: 1.7;">
+                Teachers and professors create structured projects, assign student rosters from their college, track milestones, and spin up dedicated Project Group chat rooms to send assignments and review deliverables together.
+              </p>
+              <div class="row g-3" id="modBullets">
+                <div class="col-sm-6"><div class="tw-bullet-box p-3 rounded-3"><i class="ri-check-double-line me-2 text-info"></i>Automatic Project Group Chat</div></div>
+                <div class="col-sm-6"><div class="tw-bullet-box p-3 rounded-3"><i class="ri-check-double-line me-2 text-info"></i>Broadcast Assignment Prompts</div></div>
+                <div class="col-sm-6"><div class="tw-bullet-box p-3 rounded-3"><i class="ri-check-double-line me-2 text-info"></i>Real Task Progress Donuts</div></div>
+                <div class="col-sm-6"><div class="tw-bullet-box p-3 rounded-3"><i class="ri-check-double-line me-2 text-info"></i>Scoped Project Membership</div></div>
+              </div>
+            </div>
+            <div class="pt-4 mt-4 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <span class="small tw-sub-ink" id="modAccess">Accessible to Teachers, Professors, Assigned Students &amp; Admins</span>
+              {% if request.user.is_authenticated %}
+              <a href="{% url 'core:dashboard' %}" class="btn btn-sm tw-btn-blue px-3 fw-bold">Open in Workspace</a>
+              {% else %}
+              <a href="{% url 'accounts:signup' %}" class="btn btn-sm tw-btn-blue px-3 fw-bold">Try This Module</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Student vs Teacher Workflow Toggle -->
+  <section id="workflows" class="py-5 tw-section-divider">
+    <div class="container py-4">
+      <div class="text-center mb-4 reveal-block">
+        <span class="tw-section-eyebrow">ROLE WORKFLOWS</span>
+        <h2 class="h2 fw-bold mt-2 mb-3">Tailored Experiences for Faculty &amp; Students</h2>
+        <div class="d-inline-flex p-1 rounded-pill tw-role-switch">
+          <button type="button" class="tw-switch-btn active" data-role-view="student">Student Flow</button>
+          <button type="button" class="tw-switch-btn" data-role-view="teacher">Teacher &amp; Professor Flow</button>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-2" id="workflowStepsRow">
+        <div class="col-md-3"><div class="tw-feature-panel p-4 rounded-4 h-100"><div class="fw-bold text-info mb-2">01. Sign Up</div><h6 class="fw-bold mb-2">Pick Your Indian College</h6><p class="tw-sub-ink small mb-0">Select Student, Qualification, and College from the India directory.</p></div></div>
+        <div class="col-md-3"><div class="tw-feature-panel p-4 rounded-4 h-100"><div class="fw-bold text-info mb-2">02. Collaborate</div><h6 class="fw-bold mb-2">Join Project Groups</h6><p class="tw-sub-ink small mb-0">Receive project tasks, assignment prompts, and live notifications.</p></div></div>
+        <div class="col-md-3"><div class="tw-feature-panel p-4 rounded-4 h-100"><div class="fw-bold text-info mb-2">03. Submit</div><h6 class="fw-bold mb-2">Send Files for Review</h6><p class="tw-sub-ink small mb-0">Upload completed project work directly from File Management to your teacher.</p></div></div>
+        <div class="col-md-3"><div class="tw-feature-panel p-4 rounded-4 h-100"><div class="fw-bold text-info mb-2">04. Attend</div><h6 class="fw-bold mb-2">Join Scheduled Meetings</h6><p class="tw-sub-ink small mb-0">Enter class meetings on time with verified camera checks.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About & Interactive FAQ -->
+  <section id="about" class="py-5 tw-section-divider">
+    <div class="container py-4">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-6 reveal-block">
+          <span class="tw-section-eyebrow">ABOUT TASKWAVE</span>
+          <h2 class="h2 fw-bold mt-2 mb-3">Designed for Modern Education &amp; Research Teams</h2>
+          <p class="tw-sub-ink mb-3" style="line-height: 1.75;">
+            TaskWave eliminates scattered group chats and lost email attachments. Teachers gain a single control center for assigning group projects, reviewing deliverables, and monitoring completion trends without manual follow-ups.
+          </p>
+          <p class="tw-sub-ink mb-0" style="line-height: 1.75;">
+            Students enjoy a distraction-free dark-blue study space where every deadline, group announcement, and teacher review feedback lives right next to their files.
+          </p>
+        </div>
+        <div class="col-lg-6">
+          <div class="accordion accordion-flush tw-accordion" id="homeFaqAccordion">
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                  Can students edit their role after signing up?
+                </button>
+              </h2>
+              <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#homeFaqAccordion">
+                <div class="accordion-body small tw-sub-ink">No. Initial role, qualification, and college fields are locked after registration so students can only update personal contact info, skills, bio, and profile picture.</div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                  How do teachers review student files?
+                </button>
+              </h2>
+              <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#homeFaqAccordion">
+                <div class="accordion-body small tw-sub-ink">Students upload completed files with "Send for Review" enabled in File Management or inside their Project page. Teachers see Pending Reviews and can Approve, Request Changes, or Reject with feedback notes.</div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                  Who can access the Overtime page?
+                </button>
+              </h2>
+              <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#homeFaqAccordion">
+                <div class="accordion-body small tw-sub-ink">Only teachers and professors can view, submit, and manage Overtime requests.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="py-5 tw-section-divider">
+    <div class="container py-4">
+      <div class="tw-feature-panel p-4 p-md-5 rounded-4">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-5">
+            <span class="tw-section-eyebrow">CONTACT US</span>
+            <h2 class="h3 fw-bold mt-2 mb-3">Onboard Your College or Department</h2>
+            <p class="tw-sub-ink small mb-3">Reach out to our team for campus setup help or department onboarding support.</p>
+            <div class="d-flex flex-column gap-2 small">
+              <div><i class="ri-mail-line me-2 text-info"></i>support@taskwave.io</div>
+              <div><i class="ri-map-pin-line me-2 text-info"></i>Serving Universities &amp; Institutes Across India</div>
+              <div><i class="ri-time-line me-2 text-info"></i>Mon - Sat, 9:00 AM - 6:00 PM IST</div>
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <form method="POST" action="{% url 'core:home' %}">
+              {% csrf_token %}
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <input type="text" name="name" class="form-control" placeholder="Your Full Name" required>
+                </div>
+                <div class="col-sm-6">
+                  <input type="email" name="email" class="form-control" placeholder="Email Address" required>
+                </div>
+                <div class="col-12">
+                  <textarea name="message" class="form-control" rows="3" placeholder="Tell us about your college or team..." required></textarea>
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn tw-btn-blue px-4 py-2 fw-bold">
+                    <i class="ri-send-plane-line me-1"></i> Send Inquiry
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-4 text-center small tw-sub-ink border-top">
+    <div class="container">
+      <strong>TASKWAVE</strong> &bull; Academic &amp; Team Collaboration Workspace &bull; All Rights Reserved
+    </div>
+  </footer>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // GSAP School-Girl Study Scene & Scroll Animations
+  if (typeof gsap !== 'undefined') {
+    if (typeof ScrollTrigger !== 'undefined') {
+      gsap.registerPlugin(ScrollTrigger);
+    }
+
+    // Girl subtle head nod + breathing study loop
+    gsap.to('#girlHead', {
+      y: 2.5,
+      rotation: 1.5,
+      transformOrigin: '250px 214px',
+      duration: 2.2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    // Ponytail sway
+    gsap.to('#girlPonytail', {
+      rotation: 5,
+      transformOrigin: '276px 154px',
+      duration: 2.4,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    // Eye blink loop
+    gsap.to('#girlEyes', {
+      scaleY: 0.1,
+      transformOrigin: 'center center',
+      duration: 0.12,
+      repeat: -1,
+      repeatDelay: 3.4,
+      yoyo: true
+    });
+
+    // Textbook turning page flutter
+    gsap.to('#turningPage', {
+      skewY: -10,
+      scaleX: 0.72,
+      transformOrigin: '244px 312px',
+      duration: 1.8,
+      repeat: -1,
+      yoyo: true,
+      ease: 'power1.inOut'
+    });
+
+    // Desk lamp glow pulse
+    gsap.to('#lampGlow', {
+      opacity: 0.75,
+      duration: 2.0,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    // Sparkles twinkle
+    gsap.to('.tw-sparkle', {
+      opacity: 0.25,
+      scale: 0.65,
+      transformOrigin: 'center center',
+      stagger: 0.4,
+      duration: 1.4,
+      repeat: -1,
+      yoyo: true
+    });
+
+    // Floating educational badges bob
+    gsap.to('#floatBadge1', { y: -10, duration: 2.6, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    gsap.to('#floatBadge2', { y: 10, duration: 3.0, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    gsap.to('#floatBadge3', { y: -8, duration: 2.4, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+    // Interactive mouse parallax on study stage
+    const stage = document.getElementById('gsapStudyStage');
+    if (stage) {
+      stage.addEventListener('mousemove', function(e) {
+        const r = stage.getBoundingClientRect();
+        const dx = ((e.clientX - r.left) / r.width - 0.5) * 14;
+        const dy = ((e.clientY - r.top) / r.height - 0.5) * 10;
+        gsap.to('#schoolGirl', { x: dx * 0.4, y: dy * 0.3, duration: 0.4, ease: 'power2.out' });
+        gsap.to('#floatBadge1', { x: -dx * 0.6, duration: 0.4, ease: 'power2.out' });
+        gsap.to('#floatBadge2', { x: dx * 0.7, duration: 0.4, ease: 'power2.out' });
+      });
+    }
+
+    // Scroll reveals for benefit cards
+    if (typeof ScrollTrigger !== 'undefined') {
+      gsap.from('.reveal-card', {
+        y: 26,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        scrollTrigger: { trigger: '#benefits', start: 'top 80%' }
+      });
+    }
+  }
+
+  // Interactive Modules Switcher
+  const moduleData = {
+    projects: {
+      badge: 'MODULE 01',
+      title: 'Projects & Project Groups',
+      desc: 'Teachers and professors create structured projects, assign student rosters from their college, track milestones, and spin up dedicated Project Group chat rooms to send assignments and review deliverables together.',
+      bullets: ['Automatic Project Group Chat', 'Broadcast Assignment Prompts', 'Real Task Progress Donuts', 'Scoped Project Membership'],
+      access: 'Accessible to Teachers, Professors, Assigned Students & Admins'
+    },
+    tasks: {
+      badge: 'MODULE 02',
+      title: 'Tasks & Drag-and-Drop Kanban',
+      desc: 'Create tasks with deadlines, priorities, and subtasks. Students track and progress only their assigned deliverables cleanly without seeing faculty-only boards.',
+      bullets: ['Create & Assign Tasks', 'Interactive Kanban Columns', 'Subtask Progress Bars', 'Due Date Prioritization'],
+      access: 'Faculty create & assign; Students work on assigned tasks'
+    },
+    files: {
+      badge: 'MODULE 03',
+      title: 'File Management & Teacher Review',
+      desc: 'Centralized project file repository where students upload completed work and submit directly to their professor for Approve, Changes Requested, or Reject feedback.',
+      bullets: ['Direct Review Submission', 'Teacher Approve / Notes', 'Project Folder Filters', 'Instant Review Notifications'],
+      access: 'Students submit completed files; Faculty review & grade'
+    },
+    meetings: {
+      badge: 'MODULE 04',
+      title: 'Scheduled Video Meetings & Calendar',
+      desc: 'Teachers appoint class meetings and sessions with automatic device camera checks while students join exclusively during scheduled session hours.',
+      bullets: ['Camera Permission Check', 'Time-Gated Student Join', 'Integrated Class Calendar', 'Host Controls for Faculty'],
+      access: 'Teachers host & appoint; Students join at given time'
+    },
+    analytics: {
+      badge: 'MODULE 05',
+      title: 'Live Analytics & Faculty Overtime',
+      desc: 'Zero-padding analytics computed strictly from active tasks and projects, paired with an Overtime workflow reserved strictly for teachers and professors.',
+      bullets: ['Zero-Default Clean Metrics', 'Department & Priority Charts', 'Faculty-Only Overtime Logs', 'One-Click Approval Actions'],
+      access: 'Analytics for workspace oversight; Overtime strictly Teachers & Professors'
+    },
+    directory: {
+      badge: 'MODULE 06',
+      title: 'College-Scoped Directory, Messaging & Notifications',
+      desc: 'Every college keeps its own directory visibility, teachers send group messages and alerts, and administrators oversee multi-college user management.',
+      bullets: ['College-Based Isolation', 'Group & Direct Alerts', 'Locked Role Integrity', 'Full Admin User CRUD'],
+      access: 'College-scoped Members; Admin multi-college management'
+    }
+  };
+
+  document.querySelectorAll('.tw-module-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tw-module-tab').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const d = moduleData[this.dataset.mod];
+      if (!d) return;
+      document.getElementById('modBadge').textContent = d.badge;
+      document.getElementById('modTitle').textContent = d.title;
+      document.getElementById('modDesc').textContent = d.desc;
+      document.getElementById('modAccess').textContent = d.access;
+      document.getElementById('modBullets').innerHTML = d.bullets.map(b =>
+        `<div class="col-sm-6"><div class="tw-bullet-box p-3 rounded-3"><i class="ri-check-double-line me-2 text-info"></i>${b}</div></div>`
+      ).join('');
+      if (typeof gsap !== 'undefined') {
+        gsap.fromTo('#modulePreviewCard', { opacity: 0.6, y: 8 }, { opacity: 1, y: 0, duration: 0.3 });
+      }
+    });
+  });
+
+  // Student vs Teacher Workflow Switcher
+  const wfData = {
+    student: [
+      ['01. Sign Up', 'Pick Your Indian College', 'Select Student, Qualification, and College from the India directory.'],
+      ['02. Collaborate', 'Join Project Groups', 'Receive project tasks, assignment prompts, and live notifications.'],
+      ['03. Submit', 'Send Files for Review', 'Upload completed project work directly from File Management to your teacher.'],
+      ['04. Attend', 'Join Scheduled Meetings', 'Enter class meetings on time with verified camera checks.']
+    ],
+    teacher: [
+      ['01. Onboard', 'Faculty Account Setup', 'Register as Teacher or Professor with college and qualification locked.'],
+      ['02. Create Group', 'Launch Project & Team', 'Assign students, create a Project Group room, and send assignments.'],
+      ['03. Review Files', 'Approve Student Work', 'Inspect completed uploads from students and send structured review notes.'],
+      ['04. Lead & Track', 'Host Meetings & Overtime', 'Schedule class meetings, view real analytics, and manage faculty overtime.']
+    ]
+  };
+
+  document.querySelectorAll('.tw-switch-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tw-switch-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const items = wfData[this.dataset.roleView] || wfData.student;
+      document.getElementById('workflowStepsRow').innerHTML = items.map(item =>
+        `<div class="col-md-3"><div class="tw-feature-panel p-4 rounded-4 h-100"><div class="fw-bold text-info mb-2">${item[0]}</div><h6 class="fw-bold mb-2">${item[1]}</h6><p class="tw-sub-ink small mb-0">${item[2]}</p></div></div>`
+      ).join('');
+      if (typeof gsap !== 'undefined') {
+        gsap.fromTo('#workflowStepsRow > div', { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.06, duration: 0.3 });
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

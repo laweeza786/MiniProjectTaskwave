@@ -165,7 +165,32 @@
             </div>
             <div class="text-muted mb-3" style="font-size: 0.74rem;">Define project goals and key objectives (one per line).</div>
 
-            <textarea name="goals" class="form-control" rows="4" style="font-size: 0.84rem; line-height: 1.6; border-radius: 8px;" placeholder="• Build a user-friendly mobile application&#10;• Implement core task management features&#10;• Integrate real-time notifications&#10;• Ensure smooth team collaboration">{{ form.goals.value|default:'• Build a user-friendly mobile application&#10;• Implement core task management features&#10;• Integrate real-time notifications&#10;• Ensure smooth team collaboration&#10;• Complete development within the given timeline' }}</textarea>
+            <textarea name="goals" class="form-control" rows="4" style="font-size: 0.84rem; line-height: 1.6; border-radius: 8px;" placeholder="Define objectives, milestones, or assignment expectations (one per line)">{{ form.goals.value|default:'' }}</textarea>
+          </div>
+
+          <!-- Project Group Option (Teachers assign students & send assignments/reviews) -->
+          <div class="bg-white border rounded-3 p-4 shadow-sm" style="border-color: #edf2f7 !important;">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background-color: #ecfdf5; color: #16a34a; font-size: 1rem;">
+                  <i class="ri-team-line"></i>
+                </div>
+                <h6 class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">Project Group &amp; Assignment Room</h6>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="createProjectGroupSwitch" name="create_project_group" value="1" checked>
+                <label class="form-check-label small fw-semibold text-dark" for="createProjectGroupSwitch">Create Project Group</label>
+              </div>
+            </div>
+            <div class="text-muted mb-3" style="font-size: 0.74rem;">Automatically create a group chat with assigned students so you can send assignments, share instructions, and review files.</div>
+            <div class="mb-2">
+              <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.78rem;">Group Name (Optional)</label>
+              <input type="text" name="group_name" class="form-control form-control-sm" placeholder="e.g. CS101 Final Project Group (defaults to Project Name + Group)" style="border-radius: 8px;">
+            </div>
+            <div>
+              <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.78rem;">Initial Assignment / Instructions Message</label>
+              <textarea name="initial_group_message" class="form-control form-control-sm" rows="2" placeholder="Send initial project guidelines or assignment prompt to assigned students..." style="border-radius: 8px;"></textarea>
+            </div>
           </div>
 
           <!-- Milestones (Optional) Card -->
@@ -185,17 +210,9 @@
 
             <div class="d-flex flex-column gap-2" id="milestonesContainer">
               <div class="d-flex align-items-center justify-content-between p-2 border rounded milestone-row" style="background-color: #fff;">
-                <input type="text" name="milestone_titles[]" class="form-control form-control-sm border-0 fw-medium text-dark" value="Design and UI/UX finalization" placeholder="Milestone name" style="font-size: 0.84rem;">
+                <input type="text" name="milestone_titles[]" class="form-control form-control-sm border-0 fw-medium text-dark" placeholder="Milestone title (optional)" style="font-size: 0.84rem;">
                 <div class="d-flex align-items-center gap-2 ms-2">
-                  <input type="date" name="milestone_dates[]" class="form-control form-control-sm" value="2026-10-25" style="width: 140px; font-size: 0.78rem;">
-                  <button type="button" class="btn btn-sm btn-link text-muted p-0 remove-milestone-btn"><i class="ri-close-line fs-5"></i></button>
-                </div>
-              </div>
-
-              <div class="d-flex align-items-center justify-content-between p-2 border rounded milestone-row" style="background-color: #fff;">
-                <input type="text" name="milestone_titles[]" class="form-control form-control-sm border-0 fw-medium text-dark" value="Core development completion" placeholder="Milestone name" style="font-size: 0.84rem;">
-                <div class="d-flex align-items-center gap-2 ms-2">
-                  <input type="date" name="milestone_dates[]" class="form-control form-control-sm" value="2026-11-20" style="width: 140px; font-size: 0.78rem;">
+                  <input type="date" name="milestone_dates[]" class="form-control form-control-sm" style="width: 140px; font-size: 0.78rem;">
                   <button type="button" class="btn btn-sm btn-link text-muted p-0 remove-milestone-btn"><i class="ri-close-line fs-5"></i></button>
                 </div>
               </div>
@@ -229,22 +246,22 @@
               {% for member in team_members %}
               <label class="d-flex align-items-center justify-content-between p-2 border rounded mb-0 member-item" style="cursor: pointer; transition: all 0.15s ease;">
                 <div class="d-flex align-items-center gap-2">
-                  <input type="checkbox" name="members" value="{{ member.id }}" class="form-check-input member-checkbox" {% if forloop.counter <= 3 %}checked{% endif %}>
-                  {% if member.avatar %}
-                    <img src="{{ member.avatar.url }}" class="rounded-circle" width="26" height="26" style="object-fit: cover;">
+                  <input type="checkbox" name="members" value="{{ member.id }}" class="form-check-input member-checkbox">
+                  {% if member.profile_picture %}
+                    <img src="{{ member.profile_picture.url }}" class="rounded-circle" width="26" height="26" style="object-fit: cover;">
                   {% else %}
                     <div class="rounded-circle d-flex align-items-center justify-content-center bg-light text-secondary fw-semibold border" style="width: 26px; height: 26px; font-size: 0.72rem;">
                       {{ member.first_name|slice:":1" }}{{ member.last_name|slice:":1" }}
                     </div>
                   {% endif %}
                   <div>
-                    <div class="fw-semibold text-dark member-name" style="font-size: 0.78rem;">{{ member.get_full_name }}</div>
+                    <div class="fw-semibold text-dark member-name" style="font-size: 0.78rem;">{{ member.get_full_name|default:member.email }}</div>
                     <div class="text-muted member-role" style="font-size: 0.68rem;">
-                      {% if member.role %}{{ member.role.name }}{% elif member.department %}{{ member.department.name }}{% else %}Team Member{% endif %}
+                      {{ member.get_designation_display }}{% if member.institution %} • {{ member.institution }}{% endif %}
                     </div>
                   </div>
                 </div>
-                <span class="badge" style="background-color: {% if member.is_active %}#dcfce7; color: #16a34a;{% else %}#fef3c7; color: #d97706;{% endif %} font-size: 0.68rem; font-weight: 500;">
+                <span class="badge" data-tw-bg="{% if member.is_active %}#dcfce7{% else %}#fef3c7{% endif %}" data-tw-color="{% if member.is_active %}#16a34a{% else %}#d97706{% endif %}" style="font-size: 0.68rem; font-weight: 500;">
                   • {% if member.is_active %}Available{% else %}Away{% endif %}
                 </span>
               </label>

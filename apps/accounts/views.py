@@ -13,7 +13,8 @@ import urllib.parse
 import urllib.request
 
 from apps.users.models import User, PasswordReset, AccountActivation, Role
-from apps.accounts.forms import LoginForm, ForgotPasswordForm, SetNewPasswordForm, ActivateAccountForm
+from apps.accounts.forms import LoginForm, ForgotPasswordForm, SetNewPasswordForm, ActivateAccountForm, SignUpForm
+from apps.accounts.indian_colleges import INDIAN_COLLEGES
 from apps.audit.middleware import log_activity
 
 
@@ -23,32 +24,99 @@ def login_view(request):
         return redirect('core:dashboard')
 
     form = LoginForm(request.POST or None)
-    if request.method == 'POST' and form.is_valid():
-        email = form.cleaned_data['email']
-        password = form.cleaned_data['password']
-        remember_me = form.cleaned_data.get('remember_me', False)
+    if request.method == 'POST':
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            password = form.cleaned_data['password']
+            remember_me = form.cleaned_data.get('remember_me', False)
 
-        user = authenticate(request, email=email, password=password)
-        if user is not None:
-            if user.account_status != 'active':
-                messages.error(request, 'Your account is pending activation or suspended. Contact your administrator.')
-                return render(request, 'accounts/login.html', {'form': form})
-            
-            login(request, user)
-            if not remember_me:
-                request.session.set_expiry(0)  # Browser close expires session
-            else:
-                request.session.set_expiry(86400 * 14)  # 14 days
+            matched_user = User.objects.filter(email__iexact=email).first()
+            auth_email = matched_user.email if matched_user else email
+            user = authenticate(request, email=auth_email, password=password)
+            if user is not None:
+                if user.account_status != 'active' or not user.is_active:
+                    messages.error(request, 'Your account is pending activation or suspended. Contact your administrator.')
+                    return render(request, 'accounts/login.html', {'form': form})
 
-            # Log login
-            log_activity(user, 'logged_in', 'Authentication', object_repr='User login', request=request)
-            
-            next_url = request.GET.get('next') or 'core:dashboard'
-            return redirect(next_url)
-        else:
-            messages.error(request, 'Invalid email or password. Please try again.')
+                login(request, user)
+                if not remember_me:
+                    request.session.set_expiry(0)
+                else:
+                    request.session.set_expiry(86400 * 14)
+
+                log_activity(user, 'logged_in', 'Authentication', object_repr='User login', request=request)
+
+                next_url = request.GET.get('next') or 'core:dashboard'
+                return redirect(next_url)
+
+        messages.error(request, 'Wrong credentials. Please check your email and password.')
 
     return render(request, 'accounts/login.html', {'form': form})
+
+
+def signup_view(request):
+    if request.method == 'GET' and request.user.is_authenticated:
+        logout(request)
+
+    form = SignUpForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        designation = form.cleaned_data['designation']
+        if designation in ('teacher', 'professor', 'assistant_professor'):
+            assigned_role, _ = Role.objects.get_or_create(
+                name='Team Lead',
+                defaults={'description': 'Educator / Team Lead with task, meeting, and messaging privileges'}
+            )
+        else:
+            assigned_role, _ = Role.objects.get_or_create(
+                name='Employee',
+                defaults={'description': 'Standard workspace member'}
+            )
+        user = User.objects.create_user(
+            email=form.cleaned_data['email'],
+            password=form.cleaned_data['password'],
+            first_name=form.cleaned_data['first_name'].strip(),
+            last_name=form.cleaned_data['last_name'].strip(),
+            designation=designation,
+            qualification=form.cleaned_data['qualification'],
+            specialization=form.cleaned_data.get('specialization', '').strip(),
+            institution=form.cleaned_data.get('institution', '').strip(),
+            role=assigned_role,
+            account_status='active',
+            is_active=True,
+            joined_date=timezone.now().date(),
+        )
+
+        login(request, user)
+        request.session.set_expiry(86400 * 14)
+
+        log_activity(
+            user,
+            'created',
+            'Authentication',
+            object_type='User',
+            object_id=user.id,
+            object_repr=f'New user registration ({user.get_designation_display()})',
+            request=request,
+        )
+        messages.success(request, f'Welcome to TaskWave, {user.first_name}!')
+        return redirect('core:dashboard')
+
+    return render(request, 'accounts/signup.html', {
+        'form': form,
+        'indian_colleges': INDIAN_COLLEGES,
+    })
+
+
+def info_page_view(request, section='features'):
+    if request.method == 'POST' and section == 'contact':
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        msg_text = request.POST.get('message', '').strip()
+        if name and email and msg_text:
+            messages.success(request, f'Thank you, {name}! Your message has been received by the TaskWave team.')
+            return redirect('accounts:contact')
+        messages.error(request, 'Please fill in your name, email, and message.')
+    return render(request, 'accounts/info.html', {'section': section})
 
 
 def logout_view(request):
@@ -56,7 +124,7 @@ def logout_view(request):
         log_activity(request.user, 'logged_out', 'Authentication', object_repr='User logout', request=request)
         logout(request)
         messages.success(request, 'You have been successfully logged out.')
-    return redirect('accounts:login')
+    return redirect('core:home')
 
 
 @login_required

@@ -42,8 +42,7 @@
           <span class="dash-kpi-label">Total Tasks</span>
           <span class="dash-kpi-value text-dark">{{ total_tasks }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 12%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">All visible tasks</span>
           </div>
         </div>
       </div>
@@ -62,8 +61,7 @@
           <span class="dash-kpi-label">In Progress</span>
           <span class="dash-kpi-value text-dark">{{ in_progress_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 8%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Active deliverables</span>
           </div>
         </div>
       </div>
@@ -82,8 +80,7 @@
           <span class="dash-kpi-label">Completed</span>
           <span class="dash-kpi-value text-dark">{{ completed_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-up"><i class="ri-arrow-up-line"></i> 20%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Finished tasks</span>
           </div>
         </div>
       </div>
@@ -102,8 +99,7 @@
           <span class="dash-kpi-label">Overdue</span>
           <span class="dash-kpi-value text-dark">{{ overdue_count }}</span>
           <div class="dash-kpi-trend">
-            <span class="trend-down"><i class="ri-arrow-down-line"></i> 5%</span>
-            <span class="trend-vs">vs last month</span>
+            <span class="trend-vs">Past due date</span>
           </div>
         </div>
       </div>
@@ -222,7 +218,7 @@
             <td>{{ forloop.counter }}</td>
             <td>
               <div class="d-flex align-items-center gap-2">
-                <span style="background-color: {{ t.icon_bg }}; color: {{ t.icon_color }}; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0;">
+                <span data-tw-bg="{{ t.icon_bg }}" data-tw-color="{{ t.icon_color }}" style="width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0;">
                   <i class="{{ t.icon_class }}"></i>
                 </span>
                 <div>
@@ -258,7 +254,7 @@
             <td style="width: 130px;">
               <div class="d-flex align-items-center gap-2">
                 <div class="project-box-progress-bar flex-grow-1" style="margin: 0; height: 6px; background-color: #f1f5f9; border-radius: 9999px; overflow: hidden;">
-                  <div class="project-box-progress-fill" style="width: {{ t.progress }}%; background-color: {{ t.bar_color }}; height: 100%;"></div>
+                  <div class="project-box-progress-fill" data-tw-width="{{ t.progress }}%" data-tw-bg="{{ t.bar_color }}" style="height: 100%;"></div>
                 </div>
                 <span class="small text-muted fw-semibold" style="width: 32px; font-size: 11px;">{{ t.progress }}%</span>
               </div>

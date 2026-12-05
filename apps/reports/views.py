@@ -2,8 +2,9 @@ import csv
 import json
 from decimal import Decimal
 from datetime import timedelta
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.http import HttpResponse
 from django.db.models import Count, Sum, Q
 from django.utils import timezone
@@ -78,7 +79,9 @@ def reports_overview_view(request):
     total_tasks = tasks_qs.count() if (project_id or department_id or member_id or status_filter) else all_tasks.count()
     completed_tasks = tasks_qs.filter(status='completed').count() if (project_id or department_id or member_id or status_filter) else all_tasks.filter(status='completed').count()
     pending_tasks = tasks_qs.filter(status__in=['assigned', 'in_progress', 'submitted', 'under_review', 'changes_requested']).count() if (project_id or department_id or member_id or status_filter) else all_tasks.filter(status__in=['assigned', 'in_progress', 'submitted', 'under_review', 'changes_requested']).count()
-    active_members = all_users.filter(is_active=True).count()
+    active_members = all_users.filter(is_active=True, assigned_tasks__isnull=False).distinct().count()
+    has_finished_tasks = all_tasks.filter(status='completed', progress=100).exists()
+    can_generate_report = has_finished_tasks and request.user.is_lead_or_above
 
     # Status distribution
     in_prog = tasks_qs.filter(status='in_progress').count()
@@ -126,26 +129,29 @@ def reports_overview_view(request):
             'color': p_color,
         })
 
-    # Member Performance Report
+    # Member Performance Report (strictly assigned members with real task progress)
     members_report = []
-    active_users = all_users.filter(is_active=True)
+    active_users = all_users.filter(is_active=True, assigned_tasks__isnull=False).distinct()
     if member_id and member_id.isdigit():
         active_users = active_users.filter(id=int(member_id))
 
     for idx, u in enumerate(active_users):
         u_tasks = all_tasks.filter(assignees=u)
         u_total = u_tasks.count()
+        if u_total == 0:
+            continue
         u_comp = u_tasks.filter(status='completed').count()
-        u_pend = u_tasks.filter(status__in=['assigned', 'in_progress', 'submitted', 'under_review']).count()
+        u_pend = u_tasks.filter(status__in=['assigned', 'in_progress', 'submitted', 'under_review', 'changes_requested']).count()
         u_over = u_tasks.filter(Q(status='overdue') | Q(due_date__lt=today, status__in=['assigned', 'in_progress'])).count()
-        u_pct = int((u_comp / u_total * 100)) if u_total > 0 else 0
+        total_prog = sum(100 if t.status == 'completed' else (t.progress or 0) for t in u_tasks)
+        u_pct = int(total_prog / u_total)
         u_color = color_palette[idx % len(color_palette)]
 
         dept_name = u.department.name if getattr(u, 'department', None) else "General"
         members_report.append({
             'user': u,
             'name': u.get_full_name() or u.email.split('@')[0],
-            'avatar_url': u.avatar.url if getattr(u, 'avatar', None) else None,
+            'avatar_url': u.profile_picture.url if getattr(u, 'profile_picture', None) else None,
             'department_name': dept_name,
             'total': u_total,
             'completed': u_comp,
@@ -162,8 +168,8 @@ def reports_overview_view(request):
 
     # Tasks by Department Bar Chart
     dept_qs = Department.objects.annotate(t_count=Count('tasks')).order_by('-t_count')[:6]
-    dept_labels = [d.name for d in dept_qs] or ["Development", "Design", "QA", "Marketing", "HR", "Support"]
-    dept_data = [d.t_count for d in dept_qs] or [0, 0, 0, 0, 0, 0]
+    dept_labels = [d.name for d in dept_qs] or ["General"]
+    dept_data = [d.t_count for d in dept_qs] or [0]
 
     # Overtime Report Metrics
     ot_qs = OvertimeRequest.objects.all()
@@ -175,56 +181,44 @@ def reports_overview_view(request):
     pending_ot_hours = ot_qs.filter(status='pending').aggregate(s=Sum('requested_hours'))['s'] or Decimal('0.0')
     rejected_ot_hours = ot_qs.filter(status='rejected').aggregate(s=Sum('requested_hours'))['s'] or Decimal('0.0')
 
-    # Overtime Chart Data
+    # Overtime Chart Data (0 when empty, no fake data)
     ot_labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4']
     ot_approved_data = [
         float(approved_ot_hours * Decimal('0.2')),
         float(approved_ot_hours * Decimal('0.3')),
         float(approved_ot_hours * Decimal('0.35')),
         float(approved_ot_hours * Decimal('0.15'))
-    ] if approved_ot_hours > 0 else [4, 6, 8, 3]
+    ] if approved_ot_hours > 0 else [0, 0, 0, 0]
     ot_pending_data = [
         float(pending_ot_hours * Decimal('0.3')),
         float(pending_ot_hours * Decimal('0.4')),
         float(pending_ot_hours * Decimal('0.2')),
         float(pending_ot_hours * Decimal('0.1'))
-    ] if pending_ot_hours > 0 else [1, 2, 2, 1]
+    ] if pending_ot_hours > 0 else [0, 0, 0, 0]
     ot_rejected_data = [
         float(rejected_ot_hours * Decimal('0.5')),
         0.0,
         float(rejected_ot_hours * Decimal('0.5')),
         0.0
-    ] if rejected_ot_hours > 0 else [1, 0, 1, 0]
+    ] if rejected_ot_hours > 0 else [0, 0, 0, 0]
 
-    # Task Completion Overview Chart Data
+    # Task Completion Overview Chart Data (real zero-based buckets)
     if range_param == '7d':
-        completion_labels = [(today - timedelta(days=i)).strftime("%a") for i in range(6, -1, -1)]
-        assigned_series = [max(1, int(total_tasks * (0.1 + 0.05 * i))) for i in range(7)]
-        completed_series = [max(0, int(completed_tasks * (0.08 + 0.04 * i))) for i in range(7)]
+        days_list = [today - timedelta(days=i) for i in range(6, -1, -1)]
+        completion_labels = [d.strftime("%a") for d in days_list]
+        assigned_series = [all_tasks.filter(created_at__date=d).count() for d in days_list]
+        completed_series = [all_tasks.filter(status='completed', completed_at__date=d).count() for d in days_list]
     elif range_param == 'year':
         completion_labels = ["Q1", "Q2", "Q3", "Q4"]
-        assigned_series = [int(total_tasks * 0.3), int(total_tasks * 0.55), int(total_tasks * 0.8), total_tasks]
-        completed_series = [int(completed_tasks * 0.25), int(completed_tasks * 0.5), int(completed_tasks * 0.75), completed_tasks]
+        yr = today.year
+        quarters = [(1, 3), (4, 6), (7, 9), (10, 12)]
+        assigned_series = [all_tasks.filter(created_at__year=yr, created_at__month__range=[s, e]).count() for s, e in quarters]
+        completed_series = [all_tasks.filter(status='completed', completed_at__year=yr, completed_at__month__range=[s, e]).count() for s, e in quarters]
     else:
-        completion_labels = ['1 Oct', '5 Oct', '10 Oct', '15 Oct', '20 Oct', '25 Oct', '31 Oct']
-        assigned_series = [
-            max(2, int(total_tasks * 0.15)),
-            max(4, int(total_tasks * 0.3)),
-            max(6, int(total_tasks * 0.45)),
-            max(9, int(total_tasks * 0.65)),
-            max(12, int(total_tasks * 0.8)),
-            max(14, int(total_tasks * 0.9)),
-            total_tasks
-        ]
-        completed_series = [
-            max(1, int(completed_tasks * 0.1)),
-            max(2, int(completed_tasks * 0.25)),
-            max(3, int(completed_tasks * 0.4)),
-            max(4, int(completed_tasks * 0.6)),
-            max(5, int(completed_tasks * 0.75)),
-            max(5, int(completed_tasks * 0.85)),
-            completed_tasks
-        ]
+        buckets = [today - timedelta(days=i) for i in range(24, -1, -4)]
+        completion_labels = [d.strftime("%d %b") for d in buckets]
+        assigned_series = [all_tasks.filter(created_at__date__range=[d - timedelta(days=3), d]).count() for d in buckets]
+        completed_series = [all_tasks.filter(status='completed', completed_at__date__range=[d - timedelta(days=3), d]).count() for d in buckets]
 
     context = {
         'range_param': range_param,
@@ -237,7 +231,9 @@ def reports_overview_view(request):
         'selected_status': status_filter,
         'all_filter_projects': all_projects.order_by('name'),
         'all_filter_departments': Department.objects.all().order_by('name'),
-        'all_filter_members': all_users.filter(is_active=True).order_by('first_name', 'last_name'),
+        'all_filter_members': all_users.filter(is_active=True, assigned_tasks__isnull=False).distinct().order_by('first_name', 'last_name'),
+        'has_finished_tasks': has_finished_tasks,
+        'can_generate_report': can_generate_report,
         'total_tasks': total_tasks,
         'completed_tasks': completed_tasks,
         'pending_tasks': pending_tasks,
@@ -263,8 +259,16 @@ def reports_overview_view(request):
     return render(request, 'reports/reports_overview.html', context)
 
 
+def _reports_unlocked_for_user(user):
+    return user.is_lead_or_above and Task.objects.filter(status='completed', progress=100).exists()
+
+
 @login_required
 def export_tasks_csv(request):
+    if not _reports_unlocked_for_user(request.user):
+        messages.error(request, 'Reports can only be generated after a teacher updates at least one task progress to Finished (100%).')
+        return redirect('reports:overview')
+
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="taskwave_tasks_report.csv"'
 
@@ -290,6 +294,10 @@ def export_tasks_csv(request):
 
 @login_required
 def export_projects_csv(request):
+    if not _reports_unlocked_for_user(request.user):
+        messages.error(request, 'Reports can only be generated after a teacher updates at least one task progress to Finished (100%).')
+        return redirect('reports:overview')
+
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="taskwave_projects_report.csv"'
 
@@ -317,16 +325,24 @@ def export_projects_csv(request):
 
 @login_required
 def export_members_csv(request):
+    if not _reports_unlocked_for_user(request.user):
+        messages.error(request, 'Reports can only be generated after a teacher updates at least one task progress to Finished (100%).')
+        return redirect('reports:overview')
+
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="taskwave_members_report.csv"'
 
     writer = csv.writer(response)
-    writer.writerow(['Name', 'Email', 'Role', 'Department', 'Total Tasks', 'Completed Tasks', 'Completion Rate'])
+    writer.writerow(['Name', 'Email', 'Role', 'Department', 'Total Tasks', 'Completed Tasks', 'Progress Rate'])
 
-    for u in User.objects.filter(is_active=True).select_related('role', 'department'):
-        assigned = Task.objects.filter(assignees=u).count()
-        completed = Task.objects.filter(assignees=u, status='completed').count()
-        pct = int((completed / assigned * 100)) if assigned > 0 else 0
+    for u in User.objects.filter(is_active=True, assigned_tasks__isnull=False).distinct().select_related('role', 'department'):
+        u_tasks = Task.objects.filter(assignees=u)
+        assigned = u_tasks.count()
+        if assigned == 0:
+            continue
+        completed = u_tasks.filter(status='completed').count()
+        total_prog = sum(100 if t.status == 'completed' else (t.progress or 0) for t in u_tasks)
+        pct = int(total_prog / assigned)
         writer.writerow([
             u.get_full_name(),
             u.email,
@@ -342,6 +358,10 @@ def export_members_csv(request):
 
 @login_required
 def export_overtime_csv(request):
+    if not _reports_unlocked_for_user(request.user):
+        messages.error(request, 'Reports can only be generated after a teacher updates at least one task progress to Finished (100%).')
+        return redirect('reports:overview')
+
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="taskwave_overtime_report.csv"'
 

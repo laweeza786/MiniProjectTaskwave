@@ -7,7 +7,9 @@ from django.core.paginator import Paginator
 import json
 
 from apps.notifications.models import Notification, NotificationPreference
+from apps.users.models import User
 from apps.audit.models import ActivityLog
+from apps.audit.middleware import log_activity
 
 
 CATEGORY_TYPES = {
@@ -145,6 +147,7 @@ def notification_list_view(request):
 
     # Preferences
     pref, _ = NotificationPreference.objects.get_or_create(user=request.user)
+    recipient_users = User.objects.filter(is_active=True).exclude(id=request.user.id).select_related('role').order_by('first_name', 'last_name')
 
     context = {
         'notifications': page_obj,
@@ -161,8 +164,62 @@ def notification_list_view(request):
         'mentions_count': mentions_count,
         'recent_logs': formatted_logs,
         'preferences': pref,
+        'can_send_notifications': request.user.is_lead_or_above,
+        'recipient_users': recipient_users,
     }
     return render(request, 'notifications/notification_list.html', context)
+
+
+@login_required
+def send_notification_view(request):
+    if not request.user.is_lead_or_above:
+        messages.error(request, 'Permission denied. Only teachers, professors, and team leads/managers can send notifications.')
+        return redirect('notifications:list')
+
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        body = request.POST.get('message', '').strip()
+        notif_type = request.POST.get('notification_type', 'system').strip()
+        scope = request.POST.get('recipient_scope', 'selected').strip()
+        recipient_ids = request.POST.getlist('recipients')
+
+        if not title or not body:
+            messages.error(request, 'Notification title and message are required.')
+            return redirect('notifications:list')
+
+        if scope == 'all_students':
+            targets = User.objects.filter(is_active=True, designation='student').exclude(id=request.user.id)
+        elif scope == 'all_members':
+            targets = User.objects.filter(is_active=True).exclude(id=request.user.id)
+        else:
+            valid_ids = [int(uid) for uid in recipient_ids if str(uid).isdigit()]
+            targets = User.objects.filter(id__in=valid_ids, is_active=True).exclude(id=request.user.id)
+
+        sent_count = 0
+        for recipient in targets:
+            Notification.objects.create(
+                recipient=recipient,
+                actor=request.user,
+                notification_type=notif_type,
+                title=title,
+                message=body,
+                url='/notifications/',
+            )
+            sent_count += 1
+
+        if sent_count > 0:
+            log_activity(
+                request.user,
+                'created',
+                'Notifications',
+                object_repr=f'Sent notification "{title}" to {sent_count} recipient(s)',
+                request=request,
+            )
+            messages.success(request, f'Notification sent to {sent_count} recipient(s).')
+        else:
+            messages.warning(request, 'No matching recipients selected.')
+
+    return redirect('notifications:list')
 
 
 @login_required

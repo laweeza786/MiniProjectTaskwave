@@ -5,13 +5,19 @@ from django.db.models import Q
 from django.utils import timezone
 from django.http import JsonResponse
 
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 from apps.tasks.models import (
     Task, TaskAssignee, Subtask, TaskComment, TaskAttachment,
     TaskSubmission, TaskSubmissionFile, TaskReview, TaskStatusHistory, TaskCategory
 )
 from apps.tasks.forms import TaskForm, SubtaskForm, TaskCommentForm, TaskSubmissionForm, TaskReviewForm
 from apps.projects.models import Project
+from apps.departments.models import Department
 from apps.users.models import User
+from apps.files.models import ProjectFile
+from apps.notifications.models import Notification
+from apps.audit.models import ActivityLog
 from apps.audit.middleware import log_activity
 
 
@@ -28,6 +34,8 @@ def task_list_view(request):
     end_date = request.GET.get('end_date', '').strip()
 
     base_tasks = Task.objects.select_related('project', 'department', 'category', 'created_by').prefetch_related('assignees').all()
+    if user.is_student:
+        base_tasks = base_tasks.filter(assignees=user).distinct()
 
     # Dynamic KPI counts
     total_tasks = base_tasks.count()
@@ -160,7 +168,7 @@ def task_list_view(request):
     projects = Project.objects.all().order_by('name')
     users = User.objects.filter(is_active=True).order_by('first_name')
 
-    is_lead_or_above = user.is_superuser or bool(user.role and user.role.name in ['Administrator', 'Project Manager', 'Team Lead'])
+    is_lead_or_above = user.is_lead_or_above
 
     context = {
         'tasks': page_obj,
@@ -194,11 +202,52 @@ def task_detail_view(request, pk):
         .prefetch_related('assignees', 'subtasks', 'comments__user', 'attachments', 'submissions__files'),
         pk=pk
     )
+    if request.user.is_student and request.user not in task.assignees.all():
+        messages.error(request, 'Students can only view and work on tasks assigned to them.')
+        return redirect('tasks:task_list')
     comments = task.comments.all().order_by('created_at')
     subtasks = task.subtasks.all().order_by('order', 'created_at')
     attachments = task.attachments.all().order_by('-uploaded_at')
+    task_files = ProjectFile.objects.filter(task=task, is_deleted=False).select_related('uploaded_by').order_by('-uploaded_at')
     submissions = task.submissions.all().order_by('-submitted_at')
     status_history = task.status_history.all().order_by('-changed_at')
+    activities = ActivityLog.objects.filter(
+        Q(object_type='Task', object_id=task.pk) | Q(object_repr__icontains=task.title)
+    ).select_related('user').order_by('-timestamp')[:25]
+
+    related_tasks = list(task.related_tasks.select_related('project').all())
+    if not related_tasks and task.project:
+        related_tasks = list(
+            Task.objects.filter(project=task.project).exclude(pk=task.pk).select_related('project').order_by('-created_at')[:5]
+        )
+
+    subtasks_total = subtasks.count()
+    subtasks_completed = subtasks.filter(is_completed=True).count()
+    subtasks_overdue = subtasks.filter(is_completed=False, due_date__lt=timezone.now().date()).count()
+    subtasks_pending_raw = max(0, subtasks_total - subtasks_completed - subtasks_overdue)
+    if task.status == 'in_progress' and subtasks_pending_raw > 0:
+        subtasks_in_progress = subtasks_pending_raw
+        subtasks_pending = 0
+    else:
+        subtasks_in_progress = 0
+        subtasks_pending = subtasks_pending_raw
+
+    subtasks_pct = task.get_subtask_progress() if subtasks_total > 0 else task.progress
+    progress_pct = 100 if task.status == 'completed' else (task.progress or subtasks_pct or 0)
+    if subtasks_total > 0:
+        chart_data = [subtasks_completed, subtasks_in_progress, subtasks_pending, subtasks_overdue]
+    else:
+        chart_data = [
+            1 if task.status == 'completed' else 0,
+            1 if task.status == 'in_progress' else 0,
+            1 if task.status in ('assigned', 'submitted', 'under_review', 'changes_requested') else 0,
+            1 if task.is_overdue() else 0,
+        ]
+
+    estimated_hrs = float(task.estimated_hours or 0)
+    actual_hrs = float(task.actual_hours or 0)
+    hours_pct = min(100, int((actual_hrs / estimated_hrs) * 100)) if estimated_hrs > 0 else (100 if actual_hrs > 0 else 0)
+    tags_list = [t.strip() for t in task.tags.split(',') if t.strip()] if task.tags else []
 
     comment_form = TaskCommentForm()
     subtask_form = SubtaskForm()
@@ -206,14 +255,34 @@ def task_detail_view(request, pk):
     review_form = TaskReviewForm()
 
     all_users = User.objects.filter(is_active=True).exclude(id__in=[a.id for a in task.assignees.all()])
+    can_manage_task = request.user.is_lead_or_above or task.created_by == request.user
 
     context = {
         'task': task,
         'comments': comments,
         'subtasks': subtasks,
         'attachments': attachments,
+        'task_files': task_files,
+        'all_files_count': attachments.count() + task_files.count(),
         'submissions': submissions,
         'status_history': status_history,
+        'activities': activities,
+        'related_tasks': related_tasks,
+        'subtasks_total': subtasks_total,
+        'subtasks_completed': subtasks_completed,
+        'subtasks_in_progress': subtasks_in_progress,
+        'subtasks_pending': subtasks_pending,
+        'subtasks_overdue': subtasks_overdue,
+        'subtasks_pct': subtasks_pct,
+        'progress_pct': progress_pct,
+        'chart_data': chart_data,
+        'estimated_hrs': estimated_hrs,
+        'actual_hrs': actual_hrs,
+        'hours_pct': hours_pct,
+        'tags_list': tags_list,
+        'days_remaining': task.days_remaining(),
+        'is_overdue': task.is_overdue(),
+        'can_manage_task': can_manage_task,
         'comment_form': comment_form,
         'subtask_form': subtask_form,
         'submission_form': submission_form,
@@ -225,24 +294,64 @@ def task_detail_view(request, pk):
 
 @login_required
 def task_create_view(request):
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager', 'Team Lead'])):
-        messages.error(request, 'Permission denied. Only Administrators, Project Managers, and Team Leads can create and assign tasks.')
+    if not request.user.is_lead_or_above:
+        messages.error(request, 'Permission denied. Only Teachers, Professors, Team Leads, Project Managers, and Administrators can create and assign tasks.')
         return redirect('tasks:task_list')
 
     if request.method == 'POST':
-
         form = TaskForm(request.POST)
         if form.is_valid():
             task = form.save(commit=False)
             task.created_by = request.user
             task.save()
 
-            # Handle assignees
+            # Handle assignees and notify them
             assignee_ids = request.POST.getlist('assignees')
             for uid in assignee_ids:
-                user = User.objects.filter(id=uid).first()
-                if user:
-                    TaskAssignee.objects.create(task=task, user=user, assigned_by=request.user)
+                if str(uid).isdigit():
+                    assignee_user = User.objects.filter(id=int(uid)).first()
+                    if assignee_user:
+                        TaskAssignee.objects.get_or_create(task=task, user=assignee_user, defaults={'assigned_by': request.user})
+                        Notification.objects.create(
+                            recipient=assignee_user,
+                            actor=request.user,
+                            notification_type='task_assigned',
+                            title='New Task Assigned',
+                            message=f'{request.user.get_full_name() or request.user.email} assigned you to "{task.title}".',
+                            url=f'/tasks/{task.pk}/',
+                            related_object_type='Task',
+                            related_object_id=task.pk,
+                        )
+
+            # Save any uploaded attachments
+            for f in request.FILES.getlist('attachments'):
+                TaskAttachment.objects.create(
+                    task=task,
+                    uploaded_by=request.user,
+                    file=f,
+                    original_filename=f.name,
+                    file_size=f.size,
+                )
+
+            # Sync task due date to Calendar
+            if task.due_date:
+                from apps.calendar_app.models import CalendarEvent
+                from datetime import datetime, time
+                due_dt = timezone.make_aware(datetime.combine(task.due_date, time(10, 0)))
+                end_dt = timezone.make_aware(datetime.combine(task.due_date, time(11, 0)))
+                cal_ev = CalendarEvent.objects.create(
+                    title=f"Task Due: {task.title}",
+                    description=task.description or f"Deadline for task {task.title}",
+                    event_type='task_deadline',
+                    start_datetime=due_dt,
+                    end_datetime=end_dt,
+                    project=task.project,
+                    color='#38bdf8',
+                    created_by=request.user,
+                )
+                assigned_users = list(task.assignees.all())
+                if assigned_users:
+                    cal_ev.attendees.set(assigned_users)
 
             # Record status history
             TaskStatusHistory.objects.create(
@@ -254,8 +363,10 @@ def task_create_view(request):
             )
 
             log_activity(request.user, 'created', 'Tasks', object_type='Task', object_id=task.id, object_repr=task.title, request=request)
-            messages.success(request, f'Task "{task.title}" has been created!')
+            messages.success(request, f'Task "{task.title}" has been created and assigned!')
             return redirect('tasks:task_detail', pk=task.pk)
+        else:
+            messages.error(request, 'Please check the task details and fix any errors below.')
     else:
         initial = {}
         project_id = request.GET.get('project')
@@ -263,19 +374,31 @@ def task_create_view(request):
             initial['project'] = project_id
         form = TaskForm(initial=initial)
 
-    users = User.objects.filter(is_active=True)
-    return render(request, 'tasks/task_form.html', {'form': form, 'users': users, 'title': 'Create New Task'})
+    users = User.objects.filter(is_active=True).select_related('role').order_by('first_name', 'last_name')
+    projects = Project.objects.all().order_by('name')
+    departments = Department.objects.all().order_by('name')
+    categories = TaskCategory.objects.all().order_by('name')
+    today = timezone.now().date()
+    return render(request, 'tasks/task_form.html', {
+        'form': form,
+        'users': users,
+        'projects': projects,
+        'departments': departments,
+        'categories': categories,
+        'today_iso': today.strftime('%Y-%m-%d'),
+        'due_iso': (today + timedelta(days=7)).strftime('%Y-%m-%d'),
+        'title': 'Create New Task',
+    })
 
 
 @login_required
 def task_edit_view(request, pk):
     task = get_object_or_404(Task, pk=pk)
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager', 'Team Lead']) or task.created_by == request.user):
+    if not (request.user.is_lead_or_above or task.created_by == request.user):
         messages.error(request, 'Permission denied. You do not have permission to edit this task configuration.')
         return redirect('tasks:task_detail', pk=task.pk)
 
     old_status = task.status
-
 
     if request.method == 'POST':
         form = TaskForm(request.POST, instance=task)
@@ -292,7 +415,7 @@ def task_edit_view(request, pk):
                 )
 
             # Update assignees
-            new_assignee_ids = set(map(int, request.POST.getlist('assignees')))
+            new_assignee_ids = {int(uid) for uid in request.POST.getlist('assignees') if str(uid).isdigit()}
             current_assignee_ids = set(task.assignees.values_list('id', flat=True))
 
             to_add = new_assignee_ids - current_assignee_ids
@@ -302,22 +425,40 @@ def task_edit_view(request, pk):
                 u = User.objects.filter(id=uid).first()
                 if u:
                     TaskAssignee.objects.create(task=task, user=u, assigned_by=request.user)
+                    Notification.objects.create(
+                        recipient=u,
+                        actor=request.user,
+                        notification_type='task_assigned',
+                        title='New Task Assigned',
+                        message=f'{request.user.get_full_name() or request.user.email} assigned you to "{task.title}".',
+                        url=f'/tasks/{task.pk}/',
+                        related_object_type='Task',
+                        related_object_id=task.pk,
+                    )
 
             TaskAssignee.objects.filter(task=task, user_id__in=to_remove).delete()
 
             log_activity(request.user, 'updated', 'Tasks', object_type='Task', object_id=task.id, object_repr=task.title, request=request)
             messages.success(request, f'Task "{task.title}" updated!')
             return redirect('tasks:task_detail', pk=task.pk)
+        else:
+            messages.error(request, 'Please check the task details and fix any errors below.')
     else:
         form = TaskForm(instance=task)
 
-    users = User.objects.filter(is_active=True)
+    users = User.objects.filter(is_active=True).select_related('role').order_by('first_name', 'last_name')
+    projects = Project.objects.all().order_by('name')
+    departments = Department.objects.all().order_by('name')
+    categories = TaskCategory.objects.all().order_by('name')
     current_assignee_ids = list(task.assignees.values_list('id', flat=True))
     return render(request, 'tasks/task_form.html', {
         'form': form,
         'task': task,
         'is_edit': True,
         'users': users,
+        'projects': projects,
+        'departments': departments,
+        'categories': categories,
         'current_assignee_ids': current_assignee_ids,
         'title': f'Edit Task: {task.title}'
     })
@@ -326,8 +467,8 @@ def task_edit_view(request, pk):
 @login_required
 def task_delete_view(request, pk):
     task = get_object_or_404(Task, pk=pk)
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager', 'Team Lead']) or task.created_by == request.user):
-        messages.error(request, 'Permission denied. Only Administrators, Project Managers, and Team Leads can delete tasks.')
+    if not (request.user.is_lead_or_above or task.created_by == request.user):
+        messages.error(request, 'Permission denied. Only Teachers, Professors, Administrators, Managers, and Team Leads can delete tasks.')
         return redirect('tasks:task_detail', pk=task.pk)
 
     if request.method == 'POST':
@@ -404,6 +545,18 @@ def submit_task_view(request, pk):
                 reason='Submitted for review'
             )
 
+            if task.created_by and task.created_by != request.user:
+                Notification.objects.create(
+                    recipient=task.created_by,
+                    actor=request.user,
+                    notification_type='task_submitted',
+                    title='Task Work Submitted',
+                    message=f'{request.user.get_full_name() or request.user.email} submitted work for "{task.title}".',
+                    url=f'/tasks/{task.pk}/',
+                    related_object_type='Task',
+                    related_object_id=task.pk,
+                )
+
             log_activity(request.user, 'submitted', 'Tasks', object_type='TaskSubmission', object_id=submission.id, object_repr=f'Submission for {task.title}', request=request)
             messages.success(request, 'Work submitted for review!')
     return redirect('tasks:task_detail', pk=task.pk)
@@ -413,8 +566,8 @@ def submit_task_view(request, pk):
 def review_task_view(request, pk, submission_id):
     task = get_object_or_404(Task, pk=pk)
     submission = get_object_or_404(TaskSubmission, pk=submission_id, task=task)
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager', 'Team Lead']) or task.created_by == request.user):
-        messages.error(request, 'Permission denied. Only Administrators, Managers, and Team Leads can review deliverables.')
+    if not (request.user.is_lead_or_above or task.created_by == request.user):
+        messages.error(request, 'Permission denied. Only Teachers, Professors, Administrators, Managers, and Team Leads can review deliverables.')
         return redirect('tasks:task_detail', pk=task.pk)
 
     if request.method == 'POST':
@@ -449,8 +602,185 @@ def review_task_view(request, pk, submission_id):
                 reason=f'Review decision: {decision}'
             )
 
+            notif_type = 'task_approved' if decision == 'approved' else 'changes_requested'
+            for assignee in task.assignees.all():
+                if assignee != request.user:
+                    Notification.objects.create(
+                        recipient=assignee,
+                        actor=request.user,
+                        notification_type=notif_type,
+                        title=f'Submission {decision.replace("_", " ").title()}',
+                        message=f'{request.user.get_full_name() or request.user.email} marked your submission on "{task.title}" as {decision.replace("_", " ")}.',
+                        url=f'/tasks/{task.pk}/',
+                        related_object_type='Task',
+                        related_object_id=task.pk,
+                    )
+
             log_activity(request.user, decision, 'Tasks', object_type='TaskReview', object_id=review.id, object_repr=f'Review of {task.title}', request=request)
             messages.success(request, f'Review submitted: {decision.replace("_", " ").title()}!')
+    return redirect('tasks:task_detail', pk=task.pk)
+
+
+@login_required
+def update_task_progress_view(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    if not (request.user.is_lead_or_above or task.created_by == request.user):
+        messages.error(request, 'Permission denied. Only Teachers, Professors, Team Leads, and Administrators can update final task progress.')
+        return redirect('tasks:task_detail', pk=task.pk)
+
+    if request.method == 'POST':
+        old_status = task.status
+        action = request.POST.get('action', '').strip()
+        raw_progress = request.POST.get('progress', '').strip()
+        new_status = request.POST.get('status', '').strip()
+
+        if action == 'mark_finished':
+            task.status = 'completed'
+            task.progress = 100
+            task.completed_at = timezone.now()
+            reason = 'Teacher marked task as finished (100%)'
+        else:
+            if raw_progress.isdigit():
+                pct = max(0, min(100, int(raw_progress)))
+                task.progress = pct
+            if new_status and new_status in dict(Task.STATUS_CHOICES):
+                task.status = new_status
+            if task.progress == 100 or task.status == 'completed':
+                task.status = 'completed'
+                task.progress = 100
+                task.completed_at = timezone.now()
+            elif task.status == 'assigned' and task.progress > 0:
+                task.status = 'in_progress'
+            reason = f'Progress updated to {task.progress}%'
+
+        task.save()
+        TaskStatusHistory.objects.create(
+            task=task,
+            from_status=old_status,
+            to_status=task.status,
+            changed_by=request.user,
+            reason=reason,
+        )
+        log_activity(
+            request.user, 'updated', 'Tasks',
+            object_type='Task', object_id=task.pk, object_repr=task.title,
+            details=reason, request=request
+        )
+        if task.status == 'completed':
+            for assignee in task.assignees.all():
+                if assignee != request.user:
+                    Notification.objects.create(
+                        recipient=assignee,
+                        actor=request.user,
+                        notification_type='task_completed',
+                        title='Task Marked Finished',
+                        message=f'{request.user.get_full_name() or request.user.email} updated "{task.title}" to Finished (100%).',
+                        url=f'/tasks/{task.pk}/',
+                        related_object_type='Task',
+                        related_object_id=task.pk,
+                    )
+        messages.success(request, f'Task progress updated to {task.progress}% ({task.get_status_display()}).')
+    return redirect('tasks:task_detail', pk=task.pk)
+
+
+@login_required
+def toggle_subtask_view(request, pk, subtask_id):
+    task = get_object_or_404(Task, pk=pk)
+    subtask = get_object_or_404(Subtask, pk=subtask_id, task=task)
+    is_assigned = request.user in task.assignees.all()
+    if not (is_assigned or request.user.is_lead_or_above or task.created_by == request.user):
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'error', 'message': 'Permission denied.'}, status=403)
+        messages.error(request, 'Permission denied.')
+        return redirect('tasks:task_detail', pk=task.pk)
+
+    if request.method == 'POST':
+        subtask.is_completed = not subtask.is_completed
+        subtask.completed_at = timezone.now() if subtask.is_completed else None
+        subtask.save()
+        new_pct = task.get_subtask_progress()
+        if task.status != 'completed':
+            task.progress = new_pct
+            if new_pct > 0 and task.status == 'assigned':
+                task.status = 'in_progress'
+            task.save(update_fields=['progress', 'status', 'updated_at'])
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({
+                'status': 'success',
+                'is_completed': subtask.is_completed,
+                'subtask_progress': new_pct,
+                'task_progress': task.progress,
+            })
+    return redirect('tasks:task_detail', pk=task.pk)
+
+
+@login_required
+def log_task_hours_view(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    is_assigned = request.user in task.assignees.all()
+    if not (is_assigned or request.user.is_lead_or_above or task.created_by == request.user):
+        messages.error(request, 'Permission denied.')
+        return redirect('tasks:task_detail', pk=task.pk)
+
+    if request.method == 'POST':
+        raw_hours = request.POST.get('hours', '').strip()
+        work_note = request.POST.get('note', '').strip()
+        try:
+            hrs = Decimal(raw_hours)
+            if hrs <= 0:
+                raise InvalidOperation()
+        except Exception:
+            messages.error(request, 'Please enter a valid positive number of hours.')
+            return redirect('tasks:task_detail', pk=task.pk)
+
+        current = task.actual_hours or Decimal('0.0')
+        task.actual_hours = current + hrs
+        task.save(update_fields=['actual_hours', 'updated_at'])
+        TaskStatusHistory.objects.create(
+            task=task,
+            from_status=task.status,
+            to_status=task.status,
+            changed_by=request.user,
+            reason=f'Logged {hrs}h' + (f': {work_note}' if work_note else ''),
+        )
+        log_activity(
+            request.user, 'updated', 'Tasks',
+            object_type='Task', object_id=task.pk, object_repr=task.title,
+            details=f'Logged {hrs} hrs', request=request
+        )
+        messages.success(request, f'Logged {hrs} hrs on "{task.title}".')
+    return redirect('tasks:task_detail', pk=task.pk)
+
+
+@login_required
+def upload_task_attachment_view(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    is_assigned = request.user in task.assignees.all()
+    if not (is_assigned or request.user.is_lead_or_above or task.created_by == request.user):
+        messages.error(request, 'Permission denied.')
+        return redirect('tasks:task_detail', pk=task.pk)
+
+    if request.method == 'POST':
+        uploaded_files = request.FILES.getlist('attachments') or ([request.FILES['file']] if 'file' in request.FILES else [])
+        if not uploaded_files:
+            messages.error(request, 'Please choose a file to upload.')
+            return redirect('tasks:task_detail', pk=task.pk)
+
+        for f in uploaded_files:
+            TaskAttachment.objects.create(
+                task=task,
+                uploaded_by=request.user,
+                file=f,
+                original_filename=f.name,
+                file_size=f.size,
+                file_type=getattr(f, 'content_type', '')[:100],
+            )
+            log_activity(
+                request.user, 'uploaded', 'Tasks',
+                object_type='Task', object_id=task.pk, object_repr=task.title,
+                details=f'Attached file {f.name}', request=request
+            )
+        messages.success(request, f'Uploaded {len(uploaded_files)} file(s) to task.')
     return redirect('tasks:task_detail', pk=task.pk)
 
 
@@ -466,325 +796,12 @@ def kanban_board_view(request):
     start_date = request.GET.get('start_date', '').strip()
     end_date = request.GET.get('end_date', '').strip()
 
-    # Base columns structure
+    # Base columns structure (populated exclusively from real database tasks)
     columns = [
-        {
-            'id': 'todo',
-            'status_value': 'assigned',
-            'title': 'To Do',
-            'dot_color': '#94a3b8',
-            'tasks': [
-                {
-                    'id': 101,
-                    'title': 'Design Landing Page',
-                    'desc': 'Create modern and responsive landing page for TaskWave.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'Design'],
-                    'priority': 'High',
-                    'priority_class': 'badge-high',
-                    'date': '5 Oct 2026',
-                    'date_iso': '2026-10-05',
-                    'assignee_names': 'Rahul Kumar, Priya Singh',
-                    'avatars': ['img/avatars/rahul_kumar.jpg', 'img/avatars/priya_singh.jpg'],
-                    'extra': 2,
-                    'is_real': False
-                },
-                {
-                    'id': 102,
-                    'title': 'Setup Development Environment',
-                    'desc': 'Configure tools, libraries and project structure.',
-                    'project': 'Internal Tools',
-                    'tags': ['Internal Tools', 'Setup'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '8 Oct 2026',
-                    'date_iso': '2026-10-08',
-                    'assignee_names': 'Neha Tiwari',
-                    'avatars': ['img/avatars/neha_tiwari.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 103,
-                    'title': 'Create API Documentation',
-                    'desc': 'Write complete API documentation for developers.',
-                    'project': 'Mobile App',
-                    'tags': ['Mobile App', 'Documentation'],
-                    'priority': 'Low',
-                    'priority_class': 'badge-low',
-                    'date': '12 Oct 2026',
-                    'date_iso': '2026-10-12',
-                    'assignee_names': 'Aman Sharma, Vikram Singh',
-                    'avatars': ['img/avatars/aman_sharma.jpg', 'img/avatars/vikram_singh.jpg'],
-                    'extra': 1,
-                    'is_real': False
-                },
-                {
-                    'id': 104,
-                    'title': 'UI Improvements',
-                    'desc': 'Enhance dashboard UI based on feedback.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'Design'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '15 Oct 2026',
-                    'date_iso': '2026-10-15',
-                    'assignee_names': 'Priya Singh, Rahul Kumar',
-                    'avatars': ['img/avatars/priya_singh.jpg', 'img/avatars/rahul_kumar.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 105,
-                    'title': 'Content Update',
-                    'desc': 'Update website content and images.',
-                    'project': 'Website Redesign',
-                    'tags': ['Website Redesign', 'Content'],
-                    'priority': 'Low',
-                    'priority_class': 'badge-low',
-                    'date': '20 Oct 2026',
-                    'date_iso': '2026-10-20',
-                    'assignee_names': 'Sahil Khan',
-                    'avatars': ['img/avatars/sahil_khan.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                }
-            ]
-        },
-        {
-            'id': 'in_progress',
-            'status_value': 'in_progress',
-            'title': 'In Progress',
-            'dot_color': '#f59e0b',
-            'tasks': [
-                {
-                    'id': 106,
-                    'title': 'Database Schema Design',
-                    'desc': 'Design database structure and relations.',
-                    'project': 'College Portal',
-                    'tags': ['College Portal', 'Backend'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '28 Sep 2026',
-                    'date_iso': '2026-09-28',
-                    'assignee_names': 'Priya Singh',
-                    'avatars': ['img/avatars/priya_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 107,
-                    'title': 'API Development',
-                    'desc': 'Develop and test REST APIs.',
-                    'project': 'Mobile App',
-                    'tags': ['Mobile App', 'Development'],
-                    'priority': 'High',
-                    'priority_class': 'badge-high',
-                    'date': '5 Oct 2026',
-                    'date_iso': '2026-10-05',
-                    'assignee_names': 'Aman Sharma, Rahul Kumar',
-                    'avatars': ['img/avatars/aman_sharma.jpg', 'img/avatars/rahul_kumar.jpg'],
-                    'extra': 1,
-                    'is_real': False
-                },
-                {
-                    'id': 108,
-                    'title': 'Testing & Bug Fixes',
-                    'desc': 'Fix reported issues and perform testing.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'Testing'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '3 Oct 2026',
-                    'date_iso': '2026-10-03',
-                    'assignee_names': 'Neha Tiwari',
-                    'avatars': ['img/avatars/neha_tiwari.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 109,
-                    'title': 'Deployment Setup',
-                    'desc': 'Setup server and deployment.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'DevOps'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '6 Oct 2026',
-                    'date_iso': '2026-10-06',
-                    'assignee_names': 'Aman Sharma, Vikram Singh',
-                    'avatars': ['img/avatars/aman_sharma.jpg', 'img/avatars/vikram_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 110,
-                    'title': 'Performance Optimization',
-                    'desc': 'Improve application performance.',
-                    'project': 'Database Optimization',
-                    'tags': ['Database Optimization', 'Optimization'],
-                    'priority': 'Low',
-                    'priority_class': 'badge-low',
-                    'date': '12 Oct 2026',
-                    'date_iso': '2026-10-12',
-                    'assignee_names': 'Neha Tiwari',
-                    'avatars': ['img/avatars/neha_tiwari.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                }
-            ]
-        },
-        {
-            'id': 'review',
-            'status_value': 'submitted',
-            'title': 'Review',
-            'dot_color': '#3b82f6',
-            'tasks': [
-                {
-                    'id': 111,
-                    'title': 'Client Review Meeting',
-                    'desc': 'Discuss progress with client.',
-                    'project': 'College Portal',
-                    'tags': ['College Portal', 'Meeting'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '25 Sep 2026',
-                    'date_iso': '2026-09-25',
-                    'assignee_names': 'Rahul Kumar, Priya Singh',
-                    'avatars': ['img/avatars/rahul_kumar.jpg', 'img/avatars/priya_singh.jpg'],
-                    'extra': 2,
-                    'is_real': False
-                },
-                {
-                    'id': 112,
-                    'title': 'Security Testing',
-                    'desc': 'Perform security and vulnerability test.',
-                    'project': 'Internal Tools',
-                    'tags': ['Internal Tools', 'Testing'],
-                    'priority': 'High',
-                    'priority_class': 'badge-high',
-                    'date': '8 Oct 2026',
-                    'date_iso': '2026-10-08',
-                    'assignee_names': 'Vikram Singh',
-                    'avatars': ['img/avatars/vikram_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 113,
-                    'title': 'Final Review & Submission',
-                    'desc': 'Final check and submit project.',
-                    'project': 'College Portal',
-                    'tags': ['College Portal', 'Review'],
-                    'priority': 'Medium',
-                    'priority_class': 'badge-medium',
-                    'date': '15 Oct 2026',
-                    'date_iso': '2026-10-15',
-                    'assignee_names': 'Priya Singh',
-                    'avatars': ['img/avatars/priya_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 114,
-                    'title': 'Mobile App Testing',
-                    'desc': 'Test application on different devices.',
-                    'project': 'Mobile App',
-                    'tags': ['Mobile App', 'Testing'],
-                    'priority': 'Low',
-                    'priority_class': 'badge-low',
-                    'date': '18 Oct 2026',
-                    'date_iso': '2026-10-18',
-                    'assignee_names': 'Aman Sharma, Neha Tiwari',
-                    'avatars': ['img/avatars/aman_sharma.jpg', 'img/avatars/neha_tiwari.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                }
-            ]
-        },
-        {
-            'id': 'completed',
-            'status_value': 'completed',
-            'title': 'Completed',
-            'dot_color': '#22c55e',
-            'tasks': [
-                {
-                    'id': 115,
-                    'title': 'Project Planning',
-                    'desc': 'Define project scope and requirements.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'Planning'],
-                    'priority': 'Completed',
-                    'priority_class': 'badge-completed',
-                    'date': '10 Sep 2026',
-                    'date_iso': '2026-09-10',
-                    'assignee_names': 'Rahul Kumar, Vikram Singh',
-                    'avatars': ['img/avatars/rahul_kumar.jpg', 'img/avatars/vikram_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 116,
-                    'title': 'Requirement Analysis',
-                    'desc': 'Gather and analyze requirements.',
-                    'project': 'College Portal',
-                    'tags': ['College Portal', 'Analysis'],
-                    'priority': 'Completed',
-                    'priority_class': 'badge-completed',
-                    'date': '15 Sep 2026',
-                    'date_iso': '2026-09-15',
-                    'assignee_names': 'Priya Singh',
-                    'avatars': ['img/avatars/priya_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 117,
-                    'title': 'Wireframe Design',
-                    'desc': 'Create wireframes for main pages.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'Design'],
-                    'priority': 'Completed',
-                    'priority_class': 'badge-completed',
-                    'date': '20 Sep 2026',
-                    'date_iso': '2026-09-20',
-                    'assignee_names': 'Aman Sharma, Neha Tiwari',
-                    'avatars': ['img/avatars/aman_sharma.jpg', 'img/avatars/neha_tiwari.jpg'],
-                    'extra': 2,
-                    'is_real': False
-                },
-                {
-                    'id': 118,
-                    'title': 'Authentication Module',
-                    'desc': 'Implement login and registration.',
-                    'project': 'Internal Tools',
-                    'tags': ['Internal Tools', 'Development'],
-                    'priority': 'Completed',
-                    'priority_class': 'badge-completed',
-                    'date': '22 Sep 2026',
-                    'date_iso': '2026-09-22',
-                    'assignee_names': 'Vikram Singh',
-                    'avatars': ['img/avatars/vikram_singh.jpg'],
-                    'extra': 0,
-                    'is_real': False
-                },
-                {
-                    'id': 119,
-                    'title': 'Dashboard Module',
-                    'desc': 'Develop admin dashboard.',
-                    'project': 'TaskWave',
-                    'tags': ['TaskWave', 'Development'],
-                    'priority': 'Completed',
-                    'priority_class': 'badge-completed',
-                    'date': '25 Sep 2026',
-                    'date_iso': '2026-09-25',
-                    'assignee_names': 'Rahul Kumar, Priya Singh',
-                    'avatars': ['img/avatars/rahul_kumar.jpg', 'img/avatars/priya_singh.jpg'],
-                    'extra': 1,
-                    'is_real': False
-                }
-            ]
-        }
+        {'id': 'todo', 'status_value': 'assigned', 'title': 'To Do', 'dot_color': '#94a3b8', 'tasks': []},
+        {'id': 'in_progress', 'status_value': 'in_progress', 'title': 'In Progress', 'dot_color': '#f59e0b', 'tasks': []},
+        {'id': 'review', 'status_value': 'submitted', 'title': 'Review', 'dot_color': '#3b82f6', 'tasks': []},
+        {'id': 'completed', 'status_value': 'completed', 'title': 'Completed', 'dot_color': '#22c55e', 'tasks': []},
     ]
 
     # Map real database tasks into columns
@@ -803,6 +820,8 @@ def kanban_board_view(request):
     col_map = {c['id']: c for c in columns}
 
     db_tasks = Task.objects.select_related('project').prefetch_related('assignees').all()
+    if user.is_student:
+        db_tasks = db_tasks.filter(assignees=user).distinct()
     for t in db_tasks:
         target_col_id = status_to_col.get(t.status, 'todo')
         assignees_list = list(t.assignees.all())
@@ -842,16 +861,9 @@ def kanban_board_view(request):
     for col in columns:
         col['count'] = len(col['tasks'])
 
-    # Aggregate all distinct projects and assignees for dropdowns
-    project_set = set(['TaskWave', 'College Portal', 'Mobile App', 'Internal Tools', 'Website Redesign', 'Database Optimization'])
-    for p in Project.objects.all():
-        project_set.add(p.name)
-    all_projects = sorted(list(project_set))
-
-    assignee_set = set(['Rahul Kumar', 'Priya Singh', 'Aman Sharma', 'Neha Tiwari', 'Vikram Singh', 'Sahil Khan'])
-    for u in User.objects.filter(is_active=True):
-        assignee_set.add(u.get_full_name())
-    all_assignees = sorted(list(assignee_set))
+    # Aggregate all distinct projects and assignees for dropdowns from real data
+    all_projects = sorted(list({p.name for p in Project.objects.all()}))
+    all_assignees = sorted(list({u.get_full_name() for u in User.objects.filter(is_active=True) if u.get_full_name()}))
 
     context = {
         'columns': columns,

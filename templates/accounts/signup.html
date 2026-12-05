@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sign Up - TaskWave{% endblock %}
+
+{% block auth_content %}
+<div class="auth-viewport">
+  <div class="auth-split-wrapper">
+    <!-- Left Hero Column -->
+    <div class="auth-hero-section">
+      <div class="auth-hero-top">
+        <a href="{% url 'core:home' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+          <span class="tw-animated-logo-badge">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="tw-logo-svg">
+              <path class="tw-wave-1" d="M3 11.5C6.5 7 10.5 7 14 11.5C17.5 16 21.5 16 25 11.5C26.8 9.3 28 9.2 29.5 10" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+              <path class="tw-wave-2" d="M3 20.5C6.5 16 10.5 16 14 20.5C17.5 25 21.5 25 25 20.5C26.8 18.3 28 18.2 29.5 19" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="tw-brand-wordmark">TASKWAVE</span>
+        </a>
+        <nav class="auth-hero-nav">
+          <a href="{% url 'core:home' %}">Home</a>
+          <a href="{% url 'accounts:features' %}">Features</a>
+          <a href="{% url 'accounts:about' %}">About</a>
+          <a href="{% url 'accounts:contact' %}">Contact</a>
+        </nav>
+      </div>
+
+      <div class="auth-hero-body">
+        <h1 class="auth-hero-title">
+          Organize Tasks<br>
+          Empower Teams<br>
+          <span class="highlight-amber">Get More Done</span>
+        </h1>
+
+        <p class="auth-hero-desc">
+          A simple and powerful task management system for modern teams, students, teachers, and researchers.
+        </p>
+
+        <div class="auth-features-list">
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon-box">
+              <i class="ri-group-line"></i>
+            </div>
+            <div>
+              <div class="auth-feature-heading">Task Management</div>
+              <div class="auth-feature-subtext">Assign, track and complete tasks easily.</div>
+            </div>
+          </div>
+
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon-box">
+              <i class="ri-bar-chart-2-line"></i>
+            </div>
+            <div>
+              <div class="auth-feature-heading">Team Collaboration</div>
+              <div class="auth-feature-subtext">Work together with your team in one place.</div>
+            </div>
+          </div>
+
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon-box">
+              <i class="ri-calendar-line"></i>
+            </div>
+            <div>
+              <div class="auth-feature-heading">Stay Organized</div>
+              <div class="auth-feature-subtext">Calendar, deadlines and real-time updates.</div>
+            </div>
+          </div>
+
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon-box">
+              <i class="ri-pie-chart-line"></i>
+            </div>
+            <div>
+              <div class="auth-feature-heading">Detailed Analytics</div>
+              <div class="auth-feature-subtext">Understand progress and improve productivity.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sign Up Form Column -->
+    <div class="auth-form-section">
+      <div class="auth-form-card auth-signup-card">
+        <!-- Login / Sign Up Switcher -->
+        <div class="auth-mode-tabs" role="tablist" aria-label="Authentication Options">
+          <a href="{% url 'accounts:login' %}" class="auth-mode-tab">Sign In</a>
+          <a href="{% url 'accounts:signup' %}" class="auth-mode-tab active" aria-current="page">Sign Up</a>
+        </div>
+
+        <h2 class="auth-form-title">Create Account</h2>
+        <p class="auth-form-subtitle" style="margin-bottom: 22px;">Join TaskWave by entering your details below</p>
+
+        {% if messages %}
+        <div class="mb-3">
+          {% for msg in messages %}
+          <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} small py-2 px-3 rounded-2" role="alert">
+            {{ msg }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger small py-2 px-3 rounded-2 mb-3">
+          {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'accounts:signup' %}" novalidate>
+          {% csrf_token %}
+
+          <div class="auth-grid-2">
+            <div>
+              <label class="auth-input-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+              <div class="auth-input-container auth-input-compact">
+                {{ form.first_name }}
+              </div>
+              {% if form.first_name.errors %}<div class="auth-field-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+            </div>
+            <div>
+              <label class="auth-input-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+              <div class="auth-input-container auth-input-compact">
+                {{ form.last_name }}
+              </div>
+              {% if form.last_name.errors %}<div class="auth-field-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <label class="auth-input-label" for="{{ form.email.id_for_label }}">Email</label>
+          <div class="auth-input-container auth-input-compact">
+            <i class="ri-mail-line input-left-icon"></i>
+            {{ form.email }}
+          </div>
+          {% if form.email.errors %}<div class="auth-field-error">{{ form.email.errors.0 }}</div>{% endif %}
+
+          <div class="auth-grid-2">
+            <div>
+              <label class="auth-input-label" for="{{ form.designation.id_for_label }}">Role</label>
+              <div class="auth-input-container auth-input-compact">
+                {{ form.designation }}
+              </div>
+              {% if form.designation.errors %}<div class="auth-field-error">{{ form.designation.errors.0 }}</div>{% endif %}
+            </div>
+            <div>
+              <label class="auth-input-label" for="{{ form.qualification.id_for_label }}">Qualification</label>
+              <div class="auth-input-container auth-input-compact">
+                {{ form.qualification }}
+              </div>
+              {% if form.qualification.errors %}<div class="auth-field-error">{{ form.qualification.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="auth-grid-2">
+            <div>
+              <label class="auth-input-label" for="{{ form.specialization.id_for_label }}">Field / Subject</label>
+              <div class="auth-input-container auth-input-compact">
+                {{ form.specialization }}
+              </div>
+            </div>
+            <div>
+              <label class="auth-input-label" for="college_select_dropdown">College / Institution (India)</label>
+              <input type="text" id="college_quick_search" class="form-control form-control-sm mb-1" placeholder="Filter Indian colleges..." style="font-size: 0.78rem; border-radius: 6px;">
+              <div class="auth-input-container auth-input-compact">
+                <select id="college_select_dropdown" class="auth-input-field auth-select-field">
+                  <option value="">Select college in India...</option>
+                  {% for college in indian_colleges %}
+                  <option value="{{ college }}">{{ college }}</option>
+                  {% endfor %}
+                  <option value="__other__">Other College (Enter Manually)</option>
+                </select>
+              </div>
+              <div id="custom_college_wrap" class="mt-1 d-none">
+                {{ form.institution }}
+              </div>
+            </div>
+          </div>
+
+          <div class="auth-grid-2">
+            <div>
+              <label class="auth-input-label" for="{{ form.password.id_for_label }}">Password</label>
+              <div class="auth-input-container auth-input-compact">
+                <i class="ri-lock-line input-left-icon"></i>
+                {{ form.password }}
+                <i class="ri-eye-line password-toggle-icon toggle-pwd-btn" data-target="signup_password"></i>
+              </div>
+              {% if form.password.errors %}<div class="auth-field-error">{{ form.password.errors.0 }}</div>{% endif %}
+            </div>
+            <div>
+              <label class="auth-input-label" for="{{ form.confirm_password.id_for_label }}">Confirm Password</label>
+              <div class="auth-input-container auth-input-compact">
+                <i class="ri-lock-line input-left-icon"></i>
+                {{ form.confirm_password }}
+                <i class="ri-eye-line password-toggle-icon toggle-pwd-btn" data-target="signup_confirm_password"></i>
+              </div>
+              {% if form.confirm_password.errors %}<div class="auth-field-error">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <button type="submit" class="auth-submit-button" style="margin-top: 6px; margin-bottom: 18px;">
+            Create Account &nbsp;&rarr;
+          </button>
+        </form>
+
+        <div class="auth-card-footer">
+          Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.toggle-pwd-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const targetId = btn.getAttribute('data-target');
+      const input = document.getElementById(targetId);
+      if (input) {
+        const isPwd = input.type === 'password';
+        input.type = isPwd ? 'text' : 'password';
+        btn.className = (isPwd ? 'ri-eye-off-line' : 'ri-eye-line') + ' password-toggle-icon toggle-pwd-btn';
+      }
+    });
+  });
+
+  const collegeSelect = document.getElementById('college_select_dropdown');
+  const collegeSearch = document.getElementById('college_quick_search');
+  const customWrap = document.getElementById('custom_college_wrap');
+  const instInput = document.getElementById('signup_institution');
+
+  if (collegeSelect && instInput) {
+    const initialVal = (instInput.value || '').trim();
+    if (initialVal) {
+      const matchOpt = Array.from(collegeSelect.options).find(o => o.value === initialVal);
+      if (matchOpt) {
+        collegeSelect.value = initialVal;
+      } else {
+        collegeSelect.value = '__other__';
+        if (customWrap) customWrap.classList.remove('d-none');
+      }
+    }
+
+    collegeSelect.addEventListener('change', function() {
+      if (this.value === '__other__') {
+        if (customWrap) customWrap.classList.remove('d-none');
+        instInput.value = '';
+        instInput.focus();
+      } else {
+        if (customWrap) customWrap.classList.add('d-none');
+        instInput.value = this.value;
+      }
+    });
+  }
+
+  if (collegeSearch && collegeSelect) {
+    const allOpts = Array.from(collegeSelect.options).map(o => ({ value: o.value, text: o.text }));
+    collegeSearch.addEventListener('input', function() {
+      const term = this.value.toLowerCase().trim();
+      const prev = collegeSelect.value;
+      collegeSelect.innerHTML = '';
+      allOpts.forEach(item => {
+        if (!item.value || item.value === '__other__' || item.text.toLowerCase().includes(term)) {
+          const opt = document.createElement('option');
+          opt.value = item.value;
+          opt.text = item.text;
+          collegeSelect.appendChild(opt);
+        }
+      });
+      if (Array.from(collegeSelect.options).some(o => o.value === prev)) {
+        collegeSelect.value = prev;
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

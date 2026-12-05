@@ -496,7 +496,7 @@
           <div class="bg-white border rounded-3 p-4 shadow-sm" style="border-color: #edf2f7 !important;">
             <h6 class="fw-bold mb-3 text-dark" style="font-size: 0.95rem;">Live Theme Preview</h6>
             <div class="p-3 border rounded bg-light text-center">
-              <div class="badge px-3 py-2 text-white mb-2" id="previewBadge" style="background-color: {{ settings.primary_color|default:'#ea580c' }}; font-size: 0.85rem;">TaskWave Brand</div>
+              <div class="badge px-3 py-2 text-white mb-2" id="previewBadge" data-tw-bg="{{ settings.primary_color|default:'#2563eb' }}" style="font-size: 0.85rem;">TaskWave Brand</div>
               <p class="text-muted small mb-0">Changes apply instantly across navigation, buttons, and badges.</p>
             </div>
           </div>
@@ -840,11 +840,12 @@ function triggerCreateBackup() {
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Backing up...`;
   }
-
-  fetch("{% url 'audit:create_backup' %}", {
+  const sCfg = document.getElementById('settingsPageCfg');
+  const csrf = typeof getCookie === 'function' ? (getCookie('csrftoken') || '') : '';
+  fetch((sCfg && sCfg.dataset.backupUrl) || '/audit/backup/', {
     method: 'POST',
     headers: {
-      'X-CSRFToken': '{{ csrf_token }}',
+      'X-CSRFToken': csrf,
       'Content-Type': 'application/json'
     }
   })
@@ -874,10 +875,12 @@ function triggerCreateBackup() {
 }
 
 function triggerClearCache() {
-  fetch("{% url 'audit:clear_cache' %}", {
+  const sCfg = document.getElementById('settingsPageCfg');
+  const csrf = typeof getCookie === 'function' ? (getCookie('csrftoken') || '') : '';
+  fetch((sCfg && sCfg.dataset.cacheUrl) || '/audit/clear-cache/', {
     method: 'POST',
     headers: {
-      'X-CSRFToken': '{{ csrf_token }}',
+      'X-CSRFToken': csrf,
       'Content-Type': 'application/json'
     }
   })
@@ -891,10 +894,12 @@ function triggerClearCache() {
 }
 
 function triggerOptimizeDb() {
-  fetch("{% url 'audit:optimize_db' %}", {
+  const sCfg = document.getElementById('settingsPageCfg');
+  const csrf = typeof getCookie === 'function' ? (getCookie('csrftoken') || '') : '';
+  fetch((sCfg && sCfg.dataset.optimizeUrl) || '/audit/optimize-db/', {
     method: 'POST',
     headers: {
-      'X-CSRFToken': '{{ csrf_token }}',
+      'X-CSRFToken': csrf,
       'Content-Type': 'application/json'
     }
   })
@@ -909,11 +914,17 @@ function triggerOptimizeDb() {
 
 // On Page Load: check active tab from server context or URL param
 document.addEventListener('DOMContentLoaded', function() {
+  const sCfg = document.getElementById('settingsPageCfg');
   const urlParams = new URLSearchParams(window.location.search);
-  const tab = urlParams.get('tab') || '{{ active_tab|default:"general" }}';
+  const tab = urlParams.get('tab') || (sCfg && sCfg.dataset.activeTab) || 'general';
   if (tab && tab !== 'general') {
     switchSettingsTab(tab);
   }
 });
 </script>
+<div id="settingsPageCfg" class="d-none"
+  data-backup-url="{% url 'audit:create_backup' %}"
+  data-cache-url="{% url 'audit:clear_cache' %}"
+  data-optimize-url="{% url 'audit:optimize_db' %}"
+  data-active-tab="{{ active_tab|default:'general'|escape }}"></div>
 {% endblock %}

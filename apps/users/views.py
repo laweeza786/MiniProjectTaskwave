@@ -17,6 +17,33 @@ from apps.audit.models import ActivityLog
 from apps.audit.middleware import log_activity
 
 
+def get_visible_members_queryset(viewer):
+    """
+    Members visibility rules:
+    - Admin: sees all users across all colleges.
+    - Teachers / Professors: see faculty and students of their own college/institution only.
+    - Students: see only students (matching college if set).
+    """
+    qs = User.objects.select_related('department', 'role').all()
+    if viewer.is_admin_user:
+        return qs
+
+    college = (viewer.institution or '').strip()
+    if viewer.is_lead_or_above:
+        qs = qs.filter(designation__in=['teacher', 'professor', 'assistant_professor', 'student'])
+        if college:
+            return qs.filter(institution__iexact=college)
+        return qs.filter(institution='')
+
+    if viewer.is_student:
+        qs = qs.filter(designation='student')
+        if college:
+            return qs.filter(institution__iexact=college)
+        return qs
+
+    return qs.filter(id=viewer.id)
+
+
 @login_required
 def member_list_view(request):
     query = request.GET.get('q', '').strip()
@@ -24,9 +51,9 @@ def member_list_view(request):
     role_filter = request.GET.get('role', '').strip()
     status_filter = request.GET.get('status', '').strip()
 
-    all_users_qs = User.objects.select_related('department', 'role').all()
+    all_users_qs = get_visible_members_queryset(request.user)
 
-    # KPI counts across all users
+    # KPI counts across visible users
     total_members = all_users_qs.count()
     active_members = all_users_qs.filter(Q(account_status='active') | (Q(account_status__isnull=True) & Q(is_active=True))).count()
     inactive_members = total_members - active_members
@@ -41,6 +68,7 @@ def member_list_view(request):
             Q(email__icontains=query) |
             Q(phone__icontains=query) |
             Q(skills__icontains=query) |
+            Q(institution__icontains=query) |
             Q(department__name__icontains=query) |
             Q(role__name__icontains=query)
         )
@@ -68,110 +96,75 @@ def member_list_view(request):
     departments = Department.objects.all().order_by('name')
     roles = Role.objects.all().order_by('name')
 
-    # Avatar mapping for mockup avatars
-    name_to_avatar = {
-        'Rahul Kumar': 'img/avatars/rahul_kumar.jpg',
-        'Priya Singh': 'img/avatars/priya_singh.jpg',
-        'Aman Sharma': 'img/avatars/aman_sharma.jpg',
-        'Neha Tiwari': 'img/avatars/neha_tiwari.jpg',
-        'Vikram Singh': 'img/avatars/vikram_singh.jpg',
-        'Arjun Patel': 'img/avatars/arjun_patel.jpg',
-        'Sneha Gupta': 'img/avatars/sneha_gupta.jpg',
-        'Karan Mehta': 'img/avatars/karan_mehta.jpg',
-        'Pooja Sharma': 'img/avatars/pooja_sharma.jpg',
-        'Rohan Das': 'img/avatars/rohan_das.jpg',
-        'Anjali Verma': 'img/avatars/anjali_verma.jpg',
-        'Sahil Khan': 'img/avatars/sahil_khan.jpg',
-        'Md Abid': 'img/avatars/rahul_kumar.jpg',
-        'Sarah Jenkins': 'img/avatars/priya_singh.jpg',
-        'David Kim': 'img/avatars/aman_sharma.jpg',
-        'Elena Rostova': 'img/avatars/neha_tiwari.jpg',
-        'Marcus Chen': 'img/avatars/vikram_singh.jpg',
-        'Priya Sharma': 'img/avatars/sneha_gupta.jpg',
-        'Lisa Vance': 'img/avatars/pooja_sharma.jpg',
-        'Tom Hansen': 'img/avatars/arjun_patel.jpg',
-    }
-
-    # Format member data for table and client-side drawer
     formatted_members = []
     for idx, u in enumerate(filtered_users, start=1):
         full_name = u.get_full_name() or u.email.split('@')[0]
-        avatar_path = ''
-        if hasattr(u, 'profile_picture') and u.profile_picture:
-            avatar_path = u.profile_picture.url
-        elif full_name in name_to_avatar:
-            avatar_path = name_to_avatar[full_name]
+        avatar_path = u.profile_picture.url if getattr(u, 'profile_picture', None) else ''
 
         assigned_tasks = Task.objects.filter(assignees=u).select_related('project')
         tasks_count = assigned_tasks.count()
-        if tasks_count == 0:
-            tasks_count = (idx * 3) % 25 + 2
-
         skills_list = [s.strip() for s in (u.skills or '').split(',') if s.strip()]
-        if not skills_list:
-            skills_list = ['Project Management', 'Team Leadership', 'Communication', 'Planning']
 
-        # Status
         is_u_active = (u.account_status == 'active' or (u.account_status is None and u.is_active))
         status_label = 'Active' if is_u_active else 'Inactive'
 
-        # Role styling
-        r_name = u.role.name if u.role else 'Employee'
+        r_name = u.get_designation_display() if u.designation else (u.role.name if u.role else 'Member')
         role_style = 'badge-medium'
-        if 'admin' in r_name.lower():
+        if u.is_admin_user:
             role_style = 'badge-high'
-        elif 'manager' in r_name.lower() or 'lead' in r_name.lower():
+        elif u.is_lead_or_above:
             role_style = 'badge-info'
-        elif 'developer' in r_name.lower() or 'dev' in r_name.lower():
+        elif u.designation == 'student':
             role_style = 'badge-purple'
-        elif 'intern' in r_name.lower():
-            role_style = 'badge-red'
 
-        # Projects
         user_projects = Project.objects.filter(Q(members=u) | Q(manager=u)).distinct()[:3]
-        projects_data = []
-        for p in user_projects:
-            projects_data.append({
+        projects_data = [
+            {
                 'name': p.name,
-                'progress': p.get_progress() if hasattr(p, 'get_progress') else 65
-            })
-        if not projects_data:
-            projects_data = [
-                {'name': 'TaskWave', 'progress': 80},
-                {'name': 'College Portal', 'progress': 65},
-                {'name': 'Mobile App', 'progress': 40},
-            ]
+                'progress': p.get_progress() if hasattr(p, 'get_progress') else 0,
+            }
+            for p in user_projects
+        ]
 
-        tasks_data = []
-        for t in assigned_tasks[:5]:
-            tasks_data.append({
+        tasks_data = [
+            {
                 'id': t.id,
                 'title': t.title,
                 'status': t.status,
-                'due_date': t.due_date.strftime('%d %b %Y') if t.due_date else 'Ongoing'
-            })
+                'due_date': t.due_date.strftime('%d %b %Y') if t.due_date else 'No deadline',
+            }
+            for t in assigned_tasks[:5]
+        ]
+
+        joined_dt = u.joined_date or (u.created_at.date() if u.created_at else timezone.now().date())
 
         formatted_members.append({
             'id': u.id,
             'index': idx,
             'full_name': full_name,
             'email': u.email,
-            'phone': u.phone or '+91 98765 43210',
+            'phone': u.phone or 'Not provided',
             'role_name': r_name,
+            'system_role_name': u.role.name if u.role else 'Employee',
+            'designation': u.designation or '',
+            'qualification': u.get_qualification_display() if u.qualification else 'Not specified',
+            'institution': u.institution or 'Not specified',
             'role_style': role_style,
-            'department_name': u.department.name if u.department else 'Management',
+            'department_name': u.department.name if u.department else 'General',
             'department_id': u.department.id if u.department else '',
             'status': status_label,
             'is_active': is_u_active,
             'tasks_count': tasks_count,
-            'joined_date': (getattr(u, 'date_joined', None) or timezone.now() - timedelta(days=idx*10)).strftime('%d %b %Y'),
+            'joined_date': joined_dt.strftime('%d %b %Y'),
             'avatar': avatar_path,
             'skills': skills_list,
             'projects': projects_data,
+            'projects_json': json.dumps(projects_data),
             'tasks': tasks_data,
+            'tasks_json': json.dumps(tasks_data),
         })
 
-    is_admin = bool(request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager']))
+    is_admin = request.user.is_admin_user
 
     context = {
         'members': formatted_members,
@@ -181,6 +174,8 @@ def member_list_view(request):
         'total_departments': total_departments,
         'departments': departments,
         'roles': roles,
+        'designation_choices': User.DESIGNATION_CHOICES,
+        'qualification_choices': User.QUALIFICATION_CHOICES,
         'query': query,
         'selected_dept': dept_filter,
         'selected_role': role_filter,
@@ -193,10 +188,10 @@ def member_list_view(request):
 @login_required
 def member_toggle_status_view(request, pk):
     member = get_object_or_404(User, pk=pk)
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager'])):
+    if not request.user.is_admin_user:
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
-        messages.error(request, 'Permission denied.')
+            return JsonResponse({'success': False, 'error': 'Permission denied. Only Administrators can change member status.'}, status=403)
+        messages.error(request, 'Permission denied. Only Administrators can change member status.')
         return redirect('users:member_list')
 
     if member.account_status == 'active' or member.is_active:
@@ -221,8 +216,8 @@ def member_toggle_status_view(request, pk):
 @login_required
 def member_edit_view(request, pk):
     member = get_object_or_404(User, pk=pk)
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager'])):
-        messages.error(request, 'Permission denied.')
+    if not request.user.is_admin_user:
+        messages.error(request, 'Permission denied. Only Administrators can edit user details.')
         return redirect('users:member_list')
 
     if request.method == 'POST':
@@ -230,6 +225,12 @@ def member_edit_view(request, pk):
         member.last_name = request.POST.get('last_name', member.last_name).strip()
         member.phone = request.POST.get('phone', member.phone).strip()
         member.skills = request.POST.get('skills', member.skills).strip()
+        if 'designation' in request.POST:
+            member.designation = request.POST.get('designation', '').strip()
+        if 'qualification' in request.POST:
+            member.qualification = request.POST.get('qualification', '').strip()
+        if 'institution' in request.POST:
+            member.institution = request.POST.get('institution', '').strip()
         dept_id = request.POST.get('department')
         if dept_id:
             dept = Department.objects.filter(id=dept_id).first()
@@ -249,7 +250,36 @@ def member_edit_view(request, pk):
 
 
 @login_required
+def member_delete_view(request, pk):
+    if not request.user.is_admin_user:
+        messages.error(request, 'Permission denied. Only Administrators can delete users.')
+        return redirect('users:member_list')
+
+    member = get_object_or_404(User, pk=pk)
+    if member.id == request.user.id:
+        messages.error(request, 'You cannot delete your own administrator account.')
+        return redirect('users:member_list')
+
+    if request.method == 'POST':
+        email = member.email
+        log_activity(request.user, 'deleted', 'User Management', object_type='User', object_id=member.id, object_repr=email, request=request)
+        member.delete()
+        messages.success(request, f'User {email} has been deleted.')
+    return redirect('users:member_list')
+
+
+@login_required
 def member_detail_view(request, pk):
+    visible_qs = get_visible_members_queryset(request.user)
+    shares_project = Project.objects.filter(
+        Q(manager_id=pk) | Q(created_by_id=pk) | Q(members__id=pk)
+    ).filter(
+        Q(manager=request.user) | Q(created_by=request.user) | Q(members=request.user)
+    ).exists()
+    if not (visible_qs.filter(pk=pk).exists() or shares_project or request.user.id == pk):
+        messages.error(request, 'Permission denied. You do not have access to view this member.')
+        return redirect('users:member_list')
+
     member = get_object_or_404(User.objects.select_related('department', 'role'), pk=pk)
     assigned_tasks = Task.objects.filter(assignees=member).select_related('project')
     managed_projects = Project.objects.filter(manager=member)
@@ -266,15 +296,15 @@ def member_detail_view(request, pk):
         'assigned_tasks': assigned_tasks[:10],
         'managed_projects': managed_projects,
         'task_stats': task_stats,
+        'is_admin': request.user.is_admin_user,
     }
     return render(request, 'users/member_detail.html', context)
 
 
 @login_required
 def member_create_view(request):
-    # Only Admin / PM can create members
-    if not (request.user.is_superuser or (request.user.role and request.user.role.name == 'Administrator')):
-        messages.error(request, 'Permission denied. Only Administrators can create new employees.')
+    if not request.user.is_admin_user:
+        messages.error(request, 'Permission denied. Only Administrators can add new users.')
         return redirect('users:member_list')
 
     if request.method == 'POST':
@@ -283,23 +313,21 @@ def member_create_view(request):
             user = form.save(commit=False)
             initial_password = form.cleaned_data['initial_password']
             user.set_password(initial_password)
+            user.account_status = form.cleaned_data.get('account_status') or 'active'
+            user.is_active = (user.account_status == 'active')
+            user.joined_date = timezone.now().date()
             user.save()
 
-            # Create activation token
-            token = secrets.token_urlsafe(32)
-            AccountActivation.objects.create(
-                user=user,
-                token=token,
-                expires_at=timezone.now() + timedelta(days=7)
-            )
-
             log_activity(request.user, 'created', 'User Management', object_type='User', object_id=user.id, object_repr=user.email, request=request)
-            messages.success(request, f'Employee account for {user.get_full_name()} ({user.email}) created successfully!')
+            messages.success(request, f'User account for {user.get_full_name()} ({user.email}) created successfully!')
+            return redirect('users:member_list')
+        else:
+            messages.error(request, 'Could not create user. Please check the form inputs (email must be unique and password at least 8 characters).')
             return redirect('users:member_list')
     else:
         form = EmployeeCreateForm()
 
-    return render(request, 'users/member_form.html', {'form': form, 'title': 'Add New Employee'})
+    return render(request, 'users/member_form.html', {'form': form, 'title': 'Add New User'})
 
 
 @login_required
@@ -312,6 +340,8 @@ def profile_view(request):
             log_activity(user, 'updated', 'Profile', object_repr='User profile updated', request=request)
             messages.success(request, 'Your profile has been updated.')
             return redirect('users:profile')
+        else:
+            messages.error(request, 'Could not update profile. Please check the highlighted fields.')
     else:
         form = ProfileEditForm(instance=user)
 
@@ -356,6 +386,24 @@ def profile_view(request):
     # Parsed skills list
     skills_list = [s.strip() for s in user.skills.split(',') if s.strip()] if user.skills else []
 
+    # Profile completion percentage (100% when all personal, academic, bio & picture fields are filled)
+    completion_checks = [
+        ('Full Name & Email', bool(user.first_name and user.last_name and user.email), 10),
+        ('Role & Qualification', bool((user.designation or user.role) and user.qualification), 10),
+        ('Institution & Field', bool(user.institution and user.specialization), 10),
+        ('Phone Number', bool(user.phone), 10),
+        ('Date of Birth', bool(user.date_of_birth), 10),
+        ('Address', bool(user.address), 10),
+        ('Skills', bool(user.skills), 10),
+        ('Bio / Statement', bool(user.bio), 15),
+        ('Profile Picture', bool(user.profile_picture), 15),
+    ]
+    profile_completion = sum(weight for _, done, weight in completion_checks if done)
+    missing_profile_items = [
+        {'label': label, 'weight': weight}
+        for label, done, weight in completion_checks if not done
+    ]
+
     context = {
         'form': form,
         'user': user,
@@ -364,6 +412,8 @@ def profile_view(request):
         'assigned_projects': assigned_projects,
         'recent_activities': recent_activities,
         'skills_list': skills_list,
+        'profile_completion': profile_completion,
+        'missing_profile_items': missing_profile_items,
     }
     return render(request, 'users/profile.html', context)
 

@@ -4,18 +4,29 @@
 {% block content %}
 <div class="page-header-row mb-4">
   <div class="d-flex align-items-center gap-3">
+    {% if member.profile_picture %}
+    <img src="{{ member.profile_picture.url }}" alt="{{ member.get_full_name }}" class="rounded-circle border" width="64" height="64" style="object-fit: cover;">
+    {% else %}
     <div class="user-avatar-circle" style="width: 64px; height: 64px; font-size: 1.4rem;">
       {{ member.get_initials }}
     </div>
+    {% endif %}
     <div>
-      <h1 class="page-title">{{ member.get_full_name }}</h1>
-      <div class="text-muted">{{ member.role.name|default:'Team Member' }} • {{ member.department.name|default:'General' }}</div>
+      <h1 class="page-title">{{ member.get_full_name|default:member.email }}</h1>
+      <div class="text-muted">
+        {{ member.get_designation_display|default:member.role.name|default:'Member' }}
+        {% if member.qualification %} &bull; {{ member.get_qualification_display }}{% endif %}
+        {% if member.institution %} &bull; {{ member.institution }}{% endif %}
+      </div>
     </div>
   </div>
   <div class="d-flex gap-2">
+    {% if is_lead_or_above %}
     <a href="{% url 'messaging:start_direct' member.id %}" class="btn-primary-tw">
       <i class="bi bi-chat-dots me-1"></i>Send Message
     </a>
+    {% endif %}
+    <a href="{% url 'users:member_list' %}" class="btn btn-sm btn-outline-secondary">Back to Members</a>
   </div>
 </div>
 
@@ -24,8 +35,11 @@
     <div class="tw-card mb-4">
       <h5 class="fw-bold mb-3 fs-6 text-uppercase text-secondary">Contact & Profile</h5>
       <div class="mb-2"><strong>Email:</strong> <span class="text-muted">{{ member.email }}</span></div>
+      <div class="mb-2"><strong>Role / Profession:</strong> <span class="text-muted">{{ member.get_designation_display|default:'Member' }}</span></div>
+      <div class="mb-2"><strong>Qualification:</strong> <span class="text-muted">{{ member.get_qualification_display|default:'N/A' }}</span></div>
+      <div class="mb-2"><strong>Specialization:</strong> <span class="text-muted">{{ member.specialization|default:'N/A' }}</span></div>
+      <div class="mb-2"><strong>College / Institution:</strong> <span class="text-muted">{{ member.institution|default:'N/A' }}</span></div>
       <div class="mb-2"><strong>Phone:</strong> <span class="text-muted">{{ member.phone|default:'N/A' }}</span></div>
-      <div class="mb-2"><strong>Employee ID:</strong> <span class="text-muted">{{ member.employee_id|default:'N/A' }}</span></div>
       <div class="mb-2"><strong>Account Status:</strong> <span class="badge bg-success-subtle text-success">{{ member.get_account_status_display }}</span></div>
       <div class="mb-2"><strong>Joined:</strong> <span class="text-muted">{{ member.joined_date|default:'N/A' }}</span></div>
       {% if member.bio %}
