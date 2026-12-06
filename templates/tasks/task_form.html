@@ -29,7 +29,7 @@
         <i class="ri-delete-bin-line me-1"></i>Delete Task
       </a>
       <button type="submit" form="taskForm" class="btn text-white fw-semibold px-3 py-2"
-        style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px;">
+        style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 8px;">
         <i class="ri-check-line me-1"></i>Save Changes
       </button>
       {% else %}
@@ -37,9 +37,9 @@
         style="border-radius: 8px;">
         Cancel
       </a>
-      <button type="submit" form="taskForm" class="btn text-white fw-semibold px-3 py-2"
-        style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px;">
-        <i class="ri-check-line me-1"></i>Create &amp; Assign Task
+      <button type="submit" form="taskForm" id="btnSubmitCreateForm" class="btn text-white fw-semibold px-3 py-2"
+        style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 8px;">
+        <i class="ri-check-line me-1"></i><span id="submitCreateLabel">Create &amp; Assign Task</span>
       </button>
       {% endif %}
     </div>
@@ -58,6 +58,29 @@
 
   <form method="POST" id="taskForm" enctype="multipart/form-data">
     {% csrf_token %}
+    <input type="hidden" name="create_mode" id="createModeInput" value="task">
+
+    {% if not is_edit and not task.id %}
+    <!-- Mode Switcher: Create Task OR Create Project -->
+    <div class="tw-card mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-3"
+      style="background: #f0fdfa; border-radius: 12px; border: 1px solid rgba(13, 148, 136, 0.3);">
+      <div>
+        <div class="fw-bold small" style="color: #5c3a21;">What would you like to create?</div>
+        <div class="text-muted" style="font-size: 0.78rem;">Tasks update on the Tasks page; Projects ask for full details and update on the Projects page.</div>
+      </div>
+      <div class="btn-group" role="group" aria-label="Create Mode Switcher">
+        <button type="button" class="btn btn-sm px-3 py-2 fw-semibold create-mode-btn active" data-mode="task"
+          style="background: #0d9488; color: #ffffff; border: 1px solid #0d9488; border-radius: 8px 0 0 8px;">
+          <i class="ri-task-line me-1"></i> Create Task
+        </button>
+        <button type="button" class="btn btn-sm px-3 py-2 fw-semibold create-mode-btn" data-mode="project"
+          style="background: #ffffff; color: #0f766e; border: 1px solid #0d9488; border-radius: 0 8px 8px 0;">
+          <i class="ri-folder-add-line me-1"></i> Create Project
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
     <div class="row g-4">
       <!-- Left Column -->
       <div class="col-lg-8">
@@ -65,38 +88,75 @@
           style="background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; padding: 24px;">
           <div class="d-flex align-items-center gap-2 mb-1">
             <div
-              style="width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
+              style="width: 24px; height: 24px; border-radius: 6px; background: #ccfbf1; color: #0f766e; display: flex; align-items: center; justify-content: center;">
               <i class="ri-file-text-line" style="font-size: 15px;"></i>
             </div>
-            <h5 class="fw-bold text-dark mb-0 fs-6">Basic Information</h5>
+            <h5 class="fw-bold text-dark mb-0 fs-6" id="basicInfoTitle">Basic Information</h5>
           </div>
-          <div class="text-muted small mb-3">{% if is_edit or task.id %}Update the main details of the task.{% else %}Provide the main details and instructions for the task.{% endif %}</div>
+          <div class="text-muted small mb-3" id="basicInfoSub">{% if is_edit or task.id %}Update the main details of the task.{% else %}Provide keywords or details—use AI Expand to build a full description and summary.{% endif %}</div>
 
-          <!-- Task Title -->
+          <!-- Title / Project Name -->
           <div class="mb-3">
-            <label class="form-label small fw-bold text-dark mb-1">Task Title <span class="text-danger">*</span></label>
+            <label class="form-label small fw-bold text-dark mb-1" id="mainTitleLabel">Task Title <span class="text-danger">*</span></label>
             {{ form.title }}
           </div>
 
-          <!-- Task Description -->
+          <!-- Description + AI Expand Button -->
           <div class="mb-3">
-            <label class="form-label small fw-bold text-dark mb-1">Task Description</label>
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <label class="form-label small fw-bold text-dark mb-0" id="mainDescLabel">Description / Keywords</label>
+              <button type="button" id="btnAiExpandDesc" class="btn btn-sm px-3 py-1 fw-semibold"
+                style="background: #ccfbf1; color: #0f766e; border: 1px solid #0d9488; border-radius: 6px; font-size: 0.76rem;">
+                <i class="ri-sparkling-2-line me-1"></i> AI Expand &amp; Summarize
+              </button>
+            </div>
             {{ form.description }}
+            <div id="aiExpandStatus" class="small mt-1 d-none" style="color: #0f766e;"></div>
           </div>
 
-          <!-- Project / Department / Task Category Row -->
+          <!-- AI Overall Summary Box -->
+          <div class="mb-3 p-3 rounded-3" style="background: #f0fdfa; border: 1px solid rgba(13, 148, 136, 0.28);">
+            <label class="form-label small fw-bold mb-1" style="color: #5c3a21;">
+              <i class="ri-magic-line me-1 text-primary"></i> Overall Summary (AI / Faculty Overview)
+            </label>
+            <textarea name="ai_summary" id="aiSummaryInput" rows="2" class="form-control form-control-sm"
+              placeholder="Click 'AI Expand & Summarize' after entering keywords, or write a clear summary for students & faculty..."></textarea>
+            <div class="form-check mt-2 task-only-field">
+              <input class="form-check-input" type="checkbox" name="update_project_summary" id="updateProjectSummaryCb" checked>
+              <label class="form-check-label small text-muted" for="updateProjectSummaryCb">
+                Automatically update the selected Project's details with this summary
+              </label>
+            </div>
+          </div>
+
+          <!-- Task-Specific Project / Department / Category Row -->
           <div class="row g-3 mb-3">
-            <div class="col-md-4">
+            <div class="col-md-4 task-only-field">
               <label class="form-label small fw-bold text-dark mb-1">Project</label>
               {{ form.project }}
+            </div>
+            <div class="col-md-4 project-only-field d-none">
+              <label class="form-label small fw-bold text-dark mb-1">Project Key</label>
+              <input type="text" name="project_key" class="form-control" placeholder="e.g. TW-CS101 (auto if blank)">
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold text-dark mb-1">Department</label>
               {{ form.department }}
             </div>
-            <div class="col-md-4">
+            <div class="col-md-4 task-only-field">
               <label class="form-label small fw-bold text-dark mb-1">Task Category</label>
               {{ form.category }}
+            </div>
+            <div class="col-md-4 project-only-field d-none">
+              <label class="form-label small fw-bold text-dark mb-1">Project Category</label>
+              <select name="project_category" class="form-select">
+                <option value="web_application">Web Application</option>
+                <option value="mobile_app">Mobile App</option>
+                <option value="api">API / Backend</option>
+                <option value="design">UI/UX Design</option>
+                <option value="research">Academic Research</option>
+                <option value="other" selected>Other / Coursework</option>
+              </select>
             </div>
           </div>
 
@@ -106,9 +166,17 @@
               <label class="form-label small fw-bold text-dark mb-1">Priority <span class="text-danger">*</span></label>
               {{ form.priority }}
             </div>
-            <div class="col-md-3">
+            <div class="col-md-3 task-only-field">
               <label class="form-label small fw-bold text-dark mb-1">Status <span class="text-danger">*</span></label>
               {{ form.status }}
+            </div>
+            <div class="col-md-3 project-only-field d-none">
+              <label class="form-label small fw-bold text-dark mb-1">Project Status</label>
+              <select name="project_status" class="form-select">
+                <option value="planning">Planning</option>
+                <option value="active" selected>Active</option>
+                <option value="on_hold">On Hold</option>
+              </select>
             </div>
             <div class="col-md-2">
               <label class="form-label small fw-bold text-dark mb-1">Start Date</label>
@@ -116,13 +184,47 @@
                 value="{% if form.start_date.value %}{{ form.start_date.value|date:'Y-m-d'|default:form.start_date.value }}{% else %}{{ today_iso }}{% endif %}">
             </div>
             <div class="col-md-2">
-              <label class="form-label small fw-bold text-dark mb-1">Due Date</label>
+              <label class="form-label small fw-bold text-dark mb-1" id="dueDateLabel">Due Date</label>
               <input type="date" name="due_date" class="form-control"
                 value="{% if form.due_date.value %}{{ form.due_date.value|date:'Y-m-d'|default:form.due_date.value }}{% else %}{{ due_iso }}{% endif %}">
             </div>
-            <div class="col-md-2">
+            <div class="col-md-2 task-only-field">
               <label class="form-label small fw-bold text-dark mb-1">Est. Hours</label>
               {{ form.estimated_hours }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Extra Project Details Card (Shown when Create Project is selected) -->
+        <div class="tw-card mb-4 project-only-field d-none"
+          style="background: #ffffff; border-radius: 12px; border: 1px solid rgba(13, 148, 136, 0.25); padding: 24px;">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <div style="width: 24px; height: 24px; border-radius: 6px; background: #ccfbf1; color: #0f766e; display: flex; align-items: center; justify-content: center;">
+              <i class="ri-team-line" style="font-size: 15px;"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-0 fs-6">Project Group &amp; Milestones</h5>
+          </div>
+          <div class="text-muted small mb-3">Configure a dedicated project group chat and initial milestones for students.</div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="create_project_group" id="createProjGroupCb" checked>
+            <label class="form-check-label small fw-semibold" for="createProjGroupCb">Create dedicated Project Group Chat automatically</label>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-dark mb-1">Group Chat Name</label>
+              <input type="text" name="group_name" class="form-control form-control-sm" placeholder="e.g. Capstone Team Group">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-dark mb-1">Initial Assignment Announcement</label>
+              <input type="text" name="initial_group_message" class="form-control form-control-sm" placeholder="Welcome message or instructions...">
+            </div>
+          </div>
+          <div>
+            <label class="form-label small fw-bold text-dark mb-1">First Milestone (Optional)</label>
+            <div class="row g-2">
+              <div class="col-md-8"><input type="text" name="milestone_titles[]" class="form-control form-control-sm" placeholder="e.g. Phase 1 Proposal & Design"></div>
+              <div class="col-md-4"><input type="date" name="milestone_dates[]" class="form-control form-control-sm"></div>
             </div>
           </div>
         </div>
@@ -186,16 +288,12 @@
                 <div>
                   <div class="fw-semibold text-dark small">{{ u.get_full_name|default:u.email }}</div>
                   <div class="text-muted" style="font-size: 11px;">
-                    {% if u.designation %}
-                      {{ u.get_designation_display }}
-                    {% else %}
-                      {{ u.role.name|default:'Member' }}
-                    {% endif %}
+                    {{ u.display_role }}
                   </div>
                 </div>
               </div>
               <span class="badge bg-light text-secondary border" style="font-size: 10px;">
-                {% if u.designation == 'student' %}Student{% else %}{{ u.role.name|default:'Member' }}{% endif %}
+                {{ u.display_role }}
               </span>
             </label>
             {% empty %}
@@ -240,6 +338,86 @@
           const text = item.getAttribute('data-search') || '';
           item.style.display = (!q || text.includes(q)) ? 'flex' : 'none';
         });
+      });
+    }
+
+    // Create Task vs Create Project Mode Switcher
+    const modeBtns = document.querySelectorAll('.create-mode-btn');
+    const modeInput = document.getElementById('createModeInput');
+    const submitLabel = document.getElementById('submitCreateLabel');
+    const mainTitleLabel = document.getElementById('mainTitleLabel');
+    const dueDateLabel = document.getElementById('dueDateLabel');
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', function () {
+        const mode = this.dataset.mode;
+        if (modeInput) modeInput.value = mode;
+        modeBtns.forEach(b => {
+          const active = b.dataset.mode === mode;
+          b.style.background = active ? '#0d9488' : '#ffffff';
+          b.style.color = active ? '#ffffff' : '#0f766e';
+        });
+        document.querySelectorAll('.task-only-field').forEach(el => el.classList.toggle('d-none', mode === 'project'));
+        document.querySelectorAll('.project-only-field').forEach(el => el.classList.toggle('d-none', mode !== 'project'));
+        if (submitLabel) submitLabel.textContent = mode === 'project' ? 'Create Project' : 'Create & Assign Task';
+        if (mainTitleLabel) mainTitleLabel.innerHTML = (mode === 'project' ? 'Project Name' : 'Task Title') + ' <span class="text-danger">*</span>';
+        if (dueDateLabel) dueDateLabel.textContent = mode === 'project' ? 'End Date' : 'Due Date';
+      });
+    });
+
+    // AI Description Expander & Overall Summary
+    const btnAi = document.getElementById('btnAiExpandDesc');
+    if (btnAi) {
+      btnAi.addEventListener('click', async function () {
+        const titleEl = document.querySelector('[name="title"]');
+        const descEl = document.querySelector('[name="description"]');
+        const projEl = document.querySelector('[name="project"]');
+        const summaryEl = document.getElementById('aiSummaryInput');
+        const statusEl = document.getElementById('aiExpandStatus');
+
+        const title = titleEl ? titleEl.value.trim() : '';
+        const keywords = descEl ? descEl.value.trim() : '';
+        const mode = modeInput ? modeInput.value : 'task';
+        const projectId = projEl ? projEl.value : '';
+
+        if (!title && !keywords) {
+          if (statusEl) {
+            statusEl.textContent = 'Enter a title or a few keywords in Description first.';
+            statusEl.classList.remove('d-none');
+          }
+          return;
+        }
+
+        btnAi.disabled = true;
+        btnAi.innerHTML = '<i class="ri-loader-4-line me-1"></i> Expanding...';
+        try {
+          const csrfToken = document.querySelector('[name="csrfmiddlewaretoken"]')?.value || '';
+          const resp = await fetch('/api/ai/expand-description/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify({ title, keywords, mode, project_id: projectId }),
+          });
+          const data = await resp.json();
+          if (data.success) {
+            if (descEl) descEl.value = data.expanded_description;
+            if (summaryEl) summaryEl.value = data.overall_summary;
+            if (statusEl) {
+              statusEl.textContent = 'AI generated extended description and overall summary.';
+              statusEl.classList.remove('d-none');
+            }
+          }
+        } catch (err) {
+          if (statusEl) {
+            statusEl.textContent = 'Could not reach AI expander right now.';
+            statusEl.classList.remove('d-none');
+          }
+        } finally {
+          btnAi.disabled = false;
+          btnAi.innerHTML = '<i class="ri-sparkling-2-line me-1"></i> AI Expand & Summarize';
+        }
       });
     }
   });

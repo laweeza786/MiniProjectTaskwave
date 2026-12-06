@@ -13,7 +13,7 @@
     </div>
     {% if can_manage_conversations %}
     <div>
-      <button class="btn text-white px-3 py-2 shadow-sm d-flex align-items-center gap-2" type="button" data-bs-toggle="modal" data-bs-target="#newChatModal" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; font-weight: 600; font-size: 0.85rem;">
+      <button class="btn text-white px-3 py-2 shadow-sm d-flex align-items-center gap-2" type="button" data-bs-toggle="modal" data-bs-target="#newChatModal" style="background: linear-gradient(135deg, #0d9488, #0f766e); border: 1px solid #0f766e; border-radius: 8px; font-weight: 600; font-size: 0.85rem;">
         <i class="ri-add-line"></i> New Chat
       </button>
     </div>
@@ -31,28 +31,28 @@
   {% endif %}
 
   <!-- 3-Column Chat View Card -->
-  <div class="rounded-3 overflow-hidden" style="background: rgba(11, 21, 41, 0.92); border: 1px solid rgba(56, 189, 248, 0.28); box-shadow: 0 0 28px rgba(14, 165, 233, 0.1); height: calc(100vh - 200px); min-height: 600px;">
+  <div class="rounded-3 overflow-hidden" style="background: #ffffff; border: 1px solid rgba(13, 148, 136, 0.28); box-shadow: 0 0 28px rgba(13, 148, 136, 0.08); height: calc(100vh - 200px); min-height: 600px;">
     <div class="row g-0 h-100">
       
       <!-- 1. Left Column: Conversations List -->
-      <div class="col-xl-3 col-lg-4 border-end d-flex flex-column h-100" style="background: rgba(9, 17, 34, 0.96); border-color: rgba(56, 189, 248, 0.2) !important;">
+      <div class="col-xl-3 col-lg-4 border-end d-flex flex-column h-100" style="background: #f8fafc; border-color: rgba(13, 148, 136, 0.2) !important;">
         <!-- Search bar -->
-        <div class="p-3 border-bottom" style="border-color: rgba(56, 189, 248, 0.2) !important;">
+        <div class="p-3 border-bottom" style="border-color: rgba(13, 148, 136, 0.2) !important;">
           <div class="d-flex align-items-center gap-2">
             <div class="position-relative flex-grow-1" style="min-width: 0;">
-              <i class="ri-search-line position-absolute" style="left: 12px; top: 9px; color: #7dd3fc; font-size: 0.9rem;"></i>
-              <input type="text" id="convoSearchInput" class="form-control form-control-sm" placeholder="Search conversations..." style="padding-left: 34px; border-radius: 8px; background: rgba(7, 14, 28, 0.9); color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.25); font-size: 0.82rem; height: 36px;">
+              <i class="ri-search-line position-absolute" style="left: 12px; top: 9px; color: #0f766e; font-size: 0.9rem;"></i>
+              <input type="text" id="convoSearchInput" class="form-control form-control-sm" placeholder="Search conversations..." style="padding-left: 34px; border-radius: 8px; background: #ffffff; color: #1e293b; border: 1px solid rgba(13, 148, 136, 0.25); font-size: 0.82rem; height: 36px;">
             </div>
-            <button class="btn btn-sm px-2 py-1" id="btnConvoFilterCycle" type="button" title="Cycle Filter" style="height: 36px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);"><i class="ri-equalizer-line"></i></button>
+            <button class="btn btn-sm px-2 py-1" id="btnConvoFilterCycle" type="button" title="Cycle Filter" style="height: 36px; background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);"><i class="ri-equalizer-line"></i></button>
           </div>
         </div>
 
         <!-- Chat Filter Tabs -->
-        <div class="d-flex border-bottom px-3 pt-2 gap-3 small fw-semibold" style="border-color: rgba(56, 189, 248, 0.2) !important;">
-          <span class="chat-tab-pill convo-tab-filter active" data-filter="all" style="cursor: pointer; padding-bottom: 8px; border-bottom: 2px solid #38bdf8; color: #38bdf8;">All</span>
-          <span class="chat-tab-pill convo-tab-filter" data-filter="unread" style="cursor: pointer; padding-bottom: 8px; color: #94a3b8;">Unread <span class="badge bg-primary rounded-pill ms-1 {% if total_unread == 0 %}d-none{% endif %}" id="tabUnreadBadge" style="font-size: 10px;">{{ total_unread|default:0 }}</span></span>
-          <span class="chat-tab-pill convo-tab-filter" data-filter="groups" style="cursor: pointer; padding-bottom: 8px; color: #94a3b8;">Groups</span>
-          <span class="chat-tab-pill convo-tab-filter" data-filter="starred" style="cursor: pointer; padding-bottom: 8px; color: #94a3b8;">Direct</span>
+        <div class="d-flex border-bottom px-3 pt-2 gap-3 small fw-semibold" style="border-color: rgba(13, 148, 136, 0.2) !important;">
+          <span class="chat-tab-pill convo-tab-filter active" data-filter="all" style="cursor: pointer; padding-bottom: 8px; border-bottom: 2px solid #0d9488; color: #0d9488;">All</span>
+          <span class="chat-tab-pill convo-tab-filter" data-filter="unread" style="cursor: pointer; padding-bottom: 8px; color: #475569;">Unread <span class="badge bg-primary rounded-pill ms-1 {% if total_unread == 0 %}d-none{% endif %}" id="tabUnreadBadge" style="font-size: 10px;">{{ total_unread|default:0 }}</span></span>
+          <span class="chat-tab-pill convo-tab-filter" data-filter="groups" style="cursor: pointer; padding-bottom: 8px; color: #475569;">Groups</span>
+          <span class="chat-tab-pill convo-tab-filter" data-filter="starred" style="cursor: pointer; padding-bottom: 8px; color: #475569;">Direct</span>
         </div>
 
         <!-- Conversations Scroll List -->
@@ -64,38 +64,38 @@
                data-type="{{ c.type }}"
                data-unread="{{ c.unread_count }}"
                data-name="{{ c.name|lower }}"
-               {% if active_convo and active_convo.id == c.id %}data-tw-bg="rgba(37, 99, 235, 0.22)"{% endif %}
-               style="cursor: pointer; transition: background-color 0.15s ease; border-color: rgba(56, 189, 248, 0.14) !important;">
+               {% if active_convo and active_convo.id == c.id %}data-tw-bg="rgba(13, 148, 136, 0.14)"{% endif %}
+               style="cursor: pointer; transition: background-color 0.15s ease; border-color: rgba(13, 148, 136, 0.16) !important;">
             
             {% if c.meta.is_direct and c.meta.avatar %}
               <img src="{{ c.meta.avatar }}" class="rounded-circle" width="38" height="38" style="object-fit: cover; flex-shrink: 0;">
             {% else %}
               <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                   style="width: 38px; height: 38px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 1.15rem;">
+                   style="width: 38px; height: 38px; background-color: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3); font-size: 1.15rem;">
                 <i class="{{ c.meta.icon }}"></i>
               </div>
             {% endif %}
 
             <div class="flex-grow-1 min-width-0" style="min-width: 0;">
               <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-bold text-truncate" style="font-size: 0.85rem; color: #f8fafc;" title="{{ c.name }}">{{ c.name }}</span>
-                <span class="convo-time-display" id="convoTime-{{ c.id }}" style="font-size: 11px; flex-shrink: 0; color: #94a3b8;">{{ c.time_str }}</span>
+                <span class="fw-bold text-truncate" style="font-size: 0.85rem; color: #1e293b;" title="{{ c.name }}">{{ c.name }}</span>
+                <span class="convo-time-display" id="convoTime-{{ c.id }}" style="font-size: 11px; flex-shrink: 0; color: #475569;">{{ c.time_str }}</span>
               </div>
               <div class="d-flex justify-content-between align-items-center">
-                <span class="text-truncate convo-snippet-display" id="convoSnippet-{{ c.id }}" style="font-size: 11px; color: #94a3b8;">
-                  {% if c.last_sender %}<strong style="color: #cbd5e1;">{{ c.last_sender }}:</strong> {% endif %}{{ c.last_message }}
+                <span class="text-truncate convo-snippet-display" id="convoSnippet-{{ c.id }}" style="font-size: 11px; color: #475569;">
+                  {% if c.last_sender %}<strong style="color: #334155;">{{ c.last_sender }}:</strong> {% endif %}{{ c.last_message }}
                 </span>
                 {% if c.unread_count > 0 %}
-                <span class="badge rounded-pill text-white ms-1" id="convoBadge-{{ c.id }}" style="background-color: #2563eb; font-size: 10px; padding: 2px 6px;">{{ c.unread_count }}</span>
+                <span class="badge rounded-pill text-white ms-1" id="convoBadge-{{ c.id }}" style="background-color: #0d9488; font-size: 10px; padding: 2px 6px;">{{ c.unread_count }}</span>
                 {% else %}
-                <span class="badge rounded-pill text-white ms-1" id="convoBadge-{{ c.id }}" style="display: none; background-color: #2563eb; font-size: 10px; padding: 2px 6px;">0</span>
+                <span class="badge rounded-pill text-white ms-1" id="convoBadge-{{ c.id }}" style="display: none; background-color: #0d9488; font-size: 10px; padding: 2px 6px;">0</span>
                 {% endif %}
               </div>
             </div>
           </div>
           {% empty %}
-          <div class="text-center py-5" style="font-size: 0.8rem; color: #94a3b8;">
-            <i class="ri-chat-voice-line d-block mb-2 fs-3" style="color: #38bdf8;"></i>
+          <div class="text-center py-5" style="font-size: 0.8rem; color: #475569;">
+            <i class="ri-chat-voice-line d-block mb-2 fs-3" style="color: #0d9488;"></i>
             No conversations yet.<br>Click "New Chat" to begin!
           </div>
           {% endfor %}
@@ -103,12 +103,12 @@
       </div>
 
       <!-- 2. Middle Column: Active Real-Time Chat Area -->
-      <div class="col-xl-6 col-lg-8 border-end d-flex flex-column h-100" style="background: rgba(11, 21, 41, 0.94); border-color: rgba(56, 189, 248, 0.2) !important;">
+      <div class="col-xl-6 col-lg-8 border-end d-flex flex-column h-100" style="background: #ffffff; border-color: rgba(13, 148, 136, 0.2) !important;">
         <!-- Chat Header -->
-        <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(13, 25, 48, 0.92);">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
           <div class="d-flex align-items-center gap-3">
             <div id="headerIconContainer" class="rounded-circle d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0"
-                 style="width: 42px; height: 42px; background-color: rgba(30, 58, 138, 0.6); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); font-size: 1.25rem;">
+                 style="width: 42px; height: 42px; background-color: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.35); font-size: 1.25rem;">
               {% if active_convo_meta.is_direct and active_convo_meta.avatar %}
                 <img id="headerAvatarImg" src="{{ active_convo_meta.avatar }}" class="w-100 h-100" style="object-fit: cover;">
               {% else %}
@@ -116,10 +116,10 @@
               {% endif %}
             </div>
             <div>
-              <div class="fw-bold fs-6" id="headerTitle" style="line-height: 1.2; color: #f8fafc;">
+              <div class="fw-bold fs-6" id="headerTitle" style="line-height: 1.2; color: #1e293b;">
                 {{ active_convo_meta.name|default:"Select a Conversation" }}
               </div>
-              <div class="small" id="headerSubtitle" style="font-size: 11px; color: #94a3b8;">
+              <div class="small" id="headerSubtitle" style="font-size: 11px; color: #475569;">
                 {{ active_convo.members.count|default:"0" }} members • {{ active_convo.description|default:"Project discussions and updates" }}
               </div>
             </div>
@@ -127,28 +127,28 @@
           <div class="d-flex align-items-center gap-2">
             <div class="d-flex align-items-center gap-1 me-2">
               <span class="spinner-grow spinner-grow-sm text-info" id="livePollingPulse" style="width: 8px; height: 8px;" role="status"></span>
-              <span class="fw-medium" style="font-size: 11px; color: #7dd3fc;">Live</span>
+              <span class="fw-medium" style="font-size: 11px; color: #0f766e;">Live</span>
             </div>
-            <button class="btn btn-sm px-2 py-1" id="btnSearchMessages" type="button" title="Search messages" style="background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);"><i class="ri-search-line"></i></button>
-            <a href="{% if can_send_messages %}{% url 'meetings:instant' %}{% else %}{% url 'meetings:list' %}{% endif %}" class="btn btn-sm px-2 py-1" id="btnStartAudioCall" title="Start call" style="background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);"><i class="ri-phone-line"></i></a>
-            <a href="{% if can_send_messages %}{% url 'meetings:instant' %}{% else %}{% url 'meetings:list' %}{% endif %}" class="btn btn-sm px-2 py-1" id="btnStartVideoCall" title="Start video call" style="background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);"><i class="ri-video-line"></i></a>
+            <button class="btn btn-sm px-2 py-1" id="btnSearchMessages" type="button" title="Search messages" style="background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);"><i class="ri-search-line"></i></button>
+            <a href="{% if can_send_messages %}{% url 'meetings:instant' %}{% else %}{% url 'meetings:list' %}{% endif %}" class="btn btn-sm px-2 py-1" id="btnStartAudioCall" title="Start call" style="background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);"><i class="ri-phone-line"></i></a>
+            <a href="{% if can_send_messages %}{% url 'meetings:instant' %}{% else %}{% url 'meetings:list' %}{% endif %}" class="btn btn-sm px-2 py-1" id="btnStartVideoCall" title="Start video call" style="background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);"><i class="ri-video-line"></i></a>
           </div>
         </div>
 
         <!-- Inline Message Search Bar (Hidden until toggled) -->
-        <div id="msgSearchBar" class="px-3 py-2 border-bottom d-none" style="background: rgba(9, 17, 34, 0.96); border-color: rgba(56, 189, 248, 0.2) !important;">
+        <div id="msgSearchBar" class="px-3 py-2 border-bottom d-none" style="background: #f8fafc; border-color: rgba(13, 148, 136, 0.2) !important;">
           <div class="input-group input-group-sm">
-            <span class="input-group-text" style="background: rgba(15, 28, 54, 0.9); border-color: rgba(56, 189, 248, 0.25); color: #7dd3fc;"><i class="ri-search-line"></i></span>
-            <input type="text" id="inlineMsgSearchInput" class="form-control" placeholder="Search in this conversation..." style="background: rgba(7, 14, 28, 0.95); color: #f8fafc; border-color: rgba(56, 189, 248, 0.25);">
-            <button type="button" id="btnCloseMsgSearch" class="btn btn-sm" style="background: rgba(30, 58, 138, 0.45); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.25);">Close</button>
+            <span class="input-group-text" style="background: #f0fdfa; border-color: rgba(13, 148, 136, 0.25); color: #0f766e;"><i class="ri-search-line"></i></span>
+            <input type="text" id="inlineMsgSearchInput" class="form-control" placeholder="Search in this conversation..." style="background: #ffffff; color: #1e293b; border-color: rgba(13, 148, 136, 0.25);">
+            <button type="button" id="btnCloseMsgSearch" class="btn btn-sm" style="background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);">Close</button>
           </div>
         </div>
 
         <!-- Chat Messages Stack (Real-Time Scroll Container) -->
-        <div class="p-4 flex-grow-1 overflow-auto d-flex flex-column gap-3" id="chatMessagesContainer" style="overflow-y: auto; background: rgba(7, 14, 28, 0.72);">
+        <div class="p-4 flex-grow-1 overflow-auto d-flex flex-column gap-3" id="chatMessagesContainer" style="overflow-y: auto; background: #ffffff;">
           <!-- Date divider -->
           <div class="text-center my-1" id="chatDateDivider">
-            <span class="badge px-3 py-1 fw-normal" style="font-size: 11px; border-radius: 20px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">Today</span>
+            <span class="badge px-3 py-1 fw-normal" style="font-size: 11px; border-radius: 20px; background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);">Today</span>
           </div>
 
           <!-- Messages Stream -->
@@ -158,8 +158,27 @@
               <div class="d-flex justify-content-end align-items-end gap-2 my-1 msg-row" id="msg-{{ m.id }}" data-id="{{ m.id }}">
                 <div class="d-flex flex-column align-items-end">
                   <span class="text-muted mb-1" style="font-size: 10px;">{{ m.sent_at|date:'h:i A' }}</span>
-                  <div class="p-3 text-white shadow-sm" style="background-color: #3b82f6; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
-                    {{ m.content|linebreaksbr }}
+                  <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
+                    {% if m.poll_data %}
+                      <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="{{ m.poll_data.id }}" style="min-width: 260px;">
+                        <div class="fw-bold small mb-2" style="color: #5c3a21;"><i class="ri-bar-chart-box-line me-1 text-primary"></i>{{ m.poll_data.question }}</div>
+                        <div class="d-flex flex-column gap-2 poll-options-list">
+                          {% for opt in m.poll_data.options %}
+                          <button type="button" onclick="voteOnPoll({{ m.poll_data.id }}, {{ opt.id }})"
+                            class="btn btn-sm text-start border position-relative overflow-hidden py-2 px-2 {% if m.poll_data.user_option_id == opt.id %}border-primary fw-bold{% endif %}"
+                            style="background: {% if m.poll_data.user_option_id == opt.id %}#ccfbf1{% else %}#f8fafc{% endif %}; color: #1e293b;">
+                            <div class="d-flex justify-content-between align-items-center position-relative" style="z-index: 1; font-size: 0.78rem;">
+                              <span>{{ opt.text }}</span>
+                              <span class="ms-2 fw-semibold" style="color: #0f766e;">{{ opt.votes }} ({{ opt.percent }}%)</span>
+                            </div>
+                          </button>
+                          {% endfor %}
+                        </div>
+                        <div class="text-muted mt-2 poll-total-votes" style="font-size: 11px;">{{ m.poll_data.total_votes }} vote(s)</div>
+                      </div>
+                    {% else %}
+                      {{ m.content|linebreaksbr }}
+                    {% endif %}
                     {% for att in m.attachments.all %}
                       <div class="d-flex align-items-center justify-content-between p-2 mt-2 rounded bg-white text-dark" style="font-size: 11px;">
                         <div class="d-flex align-items-center gap-2">
@@ -205,13 +224,32 @@
                 {% endif %}
                 <div class="flex-grow-1" style="max-width: 480px;">
                   <div class="d-flex align-items-center gap-2 mb-1">
-                    <span class="fw-bold small" style="color: #7dd3fc;">{{ m.sender.get_full_name|default:m.sender.email }}</span>
-                    <span style="font-size: 10px; color: #94a3b8;">{{ m.sent_at|date:'h:i A' }}</span>
+                    <span class="fw-bold small" style="color: #0f766e;">{{ m.sender.get_full_name|default:m.sender.email }}</span>
+                    <span style="font-size: 10px; color: #475569;">{{ m.sent_at|date:'h:i A' }}</span>
                   </div>
-                  <div class="p-3 border rounded-3 shadow-sm" style="background-color: rgba(15, 28, 54, 0.9); border-color: rgba(56, 189, 248, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #e2e8f0; line-height: 1.4; word-break: break-word;">
-                    {{ m.content|linebreaksbr }}
+                  <div class="p-3 border rounded-3 shadow-sm" style="background-color: #f0fdfa; border-color: rgba(13, 148, 136, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #1e293b; line-height: 1.4; word-break: break-word;">
+                    {% if m.poll_data %}
+                      <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="{{ m.poll_data.id }}" style="min-width: 260px;">
+                        <div class="fw-bold small mb-2" style="color: #5c3a21;"><i class="ri-bar-chart-box-line me-1 text-primary"></i>{{ m.poll_data.question }}</div>
+                        <div class="d-flex flex-column gap-2 poll-options-list">
+                          {% for opt in m.poll_data.options %}
+                          <button type="button" onclick="voteOnPoll({{ m.poll_data.id }}, {{ opt.id }})"
+                            class="btn btn-sm text-start border position-relative overflow-hidden py-2 px-2 {% if m.poll_data.user_option_id == opt.id %}border-primary fw-bold{% endif %}"
+                            style="background: {% if m.poll_data.user_option_id == opt.id %}#ccfbf1{% else %}#f8fafc{% endif %}; color: #1e293b;">
+                            <div class="d-flex justify-content-between align-items-center position-relative" style="z-index: 1; font-size: 0.78rem;">
+                              <span>{{ opt.text }}</span>
+                              <span class="ms-2 fw-semibold" style="color: #0f766e;">{{ opt.votes }} ({{ opt.percent }}%)</span>
+                            </div>
+                          </button>
+                          {% endfor %}
+                        </div>
+                        <div class="text-muted mt-2 poll-total-votes" style="font-size: 11px;">{{ m.poll_data.total_votes }} vote(s)</div>
+                      </div>
+                    {% else %}
+                      {{ m.content|linebreaksbr }}
+                    {% endif %}
                     {% for att in m.attachments.all %}
-                      <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded" style="font-size: 11px; background: rgba(7, 14, 28, 0.85); color: #f8fafc; border-color: rgba(56, 189, 248, 0.22) !important;">
+                      <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded" style="font-size: 11px; background: #f0fdfa; color: #1e293b; border-color: rgba(13, 148, 136, 0.22) !important;">
                         <div class="d-flex align-items-center gap-2">
                           {% if att.file_type == 'ppt' or att.file_type == 'pptx' %}
                           <i class="ri-file-ppt-2-line fs-5" style="color: #fb923c;"></i>
@@ -226,7 +264,7 @@
                           {% endif %}
                           <div>
                             <div class="fw-semibold text-truncate" style="max-width: 180px;">{{ att.original_filename }}</div>
-                            <div style="font-size: 10px; color: #94a3b8;">{{ att.file_type|upper }} &bull; {{ att.file_size }} B</div>
+                            <div style="font-size: 10px; color: #475569;">{{ att.file_type|upper }} &bull; {{ att.file_size }} B</div>
                           </div>
                         </div>
                         <a href="{{ att.file.url }}" class="btn btn-sm btn-link text-info p-0" download title="Download {{ att.original_filename }}"><i class="ri-download-2-line fs-6"></i></a>
@@ -237,15 +275,15 @@
               </div>
             {% endif %}
           {% empty %}
-          <div class="text-center py-5 my-auto" id="noMessagesPlaceholder" style="color: #94a3b8;">
-            <i class="ri-chat-smile-2-line fs-1 d-block mb-2" style="color: #38bdf8;"></i>
+          <div class="text-center py-5 my-auto" id="noMessagesPlaceholder" style="color: #475569;">
+            <i class="ri-chat-smile-2-line fs-1 d-block mb-2" style="color: #0d9488;"></i>
             No messages yet in this conversation.<br>Say hello to start chatting!
           </div>
           {% endfor %}
         </div>
 
         <!-- Chat Input Bar (Form) -->
-        <div class="p-3 border-top" style="background: rgba(13, 25, 48, 0.95); border-color: rgba(56, 189, 248, 0.2) !important;">
+        <div class="p-3 border-top" style="background: #f8fafc; border-color: rgba(13, 148, 136, 0.2) !important;">
           {% if active_convo %}
           <!-- Attachment Preview Pill (if selected) -->
           <div id="attachmentPill" class="alert alert-info py-1 px-3 d-none d-flex align-items-center justify-content-between mb-2" style="font-size: 0.76rem; border-radius: 6px;">
@@ -260,17 +298,23 @@
             {% csrf_token %}
             <input type="file" id="chatFileInput" name="attachment" accept=".ppt,.pptx,.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.zip,.txt,.csv" style="display: none;">
             
-            <button type="button" class="btn btn-sm p-2" id="btnTriggerFile" title="Attach File or PPT (.ppt, .pptx, .pdf, .docx, etc.)" style="border-radius: 50%; width: 36px; height: 36px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">
+            <button type="button" class="btn btn-sm p-2" id="btnTriggerFile" title="Attach File or PPT (.ppt, .pptx, .pdf, .docx, etc.)" style="border-radius: 50%; width: 36px; height: 36px; background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);">
               <i class="ri-attachment-2 fs-5"></i>
             </button>
 
-            <input type="text" id="chatTextInput" name="content" class="form-control rounded-pill px-3" style="font-size: 0.85rem; height: 40px; background: rgba(7, 14, 28, 0.95); color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.25);" placeholder="Reply or share a file / PPT..." autocomplete="off">
+            <input type="text" id="chatTextInput" name="content" class="form-control rounded-pill px-3" style="font-size: 0.85rem; height: 40px; background: #ffffff; color: #1e293b; border: 1px solid rgba(13, 148, 136, 0.25);" placeholder="Reply or share a file / PPT..." autocomplete="off">
 
-            <button type="button" class="btn btn-sm p-2" id="btnQuickEmoji" title="Insert Emoji" style="border-radius: 50%; width: 36px; height: 36px; background: rgba(15, 28, 54, 0.9); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">
+            {% if can_manage_conversations %}
+            <button type="button" class="btn btn-sm p-2" id="btnOpenPollModal" data-bs-toggle="modal" data-bs-target="#createPollModal" title="Create Decision / Project Poll" style="border-radius: 50%; width: 36px; height: 36px; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.35);">
+              <i class="ri-bar-chart-box-line fs-5"></i>
+            </button>
+            {% endif %}
+
+            <button type="button" class="btn btn-sm p-2" id="btnQuickEmoji" title="Insert Emoji" style="border-radius: 50%; width: 36px; height: 36px; background: #f0fdfa; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25);">
               <i class="ri-emotion-happy-line fs-5"></i>
             </button>
 
-            <button type="submit" class="btn rounded-circle d-flex align-items-center justify-content-center text-white shadow-sm" id="btnSendMsg" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.45); width: 40px; height: 40px; min-width: 40px;">
+            <button type="submit" class="btn rounded-circle d-flex align-items-center justify-content-center text-white shadow-sm" id="btnSendMsg" style="background: linear-gradient(135deg, #0d9488, #0f766e); border: 1px solid #0f766e; width: 40px; height: 40px; min-width: 40px;">
               <i class="ri-send-plane-2-fill fs-5"></i>
             </button>
           </form>
@@ -283,19 +327,19 @@
       </div>
 
       <!-- 3. Right Column: Conversation Details -->
-      <div class="col-xl-3 d-none d-xl-flex flex-column h-100 p-3 overflow-auto" style="background: rgba(9, 17, 34, 0.96); border-color: rgba(56, 189, 248, 0.2) !important;">
+      <div class="col-xl-3 d-none d-xl-flex flex-column h-100 p-3 overflow-auto" style="background: #f8fafc; border-color: rgba(13, 148, 136, 0.2) !important;">
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h4 class="small fw-bold mb-0" style="font-size: 0.85rem; color: #f8fafc;">Conversation Details</h4>
+          <h4 class="small fw-bold mb-0" style="font-size: 0.85rem; color: #1e293b;">Conversation Details</h4>
           {% if can_manage_conversations and active_convo %}
-          <button class="btn btn-sm btn-link p-0" id="btnEditConvo" type="button" data-bs-toggle="modal" data-bs-target="#editConvoModal" title="Edit Conversation" style="color: #7dd3fc;"><i class="ri-pencil-line"></i></button>
+          <button class="btn btn-sm btn-link p-0" id="btnEditConvo" type="button" data-bs-toggle="modal" data-bs-target="#editConvoModal" title="Edit Conversation" style="color: #0f766e;"><i class="ri-pencil-line"></i></button>
           {% endif %}
         </div>
 
         <!-- Group card -->
-        <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3" style="background: rgba(15, 28, 54, 0.85); border: 1px solid rgba(56, 189, 248, 0.22);">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3" style="background: #f0fdfa; border: 1px solid rgba(13, 148, 136, 0.22);">
           <div id="sideIconContainer" class="rounded-circle d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0"
-               style="width: 44px; height: 44px; background-color: rgba(30, 58, 138, 0.6); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); font-size: 1.25rem;">
+               style="width: 44px; height: 44px; background-color: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.35); font-size: 1.25rem;">
             {% if active_convo_meta.is_direct and active_convo_meta.avatar %}
               <img id="sideAvatarImg" src="{{ active_convo_meta.avatar }}" class="w-100 h-100" style="object-fit: cover;">
             {% else %}
@@ -303,40 +347,40 @@
             {% endif %}
           </div>
           <div class="min-width-0">
-            <div class="fw-bold small text-truncate" id="sideConvoName" style="font-size: 0.85rem; color: #f8fafc;">
+            <div class="fw-bold small text-truncate" id="sideConvoName" style="font-size: 0.85rem; color: #1e293b;">
               {{ active_convo_meta.name|default:"Conversation" }}
             </div>
-            <div class="text-truncate" id="sideConvoDesc" style="font-size: 11px; color: #94a3b8;">
+            <div class="text-truncate" id="sideConvoDesc" style="font-size: 11px; color: #475569;">
               {{ active_convo.description|default:"Project discussions and development updates." }}
             </div>
           </div>
         </div>
 
         <!-- Metadata items -->
-        <div class="d-flex flex-column gap-2 mb-4 small" style="font-size: 0.8rem; color: #94a3b8;">
+        <div class="d-flex flex-column gap-2 mb-4 small" style="font-size: 0.8rem; color: #475569;">
           <div class="d-flex align-items-center">
-            <i class="ri-group-line me-2" style="color: #38bdf8;"></i>
+            <i class="ri-group-line me-2" style="color: #0d9488;"></i>
             <span id="sideMembersCount">{{ active_convo.members.count|default:"0" }} Members</span>
           </div>
           <div class="d-flex align-items-center">
-            <i class="ri-folder-line me-2" style="color: #38bdf8;"></i>
+            <i class="ri-folder-line me-2" style="color: #0d9488;"></i>
             <span id="sideProjectName">Project: {{ active_convo.project.name|default:"TaskWave" }}</span>
           </div>
           <div class="d-flex align-items-center">
-            <i class="ri-calendar-line me-2" style="color: #38bdf8;"></i>
+            <i class="ri-calendar-line me-2" style="color: #0d9488;"></i>
             <span id="sideCreatedDate">Created on {{ active_convo.created_at|date:'d M Y'|default:"Today" }}</span>
           </div>
           <div class="d-flex align-items-center">
-            <i class="ri-time-line me-2" style="color: #38bdf8;"></i>
+            <i class="ri-time-line me-2" style="color: #0d9488;"></i>
             <span id="sideLastActivity">Last activity: Live</span>
           </div>
         </div>
 
         <!-- Members section -->
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h4 class="small fw-bold mb-0" id="sideMembersHeading" style="font-size: 0.85rem; color: #f8fafc;">Members ({{ active_members|length }})</h4>
+          <h4 class="small fw-bold mb-0" id="sideMembersHeading" style="font-size: 0.85rem; color: #1e293b;">Members ({{ active_members|length }})</h4>
           {% if can_manage_conversations %}
-          <a href="javascript:void(0)" id="btnOpenAddMemberModal" class="small text-decoration-none fw-semibold" data-bs-toggle="modal" data-bs-target="#addMemberModal" style="color: #38bdf8; font-size: 0.8rem;">+ Add</a>
+          <a href="javascript:void(0)" id="btnOpenAddMemberModal" class="small text-decoration-none fw-semibold" data-bs-toggle="modal" data-bs-target="#addMemberModal" style="color: #0d9488; font-size: 0.8rem;">+ Add</a>
           {% endif %}
         </div>
         
@@ -347,13 +391,13 @@
               {% if m.avatar %}
                 <img src="{{ m.avatar }}" class="rounded-circle" width="30" height="30" style="object-fit: cover;">
               {% else %}
-                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 30px; height: 30px; font-size: 0.72rem; background: rgba(30, 58, 138, 0.55); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.3);">
+                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 30px; height: 30px; font-size: 0.72rem; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3);">
                   {{ m.initials }}
                 </div>
               {% endif %}
               <div>
-                <div class="small fw-semibold" style="font-size: 12px; color: #f8fafc;">{{ m.name }}</div>
-                <div class="fw-semibold" data-tw-color="{% if m.is_admin %}#7dd3fc{% else %}#94a3b8{% endif %}" style="font-size: 10px;">
+                <div class="small fw-semibold" style="font-size: 12px; color: #1e293b;">{{ m.name }}</div>
+                <div class="fw-semibold" data-tw-color="{% if m.is_admin %}#0f766e{% else %}#475569{% endif %}" style="font-size: 10px;">
                   {% if m.is_admin %}Admin{% else %}{{ m.role }}{% endif %}
                 </div>
               </div>
@@ -364,7 +408,7 @@
               {% elif m.status == 'Away' %}
                 <span class="small fw-semibold" style="font-size: 11px; color: #fbbf24;">Away</span>
               {% else %}
-                <span class="small fw-semibold" style="font-size: 11px; color: #94a3b8;">Offline</span>
+                <span class="small fw-semibold" style="font-size: 11px; color: #475569;">Offline</span>
               {% endif %}
             </div>
           </div>
@@ -373,14 +417,14 @@
 
         <!-- Shared Files section -->
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h4 class="small fw-bold mb-0" style="font-size: 0.85rem; color: #f8fafc;">Shared Files</h4>
-          <a href="{% url 'files:list' %}" class="small text-decoration-none fw-semibold" style="color: #38bdf8; font-size: 0.8rem;">View All</a>
+          <h4 class="small fw-bold mb-0" style="font-size: 0.85rem; color: #1e293b;">Shared Files</h4>
+          <a href="{% url 'files:list' %}" class="small text-decoration-none fw-semibold" style="color: #0d9488; font-size: 0.8rem;">View All</a>
         </div>
         
         <div class="d-flex flex-column gap-2" id="sideSharedFilesList">
           {% for f in shared_files %}
-          <a href="{{ f.url|default:'#' }}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
-            <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+          <a href="{{ f.url|default:'#' }}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
+            <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: #ccfbf1; color: #0f766e;">
               {% if f.type == 'ppt' or f.type == 'pptx' %}
               <i class="ri-file-ppt-2-line fs-5" style="color: #fb923c;"></i>
               {% elif f.type == 'pdf' %}
@@ -394,13 +438,13 @@
               {% endif %}
             </div>
             <div class="min-width-0 flex-grow-1">
-              <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #f8fafc;">{{ f.name }}</div>
-              <div style="font-size: 10px; color: #94a3b8;">{{ f.size }} &bull; {{ f.time_str }}</div>
+              <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #1e293b;">{{ f.name }}</div>
+              <div style="font-size: 10px; color: #475569;">{{ f.size }} &bull; {{ f.time_str }}</div>
             </div>
-            <i class="ri-download-2-line" style="color: #7dd3fc; font-size: 0.9rem;"></i>
+            <i class="ri-download-2-line" style="color: #0f766e; font-size: 0.9rem;"></i>
           </a>
           {% empty %}
-          <div class="py-2 small" style="font-size: 11px; color: #94a3b8;" id="noSharedFilesText">No files shared yet in this chat.</div>
+          <div class="py-2 small" style="font-size: 11px; color: #475569;" id="noSharedFilesText">No files shared yet in this chat.</div>
           {% endfor %}
         </div>
       </div>
@@ -412,23 +456,23 @@
 <!-- Modal 1: New Chat Modal -->
 <div class="modal fade" id="newChatModal" tabindex="-1" aria-labelledby="newChatModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content shadow border" style="border-radius: 14px; background: rgba(11, 21, 41, 0.98); border-color: rgba(56, 189, 248, 0.35) !important; color: #f8fafc;">
+    <div class="modal-content shadow border" style="border-radius: 14px; background: #ffffff; border-color: rgba(13, 148, 136, 0.35) !important; color: #1e293b;">
       <form method="POST" action="{% url 'messaging:create_conversation' %}">
         {% csrf_token %}
-        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
-          <h6 class="modal-title fw-bold mb-0" id="newChatModalLabel" style="color: #f8fafc;">
+        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(13, 148, 136, 0.2) !important;">
+          <h6 class="modal-title fw-bold mb-0" id="newChatModalLabel" style="color: #1e293b;">
             <i class="ri-chat-new-line text-info me-1"></i> Start New Conversation
           </h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close " data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body p-4">
           <div class="mb-3">
-            <label class="form-label small fw-semibold" style="color: #93c5fd;">CONVERSATION TYPE</label>
+            <label class="form-label small fw-semibold" style="color: #0f766e;">CONVERSATION TYPE</label>
             <div class="d-flex gap-3">
-              <label class="d-flex align-items-center gap-2 small" style="cursor: pointer; color: #f8fafc;">
+              <label class="d-flex align-items-center gap-2 small" style="cursor: pointer; color: #1e293b;">
                 <input type="radio" name="type" value="group" checked onchange="toggleConvoTypeInputs('group')"> Group Chat
               </label>
-              <label class="d-flex align-items-center gap-2 small" style="cursor: pointer; color: #f8fafc;">
+              <label class="d-flex align-items-center gap-2 small" style="cursor: pointer; color: #1e293b;">
                 <input type="radio" name="type" value="direct" onchange="toggleConvoTypeInputs('direct')"> Direct Message
               </label>
             </div>
@@ -436,31 +480,31 @@
 
           <div id="groupInputsContainer">
             <div class="mb-3">
-              <label class="form-label small fw-semibold" style="color: #93c5fd;">GROUP NAME *</label>
-              <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. CS101 Study Group, Project Alpha" style="border-radius: 8px; background: rgba(7, 14, 28, 0.9); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">
+              <label class="form-label small fw-semibold" style="color: #0f766e;">GROUP NAME *</label>
+              <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. CS101 Study Group, Project Alpha" style="border-radius: 8px; background: #ffffff; color: #1e293b; border-color: rgba(13, 148, 136, 0.3);">
             </div>
             <div class="mb-3">
-              <label class="form-label small fw-semibold" style="color: #93c5fd;">DESCRIPTION</label>
-              <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Optional topic or purpose..." style="border-radius: 8px; background: rgba(7, 14, 28, 0.9); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);"></textarea>
+              <label class="form-label small fw-semibold" style="color: #0f766e;">DESCRIPTION</label>
+              <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Optional topic or purpose..." style="border-radius: 8px; background: #ffffff; color: #1e293b; border-color: rgba(13, 148, 136, 0.3);"></textarea>
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-semibold" style="color: #93c5fd;">SELECT TEAM MEMBERS *</label>
+            <label class="form-label small fw-semibold" style="color: #0f766e;">SELECT TEAM MEMBERS *</label>
             <div class="d-flex flex-column gap-2" style="max-height: 200px; overflow-y: auto;">
               {% for u in all_users %}
-              <label class="d-flex align-items-center gap-2 p-2 border rounded" style="cursor: pointer; font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.8);">
+              <label class="d-flex align-items-center gap-2 p-2 border rounded" style="cursor: pointer; font-size: 0.8rem; border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
                 <input type="checkbox" name="members" value="{{ u.id }}" class="form-check-input">
-                <span class="fw-medium" style="color: #f8fafc;">{{ u.get_full_name|default:u.email }}</span>
-                <span class="ms-auto" style="font-size: 0.72rem; color: #94a3b8;">{{ u.role.name|default:"Member" }}</span>
+                <span class="fw-medium" style="color: #1e293b;">{{ u.get_full_name|default:u.email }}</span>
+                <span class="ms-auto" style="font-size: 0.72rem; color: #475569;">{{ u.display_role }}</span>
               </label>
               {% endfor %}
             </div>
           </div>
         </div>
-        <div class="modal-footer border-top py-2 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
-          <button type="button" class="btn btn-sm btn-outline-light px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3" style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 6px; font-weight: 600;">Create Chat</button>
+        <div class="modal-footer border-top py-2 px-4" style="border-color: rgba(13, 148, 136, 0.2) !important;">
+          <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3" style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 6px; font-weight: 600;">Create Chat</button>
         </div>
       </form>
     </div>
@@ -470,34 +514,34 @@
 <!-- Modal 2: Add Members Modal -->
 <div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content shadow border" style="border-radius: 14px; background: rgba(11, 21, 41, 0.98); border-color: rgba(56, 189, 248, 0.35) !important; color: #f8fafc;">
+    <div class="modal-content shadow border" style="border-radius: 14px; background: #ffffff; border-color: rgba(13, 148, 136, 0.35) !important; color: #1e293b;">
       <form id="addMemberForm" method="POST" action="{% if active_convo %}{% url 'messaging:add_members' active_convo.id %}{% else %}#{% endif %}">
         {% csrf_token %}
-        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
-          <h6 class="modal-title fw-bold mb-0" id="addMemberModalLabel" style="color: #f8fafc;">
+        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(13, 148, 136, 0.2) !important;">
+          <h6 class="modal-title fw-bold mb-0" id="addMemberModalLabel" style="color: #1e293b;">
             <i class="ri-user-add-line text-info me-1"></i> Add Members to Conversation
           </h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close " data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body p-4">
           <div class="mb-3">
-            <input type="text" id="addMemberSearchInput" class="form-control form-control-sm" placeholder="Search members..." style="background: rgba(7, 14, 28, 0.9); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">
+            <input type="text" id="addMemberSearchInput" class="form-control form-control-sm" placeholder="Search members..." style="background: #ffffff; color: #1e293b; border-color: rgba(13, 148, 136, 0.3);">
           </div>
           <div class="d-flex flex-column gap-2" id="addMemberChecklist" style="max-height: 240px; overflow-y: auto;">
             {% for u in all_users %}
-            <label class="d-flex align-items-center gap-2 p-2 border rounded add-member-item" data-search="{{ u.get_full_name|lower }} {{ u.email|lower }}" style="cursor: pointer; font-size: 0.82rem; border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.8);">
+            <label class="d-flex align-items-center gap-2 p-2 border rounded add-member-item" data-search="{{ u.get_full_name|lower }} {{ u.email|lower }}" style="cursor: pointer; font-size: 0.82rem; border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
               <input type="checkbox" name="members" value="{{ u.id }}" class="form-check-input add-member-checkbox">
-              <span class="fw-medium" style="color: #f8fafc;">{{ u.get_full_name|default:u.email }}</span>
-              <span class="ms-auto small" style="color: #94a3b8; font-size: 0.72rem;">{{ u.role.name|default:"Member" }}</span>
+              <span class="fw-medium" style="color: #1e293b;">{{ u.get_full_name|default:u.email }}</span>
+              <span class="ms-auto small" style="color: #475569; font-size: 0.72rem;">{{ u.display_role }}</span>
             </label>
             {% empty %}
-            <div class="small text-center py-2" style="color: #94a3b8;">No other active users available.</div>
+            <div class="small text-center py-2" style="color: #475569;">No other active users available.</div>
             {% endfor %}
           </div>
         </div>
-        <div class="modal-footer border-top py-2 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
-          <button type="button" class="btn btn-sm btn-outline-light px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3 fw-bold" style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 6px;">Add Selected</button>
+        <div class="modal-footer border-top py-2 px-4" style="border-color: rgba(13, 148, 136, 0.2) !important;">
+          <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3 fw-bold" style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 6px;">Add Selected</button>
         </div>
       </form>
     </div>
@@ -507,26 +551,62 @@
 <!-- Modal 3: Edit Conversation Details Modal -->
 <div class="modal fade" id="editConvoModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content shadow border" style="border-radius: 14px; background: rgba(11, 21, 41, 0.98); border-color: rgba(56, 189, 248, 0.35) !important; color: #f8fafc;">
+    <div class="modal-content shadow border" style="border-radius: 14px; background: #ffffff; border-color: rgba(13, 148, 136, 0.35) !important; color: #1e293b;">
       <form id="editConvoForm" method="POST" action="{% if active_convo %}{% url 'messaging:update_conversation' active_convo.id %}{% else %}#{% endif %}">
         {% csrf_token %}
-        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
+        <div class="modal-header border-bottom py-3 px-4" style="border-color: rgba(13, 148, 136, 0.2) !important;">
           <h6 class="modal-title fw-bold mb-0"><i class="ri-edit-line text-info me-1"></i> Edit Conversation</h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close " data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body p-4">
           <div class="mb-3">
-            <label class="form-label small fw-semibold" style="color: #cbd5e1;">Name</label>
-            <input type="text" id="editConvoNameInput" name="name" class="form-control form-control-sm" value="{{ active_convo.name|default:'' }}" style="background: rgba(7, 14, 28, 0.9); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);" required>
+            <label class="form-label small fw-semibold" style="color: #334155;">Name</label>
+            <input type="text" id="editConvoNameInput" name="name" class="form-control form-control-sm" value="{{ active_convo.name|default:'' }}" style="background: #ffffff; color: #1e293b; border-color: rgba(13, 148, 136, 0.3);" required>
           </div>
           <div class="mb-0">
-            <label class="form-label small fw-semibold" style="color: #cbd5e1;">Description</label>
-            <textarea id="editConvoDescInput" name="description" rows="2" class="form-control form-control-sm" style="background: rgba(7, 14, 28, 0.9); color: #f8fafc; border-color: rgba(56, 189, 248, 0.3);">{{ active_convo.description|default:'' }}</textarea>
+            <label class="form-label small fw-semibold" style="color: #334155;">Description</label>
+            <textarea id="editConvoDescInput" name="description" rows="2" class="form-control form-control-sm" style="background: #ffffff; color: #1e293b; border-color: rgba(13, 148, 136, 0.3);">{{ active_convo.description|default:'' }}</textarea>
           </div>
         </div>
-        <div class="modal-footer border-top py-2 px-4" style="border-color: rgba(56, 189, 248, 0.2) !important;">
-          <button type="button" class="btn btn-sm btn-outline-light px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-sm text-white px-3 fw-bold" style="background: linear-gradient(135deg, #0284c7, #2563eb);">Save Changes</button>
+        <div class="modal-footer border-top py-2 px-4" style="border-color: rgba(13, 148, 136, 0.2) !important;">
+          <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm text-white px-3 fw-bold" style="background: linear-gradient(135deg, #0d9488, #0f766e);">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 4: Teacher Poll Creation Modal -->
+<div class="modal fade" id="createPollModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow border" style="border-radius: 14px; background: #ffffff; border-color: rgba(13, 148, 136, 0.35) !important;">
+      <form id="createPollForm">
+        <div class="modal-header border-bottom py-3 px-4">
+          <h6 class="modal-title fw-bold mb-0" style="color: #5c3a21;">
+            <i class="ri-bar-chart-box-line text-primary me-1"></i> Create Poll for Decisions / Projects
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-dark">Poll Question <span class="text-danger">*</span></label>
+            <input type="text" id="pollQuestionInput" class="form-control form-control-sm" placeholder="e.g. Which project review slot works best?" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-bold text-dark">Options <span class="text-danger">*</span></label>
+            <div id="pollOptionsInputs" class="d-flex flex-column gap-2">
+              <input type="text" class="form-control form-control-sm poll-option-input" placeholder="Option 1" required>
+              <input type="text" class="form-control form-control-sm poll-option-input" placeholder="Option 2" required>
+            </div>
+          </div>
+          <button type="button" id="btnAddPollOption" class="btn btn-sm btn-outline-primary mt-1" style="font-size: 0.76rem;">
+            <i class="ri-add-line me-1"></i> Add Option
+          </button>
+        </div>
+        <div class="modal-footer border-top py-2 px-4">
+          <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-bold">Send Poll</button>
         </div>
       </form>
     </div>
@@ -581,20 +661,45 @@ function getAttachmentIconHtml(fileType) {
   return '<i class="ri-file-line text-primary fs-5"></i>';
 }
 
+function renderPollCardHtml(poll) {
+  if (!poll) return '';
+  const optsHtml = (poll.options || []).map(opt => {
+    const selected = poll.user_option_id === opt.id;
+    return `
+      <button type="button" onclick="voteOnPoll(${poll.id}, ${opt.id})"
+        class="btn btn-sm text-start border position-relative overflow-hidden py-2 px-2 ${selected ? 'border-primary fw-bold' : ''}"
+        style="background: ${selected ? '#ccfbf1' : '#f8fafc'}; color: #1e293b;">
+        <div class="d-flex justify-content-between align-items-center position-relative" style="z-index: 1; font-size: 0.78rem;">
+          <span>${opt.text}</span>
+          <span class="ms-2 fw-semibold" style="color: #0f766e;">${opt.votes} (${opt.percent}%)</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+  return `
+    <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="${poll.id}" style="min-width: 260px;">
+      <div class="fw-bold small mb-2" style="color: #5c3a21;"><i class="ri-bar-chart-box-line me-1 text-primary"></i>${poll.question}</div>
+      <div class="d-flex flex-column gap-2 poll-options-list">${optsHtml}</div>
+      <div class="text-muted mt-2 poll-total-votes" style="font-size: 11px;">${poll.total_votes} vote(s)</div>
+    </div>
+  `;
+}
+
 // Render message HTML
 function renderMessageHtml(m) {
   const isMine = m.is_mine;
+  const bodyHtml = m.poll ? renderPollCardHtml(m.poll) : m.content.replace(/\n/g, '<br>');
   let attHtml = '';
   if (m.attachment) {
     const iconHtml = getAttachmentIconHtml(m.attachment.type);
     const ftLabel = (m.attachment.type || 'file').toUpperCase();
     attHtml = `
-      <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded ${isMine ? 'bg-white text-dark' : ''}" style="font-size: 11px; ${isMine ? '' : 'background: rgba(7, 14, 28, 0.85); color: #f8fafc; border-color: rgba(56, 189, 248, 0.22) !important;'}">
+      <div class="d-flex align-items-center justify-content-between p-2 mt-2 border rounded ${isMine ? 'bg-white text-dark' : ''}" style="font-size: 11px; ${isMine ? '' : 'background: #f0fdfa; color: #1e293b; border-color: rgba(13, 148, 136, 0.22) !important;'}">
         <div class="d-flex align-items-center gap-2">
           ${iconHtml}
           <div>
             <div class="fw-semibold text-truncate" style="max-width: 180px;">${m.attachment.name}</div>
-            <div class="${isMine ? 'text-muted' : ''}" style="font-size: 10px; ${isMine ? '' : 'color: #94a3b8;'}">${ftLabel} &bull; ${m.attachment.size}</div>
+            <div class="${isMine ? 'text-muted' : ''}" style="font-size: 10px; ${isMine ? '' : 'color: #475569;'}">${ftLabel} &bull; ${m.attachment.size}</div>
           </div>
         </div>
         <a href="${m.attachment.url}" class="btn btn-sm btn-link ${isMine ? 'text-primary' : 'text-info'} p-0" download title="Download ${m.attachment.name}"><i class="ri-download-2-line fs-6"></i></a>
@@ -607,8 +712,8 @@ function renderMessageHtml(m) {
       <div class="d-flex justify-content-end align-items-end gap-2 my-1 msg-row" id="msg-${m.id}" data-id="${m.id}">
         <div class="d-flex flex-column align-items-end">
           <span class="text-muted mb-1" style="font-size: 10px;">${m.sent_at}</span>
-          <div class="p-3 text-white shadow-sm" style="background-color: #3b82f6; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
-            ${m.content.replace(/\n/g, '<br>')}
+          <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
+            ${bodyHtml}
             ${attHtml}
             <span class="ms-2" style="font-size: 10px; opacity: 0.85;">✓✓</span>
           </div>
@@ -624,15 +729,15 @@ function renderMessageHtml(m) {
       <div class="d-flex gap-3 align-items-start msg-row" id="msg-${m.id}" data-id="${m.id}">
         ${m.sender_avatar ? 
           `<img src="${m.sender_avatar}" class="rounded-circle" width="34" height="34" style="object-fit: cover; flex-shrink: 0;">` :
-          `<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.78rem; background: rgba(30, 58, 138, 0.55); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.3);">${m.sender_initials}</div>`
+          `<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.78rem; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3);">${m.sender_initials}</div>`
         }
         <div class="flex-grow-1" style="max-width: 480px;">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="fw-bold small" style="color: #7dd3fc;">${m.sender_name}</span>
-            <span style="font-size: 10px; color: #94a3b8;">${m.sent_at}</span>
+            <span class="fw-bold small" style="color: #0f766e;">${m.sender_name}</span>
+            <span style="font-size: 10px; color: #475569;">${m.sent_at}</span>
           </div>
-          <div class="p-3 border rounded-3 shadow-sm" style="background-color: rgba(15, 28, 54, 0.9); border-color: rgba(56, 189, 248, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #e2e8f0; line-height: 1.4; word-break: break-word;">
-            ${m.content.replace(/\n/g, '<br>')}
+          <div class="p-3 border rounded-3 shadow-sm" style="background-color: #f0fdfa; border-color: rgba(13, 148, 136, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #1e293b; line-height: 1.4; word-break: break-word;">
+            ${bodyHtml}
             ${attHtml}
           </div>
         </div>
@@ -744,7 +849,7 @@ function sendMessage() {
     <div class="d-flex justify-content-end align-items-end gap-2 my-1 msg-row" id="${tempId}">
       <div class="d-flex flex-column align-items-end">
         <span class="text-muted mb-1" style="font-size: 10px;">Just now</span>
-        <div class="p-3 text-white shadow-sm" style="background-color: #3b82f6; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
+        <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
           ${content.replace(/\n/g, '<br>')}
           ${file ? `<div class="small mt-1 text-white-50"><i class="ri-attachment-2"></i> ${file.name}</div>` : ''}
           <span class="ms-2" style="font-size: 10px; opacity: 0.7;">✓</span>
@@ -780,15 +885,15 @@ function sendMessage() {
         if (noFilesEl) noFilesEl.remove();
         if (sideSharedFilesList) {
           sideSharedFilesList.insertAdjacentHTML('afterbegin', `
-            <a href="${data.attachment.url}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
-              <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+            <a href="${data.attachment.url}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
+              <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: #ccfbf1; color: #0f766e;">
                 ${getAttachmentIconHtml(data.attachment.type)}
               </div>
               <div class="min-width-0 flex-grow-1">
-                <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #f8fafc;">${data.attachment.name}</div>
-                <div style="font-size: 10px; color: #94a3b8;">${data.attachment.size} &bull; ${data.sent_at}</div>
+                <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #1e293b;">${data.attachment.name}</div>
+                <div style="font-size: 10px; color: #475569;">${data.attachment.size} &bull; ${data.sent_at}</div>
               </div>
-              <i class="ri-download-2-line" style="color: #7dd3fc; font-size: 0.9rem;"></i>
+              <i class="ri-download-2-line" style="color: #0f766e; font-size: 0.9rem;"></i>
             </a>
           `);
         }
@@ -824,8 +929,8 @@ function switchConversation(convoId) {
   const activeCard = document.getElementById(`convoItem-${convoId}`);
   if (activeCard) {
     activeCard.classList.add('active-convo');
-    activeCard.style.backgroundColor = 'rgba(37, 99, 235, 0.22)';
-    activeCard.style.borderLeft = '3px solid #38bdf8';
+    activeCard.style.backgroundColor = 'rgba(13, 148, 136, 0.14)';
+    activeCard.style.borderLeft = '3px solid #0d9488';
     // Clear badge
     const badge = activeCard.querySelector('.badge');
     if (badge) badge.style.display = 'none';
@@ -889,14 +994,14 @@ function switchConversation(convoId) {
             <div class="d-flex justify-content-between align-items-center">
               <div class="d-flex align-items-center gap-2">
                 ${m.avatar ? `<img src="${m.avatar}" class="rounded-circle" width="30" height="30" style="object-fit: cover;">` :
-                  `<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 30px; height: 30px; font-size: 0.72rem; background: rgba(30, 58, 138, 0.55); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.3);">${m.initials}</div>`}
+                  `<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 30px; height: 30px; font-size: 0.72rem; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3);">${m.initials}</div>`}
                 <div>
-                  <div class="small fw-semibold" style="font-size: 12px; color: #f8fafc;">${m.name}</div>
-                  <div class="fw-semibold" style="font-size: 10px; color: ${m.is_admin ? '#7dd3fc' : '#94a3b8'};">${m.is_admin ? 'Admin' : m.role}</div>
+                  <div class="small fw-semibold" style="font-size: 12px; color: #1e293b;">${m.name}</div>
+                  <div class="fw-semibold" style="font-size: 10px; color: ${m.is_admin ? '#0f766e' : '#475569'};">${m.is_admin ? 'Admin' : m.role}</div>
                 </div>
               </div>
               <div class="d-flex align-items-center gap-1">
-                <span class="small fw-semibold" style="font-size: 11px; color: ${m.status === 'Online' ? '#34d399' : '#94a3b8'};">
+                <span class="small fw-semibold" style="font-size: 11px; color: ${m.status === 'Online' ? '#34d399' : '#475569'};">
                   ${m.status} ${m.is_admin ? '👑' : ''}
                 </span>
               </div>
@@ -907,19 +1012,19 @@ function switchConversation(convoId) {
         if (sideSharedFilesList && data.shared_files) {
           if (data.shared_files.length > 0) {
             sideSharedFilesList.innerHTML = data.shared_files.map(f => `
-              <a href="${f.url || '#'}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.7);">
-                <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: rgba(30, 58, 138, 0.55); color: #7dd3fc;">
+              <a href="${f.url || '#'}" download class="d-flex align-items-center gap-2 p-2 border rounded-2 text-decoration-none" style="border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
+                <div class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background-color: #ccfbf1; color: #0f766e;">
                   ${getAttachmentIconHtml(f.type)}
                 </div>
                 <div class="min-width-0 flex-grow-1">
-                  <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #f8fafc;">${f.name}</div>
-                  <div style="font-size: 10px; color: #94a3b8;">${f.size} &bull; ${f.time_str}</div>
+                  <div class="small fw-semibold text-truncate" style="font-size: 12px; max-width: 140px; color: #1e293b;">${f.name}</div>
+                  <div style="font-size: 10px; color: #475569;">${f.size} &bull; ${f.time_str}</div>
                 </div>
-                <i class="ri-download-2-line" style="color: #7dd3fc; font-size: 0.9rem;"></i>
+                <i class="ri-download-2-line" style="color: #0f766e; font-size: 0.9rem;"></i>
               </a>
             `).join('');
           } else {
-            sideSharedFilesList.innerHTML = '<div class="py-2 small" style="font-size: 11px; color: #94a3b8;" id="noSharedFilesText">No files shared yet in this chat.</div>';
+            sideSharedFilesList.innerHTML = '<div class="py-2 small" style="font-size: 11px; color: #475569;" id="noSharedFilesText">No files shared yet in this chat.</div>';
           }
         }
 
@@ -1020,11 +1125,11 @@ document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('.convo-tab-filter').forEach(t => {
         t.classList.remove('active');
         t.style.borderBottom = '';
-        t.style.color = '#94a3b8';
+        t.style.color = '#475569';
       });
       this.classList.add('active');
-      this.style.borderBottom = '2px solid #38bdf8';
-      this.style.color = '#38bdf8';
+      this.style.borderBottom = '2px solid #0d9488';
+      this.style.color = '#0d9488';
 
       const filter = this.getAttribute('data-filter');
       document.querySelectorAll('.convo-card-item').forEach(card => {
@@ -1128,5 +1233,79 @@ function toggleConvoTypeInputs(type) {
     groupInputs.style.display = (type === 'group') ? 'block' : 'none';
   }
 }
+
+async function voteOnPoll(pollId, optionId) {
+  const csrfToken = document.querySelector('[name="csrfmiddlewaretoken"]')?.value || '';
+  try {
+    const resp = await fetch(`/messages/polls/${pollId}/vote/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken,
+      },
+      body: JSON.stringify({ option_id: optionId }),
+    });
+    const data = await resp.json();
+    if (data.success && data.poll) {
+      document.querySelectorAll(`.chat-poll-card[data-poll-id="${pollId}"]`).forEach(card => {
+        card.outerHTML = renderPollCardHtml(data.poll);
+      });
+    }
+  } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const btnAddOpt = document.getElementById('btnAddPollOption');
+  const optsBox = document.getElementById('pollOptionsInputs');
+  if (btnAddOpt && optsBox) {
+    btnAddOpt.addEventListener('click', function () {
+      const count = optsBox.querySelectorAll('.poll-option-input').length;
+      if (count >= 8) return;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'form-control form-control-sm poll-option-input';
+      inp.placeholder = `Option ${count + 1}`;
+      optsBox.appendChild(inp);
+    });
+  }
+
+  const pollForm = document.getElementById('createPollForm');
+  if (pollForm) {
+    pollForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!activeConversationId) return;
+      const question = document.getElementById('pollQuestionInput')?.value.trim() || '';
+      const options = Array.from(document.querySelectorAll('.poll-option-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+      const csrfToken = document.querySelector('[name="csrfmiddlewaretoken"]')?.value || '';
+      try {
+        const resp = await fetch(`/messages/polls/create/${activeConversationId}/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken,
+          },
+          body: JSON.stringify({ question, options }),
+        });
+        const data = await resp.json();
+        if (data.success) {
+          const container = document.getElementById('chatMessagesContainer');
+          const placeholder = document.getElementById('noMessagesPlaceholder');
+          if (placeholder) placeholder.remove();
+          if (container) {
+            container.insertAdjacentHTML('beforeend', renderMessageHtml(data));
+            lastMessageId = Math.max(lastMessageId, data.id);
+            scrollToBottom();
+          }
+          pollForm.reset();
+          const modalEl = document.getElementById('createPollModal');
+          const modalInst = bootstrap.Modal.getInstance(modalEl);
+          if (modalInst) modalInst.hide();
+        }
+      } catch (err) {}
+    });
+  }
+});
 </script>
 {% endblock %}

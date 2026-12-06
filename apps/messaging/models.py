@@ -98,3 +98,32 @@ class MessageStatus(models.Model):
     class Meta:
         db_table = 'message_statuses'
         unique_together = ['message', 'user']
+
+
+class ChatPoll(models.Model):
+    message = models.OneToOneField(Message, on_delete=models.CASCADE, related_name='poll')
+    question = models.CharField(max_length=300)
+    created_by = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='created_polls')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'chat_polls'
+
+
+class ChatPollOption(models.Model):
+    poll = models.ForeignKey(ChatPoll, on_delete=models.CASCADE, related_name='options')
+    text = models.CharField(max_length=200)
+
+    class Meta:
+        db_table = 'chat_poll_options'
+
+
+class ChatPollVote(models.Model):
+    poll = models.ForeignKey(ChatPoll, on_delete=models.CASCADE, related_name='votes')
+    option = models.ForeignKey(ChatPollOption, on_delete=models.CASCADE, related_name='votes')
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE)
+    voted_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'chat_poll_votes'
+        unique_together = ['poll', 'user']

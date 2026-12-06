@@ -474,7 +474,7 @@ class TaskWaveRoleAndModuleTests(TestCase):
         self.client.force_login(self.teacher)
         prof_self = self.client.get(reverse('users:profile'))
         self.assertEqual(prof_self.status_code, 200)
-        self.assertContains(prof_self, 'taskwave_dark_theme.css')
+        self.assertContains(prof_self, 'taskwave_light_theme.css')
         self.assertNotContains(prof_self, '<span class="sidebar-badge-red">3</span>', html=True)
         self.assertNotContains(prof_self, '<span class="sidebar-badge-red">5</span>', html=True)
 
@@ -831,3 +831,74 @@ class TaskWaveRoleAndModuleTests(TestCase):
         self.client.get(reverse('files:restore', args=[teacher_file.id]))
         teacher_file.refresh_from_db()
         self.assertTrue(teacher_file.is_deleted)
+
+    def test_display_role_ai_expander_project_toggle_and_teacher_polls(self):
+        from apps.messaging.models import Conversation, ConversationMember
+        from apps.notifications.models import Notification
+        from apps.departments.models import Department
+
+        # 1. display_role must show Student / Teacher instead of Employee
+        self.assertEqual(self.student.display_role, 'Student')
+        self.assertEqual(self.teacher.display_role, 'Professor')
+
+        convo = Conversation.objects.create(name='Class Decisions', conversation_type='group', created_by=self.teacher)
+        ConversationMember.objects.create(conversation=convo, user=self.teacher, is_admin=True)
+        ConversationMember.objects.create(conversation=convo, user=self.student, is_admin=False)
+
+        self.client.force_login(self.teacher)
+        inbox = self.client.get(reverse('messaging:inbox') + f'?c={convo.id}')
+        self.assertEqual(inbox.status_code, 200)
+        self.assertNotContains(inbox, '>Employee<')
+
+        # 2. Teacher poll creation and student voting
+        poll_resp = self.client.post(
+            reverse('messaging:create_poll', args=[convo.id]),
+            data=json.dumps({'question': 'Preferred project demo day?', 'options': ['Friday', 'Monday']}),
+            content_type='application/json',
+        )
+        self.assertEqual(poll_resp.status_code, 200)
+        poll_payload = poll_resp.json()
+        self.assertTrue(poll_payload['success'])
+        poll_id = poll_payload['poll']['id']
+        opt_id = poll_payload['poll']['options'][0]['id']
+
+        self.client.force_login(self.student)
+        vote_resp = self.client.post(
+            reverse('messaging:vote_poll', args=[poll_id]),
+            data=json.dumps({'option_id': opt_id}),
+            content_type='application/json',
+        )
+        self.assertEqual(vote_resp.status_code, 200)
+        self.assertEqual(vote_resp.json()['poll']['total_votes'], 1)
+
+        # 3. AI description expander + Create Project from Create Task page
+        self.client.force_login(self.teacher)
+        ai_resp = self.client.post(
+            reverse('api_ai_expand_description'),
+            data=json.dumps({'title': 'ML Attendance App', 'keywords': 'api database dashboard', 'mode': 'project'}),
+            content_type='application/json',
+        )
+        self.assertEqual(ai_resp.status_code, 200)
+        ai_data = ai_resp.json()
+        self.assertIn('Key Deliverables', ai_data['expanded_description'])
+        self.assertTrue(len(ai_data['overall_summary']) > 10)
+
+        dept = Department.objects.first() or Department.objects.create(name='Computer Science')
+        proj_post = self.client.post(reverse('tasks:task_create'), data={
+            'create_mode': 'project',
+            'title': 'ML Attendance System',
+            'description': ai_data['expanded_description'],
+            'ai_summary': ai_data['overall_summary'],
+            'department': dept.id,
+            'priority': 'high',
+            'project_status': 'active',
+            'project_category': 'web_application',
+            'visibility': 'project_members',
+            'assignees': [self.student.id],
+            'create_project_group': 'on',
+        })
+        self.assertEqual(proj_post.status_code, 302)
+        created_proj = Project.objects.filter(name='ML Attendance System').first()
+        self.assertIsNotNone(created_proj)
+        self.assertIn('Overall Summary', created_proj.description)
+        self.assertTrue(Notification.objects.filter(recipient=self.student, title__icontains='ML Attendance System').exists())

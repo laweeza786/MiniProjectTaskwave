@@ -1,0 +1,609 @@
+/* ============================================================
+   TASKWAVE - Light Theme: White (#FFFFFF), Ocean Teal (#0D9488) & Brown Headings
+   - Base: #FFFFFF and soft #F0FDFA / #F8FAFC surfaces
+   - Highlights, Buttons & Divs: Shades of Ocean Teal (#0D9488, #0F766E, #14B8A6, #CCFBF1, #F0FDFA)
+   - Main / Bold Headings: Warm Brown (#5C3A21 / #4A2E1B / #78350F)
+   - Home Study Animation Stage: Dark Brown / Espresso with Brown Glowing Borders
+   - High contrast everywhere: headings, divs & subheadings never blend into background
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+  --tw-bg: #ffffff;
+  --tw-bg-alt: #f0fdfa;
+  --tw-card-bg: #ffffff;
+  --tw-card-elevated: #f8fafc;
+  --tw-card-hover: #f0fdfa;
+  --tw-sidebar-bg: #f8fafc;
+  --tw-sidebar-hover: rgba(13, 148, 136, 0.12);
+  --tw-sidebar-text: #334155;
+  --tw-sidebar-text-active: #0f766e;
+  --tw-primary: #0d9488;
+  --tw-primary-hover: #0f766e;
+  --tw-primary-dark: #115e59;
+  --tw-primary-light: #ccfbf1;
+  --tw-primary-soft: #f0fdfa;
+  --tw-accent: #14b8a6;
+  --tw-brown: #5c3a21;
+  --tw-brown-dark: #4a2e1b;
+  --tw-brown-light: #78350f;
+  --tw-border: rgba(13, 148, 136, 0.24);
+  --tw-border-strong: rgba(13, 148, 136, 0.48);
+  --tw-text-main: #1e293b;
+  --tw-text-muted: #475569;
+  --tw-shadow: 0 8px 24px rgba(13, 148, 136, 0.08);
+}
+
+@keyframes twWaveSlide {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.8px); }
+}
+
+@keyframes twWaveGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(13, 148, 136, 0.22), inset 0 0 6px rgba(13, 148, 136, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(13, 148, 136, 0.42), inset 0 0 10px rgba(20, 184, 166, 0.22);
+  }
+}
+
+@keyframes twBrownPulse {
+  0%, 100% {
+    box-shadow: 0 0 22px rgba(92, 58, 33, 0.42), 0 16px 40px rgba(62, 39, 35, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(141, 110, 99, 0.58), 0 20px 46px rgba(62, 39, 35, 0.45);
+  }
+}
+
+html, body {
+  background-color: #ffffff !important;
+  color: var(--tw-text-main) !important;
+}
+
+/* ---------------- App Shell & Page Containers ---------------- */
+.app-wrapper,
+.app-main,
+.page-container,
+.dash-viewport,
+.info-page-shell,
+.tw-home-root {
+  background-color: #ffffff !important;
+  color: var(--tw-text-main) !important;
+}
+
+/* ---------------- Animated Brand Logo ---------------- */
+.tw-animated-logo-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f0fdfa, #ccfbf1) !important;
+  border: 1.5px solid #0d9488 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: twWaveGlow 3.2s ease-in-out infinite;
+}
+
+.tw-logo-svg .tw-wave-1 {
+  animation: twWaveSlide 2.6s ease-in-out infinite;
+}
+
+.tw-logo-svg .tw-wave-2 {
+  animation: twWaveSlide 2.6s ease-in-out 0.35s infinite;
+}
+
+.tw-brand-wordmark {
+  color: var(--tw-brown-dark) !important;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* ---------------- Typography: Brown Main Headings & Crisp Subheadings ---------------- */
+h1, h2, h3, .h1, .h2, .h3,
+.dash-title,
+.page-title,
+.dash-card-title,
+.auth-form-title,
+.auth-hero-title,
+.modal-title {
+  color: var(--tw-brown) !important;
+  font-weight: 700 !important;
+}
+
+h4, h5, h6, .h4, .h5, .h6 {
+  color: var(--tw-brown-dark) !important;
+  font-weight: 700;
+}
+
+.dash-subtitle,
+.page-subtitle,
+.auth-form-subtitle,
+.tw-sub-ink,
+.text-muted,
+.text-secondary {
+  color: #475569 !important;
+}
+
+.text-dark,
+.deadline-title,
+.activity-title,
+.workload-name,
+.project-task-name,
+.dash-kpi-value,
+.donut-number {
+  color: #1e293b !important;
+}
+
+.dash-kpi-label,
+.deadline-project,
+.activity-subtitle,
+.activity-time,
+.workload-role,
+.workload-ratio,
+.project-task-sub,
+.donut-label,
+.donut-legend-stat,
+.trend-vs {
+  color: #475569 !important;
+}
+
+.text-primary,
+.text-info,
+.dash-view-all,
+.hover-primary:hover {
+  color: #0d9488 !important;
+}
+
+/* ---------------- Sidebar (Light Teal-Tinted White) ---------------- */
+.app-sidebar {
+  background-color: #f8fafc !important;
+  border-right: 1px solid var(--tw-border) !important;
+}
+
+.sidebar-brand {
+  border-bottom: 1px solid var(--tw-border) !important;
+}
+
+.sidebar-link {
+  color: #334155 !important;
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.sidebar-link:hover {
+  background-color: #f0fdfa !important;
+  color: #0d9488 !important;
+}
+
+.sidebar-link.active {
+  background: linear-gradient(135deg, #ccfbf1, #99f6e4) !important;
+  color: #115e59 !important;
+  font-weight: 600 !important;
+  border-left: 3px solid #0d9488 !important;
+}
+
+.sidebar-badge-red {
+  background-color: #0d9488 !important;
+  color: #ffffff !important;
+}
+
+/* ---------------- Navbar / Header ---------------- */
+.app-header {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid var(--tw-border) !important;
+  color: var(--tw-text-main) !important;
+}
+
+.header-search-form {
+  background-color: #f0fdfa !important;
+  border: 1px solid var(--tw-border) !important;
+  border-radius: 10px;
+}
+
+.header-search-form input {
+  color: #1e293b !important;
+  background: transparent !important;
+}
+
+.header-user-name {
+  color: var(--tw-brown-dark) !important;
+  font-weight: 600;
+}
+
+.header-user-role {
+  color: #0f766e !important;
+  font-weight: 500;
+}
+
+.header-action-icon,
+.header-menu-btn {
+  color: #0f766e !important;
+  background-color: #f0fdfa !important;
+  border: 1px solid var(--tw-border) !important;
+}
+
+.header-action-icon:hover,
+.header-menu-btn:hover {
+  background-color: #ccfbf1 !important;
+  color: #115e59 !important;
+}
+
+/* ---------------- Cards, Dashboard Widgets & Highlighted Divs ---------------- */
+.dash-card,
+.dash-kpi-card,
+.tw-card,
+.project-box-card,
+.kanban-card,
+.kanban-column,
+.kanban-column-box,
+.kanban-task-card,
+.card,
+.modal-content,
+.dropdown-menu,
+.list-group-item,
+.folder-card {
+  background-color: #ffffff !important;
+  border: 1px solid var(--tw-border) !important;
+  color: var(--tw-text-main) !important;
+  box-shadow: var(--tw-shadow);
+}
+
+.dash-kpi-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%) !important;
+  border: 1px solid var(--tw-border-strong) !important;
+}
+
+.dash-kpi-card:hover,
+.dash-card:hover,
+.tw-card:hover,
+.project-box-card:hover {
+  border-color: #0d9488 !important;
+  box-shadow: 0 12px 28px rgba(13, 148, 136, 0.14) !important;
+}
+
+.dash-date-pill {
+  background-color: #f0fdfa !important;
+  border: 1px solid var(--tw-border-strong) !important;
+  color: #0f766e !important;
+  font-weight: 600;
+}
+
+.dash-kpi-icon {
+  background-color: #ccfbf1 !important;
+  color: #0f766e !important;
+  border: 1px solid rgba(13, 148, 136, 0.25);
+}
+
+.dash-select-pill {
+  background-color: #f0fdfa !important;
+  border: 1px solid var(--tw-border-strong) !important;
+  color: #0f766e !important;
+}
+
+.bg-white {
+  background-color: #ffffff !important;
+}
+
+.bg-light,
+.table-light {
+  background-color: #f0fdfa !important;
+  color: #1e293b !important;
+}
+
+/* ---------------- Ocean Teal Buttons & Shades ---------------- */
+.btn-primary,
+.tw-btn-primary,
+.tw-btn-blue {
+  background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+  border: 1px solid #0f766e !important;
+  color: #ffffff !important;
+}
+
+.btn-primary:hover,
+.tw-btn-primary:hover,
+.tw-btn-blue:hover {
+  background: linear-gradient(135deg, #0f766e, #115e59) !important;
+  border-color: #115e59 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-primary {
+  background-color: #ffffff !important;
+  border: 1px solid #0d9488 !important;
+  color: #0d9488 !important;
+}
+
+.btn-outline-primary:hover {
+  background-color: #0d9488 !important;
+  border-color: #0d9488 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-secondary,
+.btn-outline-dark,
+.btn-light,
+.btn-white,
+.tw-btn-glass {
+  background-color: #f0fdfa !important;
+  border: 1px solid rgba(13, 148, 136, 0.38) !important;
+  color: #0f766e !important;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-dark:hover,
+.btn-light:hover,
+.btn-white:hover,
+.tw-btn-glass:hover {
+  background-color: #ccfbf1 !important;
+  border-color: #0d9488 !important;
+  color: #115e59 !important;
+}
+
+.bg-primary {
+  background-color: #0d9488 !important;
+}
+
+.bg-primary-subtle,
+.badge.bg-primary-subtle {
+  background-color: #ccfbf1 !important;
+  color: #0f766e !important;
+  border-color: rgba(13, 148, 136, 0.35) !important;
+}
+
+/* ---------------- Tables & Forms ---------------- */
+.table {
+  color: #1e293b !important;
+}
+
+.table thead th {
+  background-color: #f0fdfa !important;
+  color: var(--tw-brown-dark) !important;
+  border-bottom: 2px solid var(--tw-border-strong) !important;
+}
+
+.table tbody tr:hover {
+  background-color: #f0fdfa !important;
+}
+
+.form-control,
+.form-select {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(13, 148, 136, 0.32) !important;
+  color: #1e293b !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #0d9488 !important;
+  box-shadow: 0 0 0 0.2rem rgba(13, 148, 136, 0.2) !important;
+}
+
+.dropdown-item {
+  color: #1e293b !important;
+}
+
+.dropdown-item:hover,
+.dropdown-item.active {
+  background-color: #ccfbf1 !important;
+  color: #0f766e !important;
+}
+
+/* ---------------- Home Page Light Theme (White + Ocean Teal + Brown) ---------------- */
+.tw-home-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--tw-border) !important;
+}
+
+.tw-home-nav-link {
+  color: #334155 !important;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.tw-home-nav-link:hover {
+  color: #0d9488 !important;
+  background-color: #f0fdfa !important;
+}
+
+.tw-home-hero {
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%) !important;
+}
+
+.tw-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ccfbf1 !important;
+  border: 1px solid rgba(13, 148, 136, 0.4) !important;
+  color: #0f766e !important;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tw-hero-headline {
+  font-size: clamp(2.1rem, 4vw, 3.35rem);
+  font-weight: 800 !important;
+  line-height: 1.15;
+  color: var(--tw-brown) !important;
+}
+
+.tw-blue-gradient-text {
+  background: linear-gradient(90deg, #0d9488, #14b8a6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+.tw-hero-subhead {
+  font-size: 1.05rem;
+  color: #334155 !important;
+  line-height: 1.65;
+  max-width: 540px;
+}
+
+.tw-mini-metric {
+  background: linear-gradient(135deg, #ffffff, #f0fdfa) !important;
+  border: 1px solid var(--tw-border-strong) !important;
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.tw-mini-metric:hover {
+  border-color: #0d9488 !important;
+  transform: translateY(-2px);
+}
+
+.tw-feature-panel,
+.tw-bullet-box {
+  background: #ffffff !important;
+  border: 1px solid var(--tw-border) !important;
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.07);
+  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.tw-feature-panel:hover,
+.tw-bullet-box:hover {
+  background: #f0fdfa !important;
+  border-color: #0d9488 !important;
+  transform: translateY(-3px);
+}
+
+/* Home Animation Container: Dark Brown Stage + Brown Glowing Borders */
+.tw-study-stage {
+  position: relative;
+  padding: 20px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 45%, #4e342e 0%, #2c1810 100%) !important;
+  border: 2.5px solid #795548 !important;
+  animation: twBrownPulse 3.6s ease-in-out infinite;
+}
+
+.tw-float-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(44, 24, 16, 0.94) !important;
+  border: 1.5px solid #a1887f !important;
+  box-shadow: 0 0 16px rgba(141, 110, 99, 0.45), 0 8px 20px rgba(30, 15, 10, 0.45) !important;
+  color: #fef3c7 !important;
+  z-index: 4;
+}
+
+.tw-float-badge .tw-sub-ink {
+  color: #d7ccc8 !important;
+}
+
+.tw-float-1 { top: 18px; right: 16px; }
+.tw-float-2 { bottom: 26px; left: 14px; }
+.tw-float-3 { top: 52%; left: 10px; }
+
+.tw-section-divider {
+  border-top: 1px solid var(--tw-border) !important;
+}
+
+.tw-section-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #0d9488 !important;
+}
+
+.tw-icon-pill {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ccfbf1 !important;
+  border: 1px solid rgba(13, 148, 136, 0.38) !important;
+  color: #0f766e !important;
+  font-size: 1.3rem;
+}
+
+.tw-module-tab {
+  text-align: left;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #ffffff !important;
+  border: 1px solid var(--tw-border) !important;
+  color: #334155 !important;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.18s ease;
+}
+
+.tw-module-tab:hover {
+  background: #f0fdfa !important;
+  border-color: #0d9488 !important;
+  color: #0f766e !important;
+}
+
+.tw-module-tab.active {
+  background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}
+
+.tw-role-switch {
+  background: #f0fdfa !important;
+  border: 1px solid var(--tw-border-strong) !important;
+}
+
+.tw-switch-btn {
+  border: none;
+  background: transparent;
+  color: #334155 !important;
+  padding: 8px 20px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+.tw-switch-btn:hover {
+  color: #0f766e !important;
+  background: #ccfbf1 !important;
+}
+
+.tw-switch-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+  color: #ffffff !important;
+}
+
+.tw-accordion .accordion-item {
+  background: #ffffff !important;
+  border: 1px solid var(--tw-border) !important;
+  border-radius: 12px !important;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.tw-accordion .accordion-button {
+  background: #ffffff !important;
+  color: var(--tw-brown-dark) !important;
+  box-shadow: none !important;
+}
+
+.tw-accordion .accordion-button:hover {
+  background: #f0fdfa !important;
+  color: #0f766e !important;
+}
+
+.tw-accordion .accordion-button::after {
+  filter: none !important;
+}

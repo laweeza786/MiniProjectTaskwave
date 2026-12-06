@@ -21,6 +21,38 @@ from apps.audit.models import ActivityLog
 from apps.audit.middleware import log_activity
 
 
+def _notify_task_participants(task, actor, notification_type, title, message, exclude_ids=None):
+    """Notify all assignees, creator, and project manager (excluding actor & exclude_ids) via bulk_create."""
+    recipients = {}
+    for u in task.assignees.all():
+        recipients[u.id] = u
+    if task.created_by_id and task.created_by:
+        recipients[task.created_by_id] = task.created_by
+    if task.project_id and task.project and task.project.manager_id and task.project.manager:
+        recipients[task.project.manager_id] = task.project.manager
+
+    skip = set(exclude_ids or [])
+    if actor:
+        skip.add(actor.id)
+
+    notifs = [
+        Notification(
+            recipient=u,
+            actor=actor,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            url=f'/tasks/{task.pk}/',
+            related_object_type='Task',
+            related_object_id=task.pk,
+        )
+        for uid, u in recipients.items()
+        if uid not in skip
+    ]
+    if notifs:
+        Notification.objects.bulk_create(notifs)
+
+
 @login_required
 def task_list_view(request):
     user = request.user
@@ -87,12 +119,23 @@ def task_list_view(request):
     if end_date:
         tasks_qs = tasks_qs.filter(due_date__lte=end_date)
 
-    tasks_qs = tasks_qs.order_by('-created_at')
+    tasks_qs = tasks_qs.order_by('-created_at').distinct()
 
-    # Format tasks for template
+    from django.core.paginator import Paginator
+    try:
+        per_page = int(request.GET.get('per_page', 10))
+    except (ValueError, TypeError):
+        per_page = 10
+
+    paginator = Paginator(tasks_qs, per_page)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
+    # Format only current page tasks for template using prefetched assignees
     formatted_tasks = []
-    for t in tasks_qs:
-        first_assignee = t.assignees.first()
+    for t in page_obj:
+        assignees_list = list(t.assignees.all())
+        first_assignee = assignees_list[0] if assignees_list else None
         assignee_avatar = first_assignee.profile_picture.url if first_assignee and first_assignee.profile_picture else ''
         assignee_initials = (first_assignee.first_name[:1] + first_assignee.last_name[:1]) if first_assignee and first_assignee.first_name else 'NA'
         assignee_name = first_assignee.get_full_name() or first_assignee.email if first_assignee else 'Unassigned'
@@ -125,12 +168,12 @@ def task_list_view(request):
             icon_color = '#d97706'
         elif t.status == 'under_review':
             icon_class = 'ri-eye-line'
-            icon_bg = '#ede9fe'
-            icon_color = '#7c3aed'
+            icon_bg = '#ccfbf1'
+            icon_color = '#0f766e'
         else:
             icon_class = 'ri-file-text-line'
-            icon_bg = '#e0f2fe'
-            icon_color = '#0284c7'
+            icon_bg = '#f0fdfa'
+            icon_color = '#0d9488'
 
         formatted_tasks.append({
             'id': t.id,
@@ -139,7 +182,7 @@ def task_list_view(request):
             'subtitle': (t.description[:45] + '...') if t.description and len(t.description) > 45 else (t.description or 'No description'),
             'project': t.project.name if t.project else 'General',
             'project_id': t.project_id,
-            'assignees': list(t.assignees.all()),
+            'assignees': assignees_list,
             'assignee': assignee_name,
             'assignee_initials': assignee_initials,
             'assignee_avatar': assignee_avatar,
@@ -155,15 +198,7 @@ def task_list_view(request):
             'icon_color': icon_color,
         })
 
-    from django.core.paginator import Paginator
-    try:
-        per_page = int(request.GET.get('per_page', 10))
-    except (ValueError, TypeError):
-        per_page = 10
-
-    paginator = Paginator(formatted_tasks, per_page)
-    page_number = request.GET.get('page', 1)
-    page_obj = paginator.get_page(page_number)
+    page_obj.object_list = formatted_tasks
 
     projects = Project.objects.all().order_by('name')
     users = User.objects.filter(is_active=True).order_by('first_name')
@@ -299,29 +334,147 @@ def task_create_view(request):
         return redirect('tasks:task_list')
 
     if request.method == 'POST':
+        create_mode = request.POST.get('create_mode', 'task').strip().lower()
+
+        if create_mode == 'project':
+            from apps.projects.models import ProjectMember, ProjectMilestone
+            from apps.messaging.models import Conversation, ConversationMember, Message
+            from datetime import datetime
+            import random
+
+            proj_name = (request.POST.get('project_name') or request.POST.get('title') or '').strip()
+            proj_desc = (request.POST.get('project_description') or request.POST.get('description') or '').strip()
+            ai_summary = (request.POST.get('ai_summary') or '').strip()
+            if ai_summary and ai_summary not in proj_desc:
+                proj_desc = f"{proj_desc}\n\nOverall Summary:\n{ai_summary}".strip()
+
+            if not proj_name:
+                messages.error(request, 'Please provide a Project Name.')
+                return redirect('tasks:task_create')
+
+            pkey = (request.POST.get('project_key') or '').strip()
+            if pkey:
+                if Project.objects.filter(project_key=pkey).exists():
+                    pkey = f"{pkey}-{random.randint(10, 99)}"
+            else:
+                slug = ''.join([w[0].upper() for w in proj_name.split()[:3]]) or 'PRJ'
+                pkey = f"TW-{slug}{random.randint(10, 99)}"
+
+            dept_id = request.POST.get('department') or ''
+            dept_obj = Department.objects.filter(id=int(dept_id)).first() if str(dept_id).isdigit() else Department.objects.first()
+
+            def _parse_d(raw_d):
+                if not raw_d:
+                    return None
+                for fmt in ('%Y-%m-%d', '%d %b %Y', '%d/%m/%Y'):
+                    try:
+                        return datetime.strptime(raw_d.strip(), fmt).date()
+                    except ValueError:
+                        pass
+                return None
+
+            s_date = _parse_d(request.POST.get('start_date'))
+            e_date = _parse_d(request.POST.get('due_date') or request.POST.get('end_date'))
+            proj_priority = request.POST.get('priority') or 'medium'
+            if proj_priority not in ('low', 'medium', 'high', 'critical'):
+                proj_priority = 'medium'
+            proj_status = request.POST.get('project_status') or 'active'
+            if proj_status not in ('planning', 'active', 'on_hold', 'completed', 'archived'):
+                proj_status = 'active'
+            proj_category = request.POST.get('project_category') or 'other'
+            proj_visibility = request.POST.get('visibility') or 'project_members'
+            if proj_visibility not in ('project_members', 'department', 'organization'):
+                proj_visibility = 'project_members'
+
+            project = Project.objects.create(
+                name=proj_name,
+                project_key=pkey,
+                description=proj_desc,
+                department=dept_obj,
+                manager=request.user,
+                created_by=request.user,
+                priority=proj_priority,
+                status=proj_status,
+                category=proj_category,
+                visibility=proj_visibility,
+                start_date=s_date,
+                end_date=e_date,
+            )
+
+            member_ids = [int(uid) for uid in request.POST.getlist('assignees') if str(uid).isdigit()]
+            for m_user in User.objects.filter(id__in=member_ids):
+                ProjectMember.objects.get_or_create(project=project, user=m_user, defaults={'role': 'member'})
+            ProjectMember.objects.get_or_create(project=project, user=request.user, defaults={'role': 'manager'})
+
+            if request.POST.get('create_project_group') in ('1', 'true', 'on', 'yes'):
+                g_name = (request.POST.get('group_name') or '').strip() or f"{project.name} Group"
+                init_msg = (request.POST.get('initial_group_message') or '').strip()
+                group_convo = Conversation.objects.create(
+                    name=g_name,
+                    description=ai_summary or f"Project group for {project.name}",
+                    conversation_type='group',
+                    project=project,
+                    created_by=request.user,
+                )
+                for pm in project.members.all():
+                    ConversationMember.objects.get_or_create(
+                        conversation=group_convo, user=pm, defaults={'is_admin': pm == request.user}
+                    )
+                if init_msg:
+                    Message.objects.create(conversation=group_convo, sender=request.user, content=init_msg)
+
+            for m_title, m_date in zip(request.POST.getlist('milestone_titles[]'), request.POST.getlist('milestone_dates[]')):
+                if m_title.strip():
+                    ProjectMilestone.objects.create(project=project, title=m_title.strip(), due_date=_parse_d(m_date))
+
+            notifs = [
+                Notification(
+                    recipient=pm,
+                    actor=request.user,
+                    notification_type='project_update',
+                    title=f'Assigned to Project: {project.name}',
+                    message=ai_summary[:200] if ai_summary else f'{request.user.get_full_name() or request.user.email} added you to project "{project.name}".',
+                    url=f'/projects/{project.id}/',
+                )
+                for pm in project.members.exclude(id=request.user.id)
+            ]
+            if notifs:
+                Notification.objects.bulk_create(notifs)
+
+            log_activity(request.user, 'created', 'Projects', object_type='Project', object_id=project.id, object_repr=project.name, request=request)
+            messages.success(request, f'Project "{project.name}" created and updated on Projects!')
+            return redirect('projects:project_detail', pk=project.pk)
+
         form = TaskForm(request.POST)
         if form.is_valid():
             task = form.save(commit=False)
             task.created_by = request.user
+            ai_summary = (request.POST.get('ai_summary') or '').strip()
+            if ai_summary and ai_summary not in (task.description or ''):
+                task.description = f"{(task.description or '').strip()}\n\nOverall Summary:\n{ai_summary}".strip()
             task.save()
 
-            # Handle assignees and notify them
-            assignee_ids = request.POST.getlist('assignees')
-            for uid in assignee_ids:
-                if str(uid).isdigit():
-                    assignee_user = User.objects.filter(id=int(uid)).first()
-                    if assignee_user:
-                        TaskAssignee.objects.get_or_create(task=task, user=assignee_user, defaults={'assigned_by': request.user})
-                        Notification.objects.create(
-                            recipient=assignee_user,
-                            actor=request.user,
-                            notification_type='task_assigned',
-                            title='New Task Assigned',
-                            message=f'{request.user.get_full_name() or request.user.email} assigned you to "{task.title}".',
-                            url=f'/tasks/{task.pk}/',
-                            related_object_type='Task',
-                            related_object_id=task.pk,
-                        )
+            # Optionally update linked project's description/summary so project details stay clear
+            if task.project and (request.POST.get('update_project_summary') in ('1', 'true', 'on', 'yes') or ai_summary):
+                summary_line = ai_summary or (task.description or '')[:220]
+                if summary_line:
+                    update_note = f"[Task Update - {task.title}]: {summary_line}"
+                    existing_desc = (task.project.description or '').strip()
+                    if update_note not in existing_desc:
+                        task.project.description = f"{existing_desc}\n\n{update_note}".strip()
+                        task.project.save(update_fields=['description', 'updated_at'])
+
+            # Handle assignees and notify all participants
+            assignee_ids = [int(uid) for uid in request.POST.getlist('assignees') if str(uid).isdigit()]
+            for assignee_user in User.objects.filter(id__in=assignee_ids):
+                TaskAssignee.objects.get_or_create(task=task, user=assignee_user, defaults={'assigned_by': request.user})
+            _notify_task_participants(
+                task,
+                request.user,
+                'task_assigned',
+                'New Task Assigned',
+                f'{request.user.get_full_name() or request.user.email} assigned you to "{task.title}".',
+            )
 
             # Save any uploaded attachments
             for f in request.FILES.getlist('attachments'):
@@ -346,7 +499,7 @@ def task_create_view(request):
                     start_datetime=due_dt,
                     end_datetime=end_dt,
                     project=task.project,
-                    color='#38bdf8',
+                    color='#0d9488',
                     created_by=request.user,
                 )
                 assigned_users = list(task.assignees.all())
@@ -421,10 +574,9 @@ def task_edit_view(request, pk):
             to_add = new_assignee_ids - current_assignee_ids
             to_remove = current_assignee_ids - new_assignee_ids
 
-            for uid in to_add:
-                u = User.objects.filter(id=uid).first()
-                if u:
-                    TaskAssignee.objects.create(task=task, user=u, assigned_by=request.user)
+            for u in User.objects.filter(id__in=to_add):
+                TaskAssignee.objects.get_or_create(task=task, user=u, defaults={'assigned_by': request.user})
+                if u.id != request.user.id:
                     Notification.objects.create(
                         recipient=u,
                         actor=request.user,
@@ -437,6 +589,16 @@ def task_edit_view(request, pk):
                     )
 
             TaskAssignee.objects.filter(task=task, user_id__in=to_remove).delete()
+
+            # Notify existing assignees, creator & project manager about task update
+            _notify_task_participants(
+                updated_task,
+                request.user,
+                'task_updated',
+                f'Task Updated: {updated_task.title}',
+                f'{request.user.get_full_name() or request.user.email} updated "{updated_task.title}" ({updated_task.get_status_display()}).',
+                exclude_ids=to_add,
+            )
 
             log_activity(request.user, 'updated', 'Tasks', object_type='Task', object_id=task.id, object_repr=task.title, request=request)
             messages.success(request, f'Task "{task.title}" updated!')
@@ -491,6 +653,13 @@ def add_task_comment_view(request, pk):
             comment.task = task
             comment.user = request.user
             comment.save()
+            _notify_task_participants(
+                task,
+                request.user,
+                'task_comment',
+                f'New Comment on "{task.title}"',
+                f'{request.user.get_full_name() or request.user.email}: {comment.content[:150]}',
+            )
             log_activity(request.user, 'created', 'Tasks', object_type='TaskComment', object_id=comment.id, object_repr=f'Comment on {task.title}', request=request)
             messages.success(request, 'Comment added.')
     return redirect('tasks:task_detail', pk=task.pk)
@@ -545,17 +714,13 @@ def submit_task_view(request, pk):
                 reason='Submitted for review'
             )
 
-            if task.created_by and task.created_by != request.user:
-                Notification.objects.create(
-                    recipient=task.created_by,
-                    actor=request.user,
-                    notification_type='task_submitted',
-                    title='Task Work Submitted',
-                    message=f'{request.user.get_full_name() or request.user.email} submitted work for "{task.title}".',
-                    url=f'/tasks/{task.pk}/',
-                    related_object_type='Task',
-                    related_object_id=task.pk,
-                )
+            _notify_task_participants(
+                task,
+                request.user,
+                'task_submitted',
+                'Task Work Submitted',
+                f'{request.user.get_full_name() or request.user.email} submitted work for "{task.title}".',
+            )
 
             log_activity(request.user, 'submitted', 'Tasks', object_type='TaskSubmission', object_id=submission.id, object_repr=f'Submission for {task.title}', request=request)
             messages.success(request, 'Work submitted for review!')
@@ -603,18 +768,13 @@ def review_task_view(request, pk, submission_id):
             )
 
             notif_type = 'task_approved' if decision == 'approved' else 'changes_requested'
-            for assignee in task.assignees.all():
-                if assignee != request.user:
-                    Notification.objects.create(
-                        recipient=assignee,
-                        actor=request.user,
-                        notification_type=notif_type,
-                        title=f'Submission {decision.replace("_", " ").title()}',
-                        message=f'{request.user.get_full_name() or request.user.email} marked your submission on "{task.title}" as {decision.replace("_", " ")}.',
-                        url=f'/tasks/{task.pk}/',
-                        related_object_type='Task',
-                        related_object_id=task.pk,
-                    )
+            _notify_task_participants(
+                task,
+                request.user,
+                notif_type,
+                f'Submission {decision.replace("_", " ").title()}',
+                f'{request.user.get_full_name() or request.user.email} marked your submission on "{task.title}" as {decision.replace("_", " ")}.',
+            )
 
             log_activity(request.user, decision, 'Tasks', object_type='TaskReview', object_id=review.id, object_repr=f'Review of {task.title}', request=request)
             messages.success(request, f'Review submitted: {decision.replace("_", " ").title()}!')
@@ -666,19 +826,13 @@ def update_task_progress_view(request, pk):
             object_type='Task', object_id=task.pk, object_repr=task.title,
             details=reason, request=request
         )
-        if task.status == 'completed':
-            for assignee in task.assignees.all():
-                if assignee != request.user:
-                    Notification.objects.create(
-                        recipient=assignee,
-                        actor=request.user,
-                        notification_type='task_completed',
-                        title='Task Marked Finished',
-                        message=f'{request.user.get_full_name() or request.user.email} updated "{task.title}" to Finished (100%).',
-                        url=f'/tasks/{task.pk}/',
-                        related_object_type='Task',
-                        related_object_id=task.pk,
-                    )
+        _notify_task_participants(
+            task,
+            request.user,
+            'task_completed' if task.status == 'completed' else 'task_updated',
+            'Task Marked Finished' if task.status == 'completed' else f'Task Progress Updated: {task.title}',
+            f'{request.user.get_full_name() or request.user.email} updated "{task.title}" to {task.progress}% ({task.get_status_display()}).',
+        )
         messages.success(request, f'Task progress updated to {task.progress}% ({task.get_status_display()}).')
     return redirect('tasks:task_detail', pk=task.pk)
 
@@ -700,10 +854,27 @@ def toggle_subtask_view(request, pk, subtask_id):
         subtask.save()
         new_pct = task.get_subtask_progress()
         if task.status != 'completed':
+            old_status = task.status
             task.progress = new_pct
             if new_pct > 0 and task.status == 'assigned':
                 task.status = 'in_progress'
             task.save(update_fields=['progress', 'status', 'updated_at'])
+            if old_status != task.status:
+                TaskStatusHistory.objects.create(
+                    task=task,
+                    from_status=old_status,
+                    to_status=task.status,
+                    changed_by=request.user,
+                    reason=f'Subtask "{subtask.title}" toggled ({new_pct}%)',
+                )
+            if new_pct == 100 or old_status != task.status:
+                _notify_task_participants(
+                    task,
+                    request.user,
+                    'task_updated',
+                    f'Task Progress Updated: {task.title}',
+                    f'{request.user.get_full_name() or request.user.email} updated "{task.title}" subtasks to {new_pct}%.',
+                )
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
             return JsonResponse({
                 'status': 'success',

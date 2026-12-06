@@ -37,7 +37,7 @@
           {% endif %}
         </div>
         <h1 class="h4 fw-bold text-dark mb-1">{{ project.name }}</h1>
-        <p class="text-muted small mb-2">{{ project.description|default:"No project description added yet." }}</p>
+        <p class="text-muted small mb-2">{{ project.description|linebreaksbr|default:"No project description added yet." }}</p>
         <div class="d-flex flex-wrap gap-3 text-muted small">
           <span>
             <i class="ri-user-star-line me-1"></i>
@@ -69,11 +69,11 @@
         {% endif %}
 
         {% if is_lead_or_above %}
-        <a href="{% url 'tasks:task_create' %}" class="btn btn-sm text-white px-3" style="background-color: #ea580c; border-radius: 8px; font-weight: 600;">
+        <a href="{% url 'tasks:task_create' %}?project={{ project.id }}" class="btn btn-sm text-white px-3" style="background-color: #0d9488; border-radius: 8px; font-weight: 600;">
           <i class="ri-task-line me-1"></i> Assign Task
         </a>
         {% else %}
-        <button type="button" class="btn btn-sm text-white px-3" data-bs-toggle="modal" data-bs-target="#projectSubmitFileModal" style="background-color: #ea580c; border-radius: 8px; font-weight: 600;">
+        <button type="button" class="btn btn-sm text-white px-3" data-bs-toggle="modal" data-bs-target="#projectSubmitFileModal" style="background-color: #0d9488; border-radius: 8px; font-weight: 600;">
           <i class="ri-upload-2-line me-1"></i> Send Completed File
         </button>
         {% endif %}
@@ -111,6 +111,32 @@
     <div class="tab-pane fade show active" id="proj-overview" role="tabpanel">
       <div class="row g-4">
         <div class="col-lg-8">
+          <!-- Post Project Update Card -->
+          <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm" style="border-color: rgba(13, 148, 136, 0.24) !important; background-color: #f0fdfa !important;">
+            <h5 class="fw-bold mb-2 fs-6" style="color: #5c3a21;"><i class="ri-megaphone-line me-1 text-primary"></i> Post Project Update</h5>
+            <form method="POST" class="d-flex flex-column gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="post_project_update">
+              <textarea name="project_update_text" rows="2" class="form-control form-control-sm" placeholder="Share a project update, milestone progress, or clarification with all students &amp; faculty..." required></textarea>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                {% if is_lead_or_above %}
+                <select name="project_status" class="form-select form-select-sm" style="max-width: 180px;">
+                  <option value="">Keep current status</option>
+                  <option value="planning">Planning</option>
+                  <option value="active">Active</option>
+                  <option value="on_hold">On Hold</option>
+                  <option value="completed">Completed</option>
+                </select>
+                {% else %}
+                <span></span>
+                {% endif %}
+                <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">
+                  <i class="ri-send-plane-line me-1"></i> Post Update &amp; Notify
+                </button>
+              </div>
+            </form>
+          </div>
+
           <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm" style="border-color: #edf2f7 !important;">
             <h5 class="fw-bold text-dark mb-3 fs-6">Recent Tasks</h5>
             <div class="table-responsive">

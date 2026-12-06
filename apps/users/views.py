@@ -145,7 +145,7 @@ def member_list_view(request):
             'email': u.email,
             'phone': u.phone or 'Not provided',
             'role_name': r_name,
-            'system_role_name': u.role.name if u.role else 'Employee',
+            'system_role_name': u.display_role,
             'designation': u.designation or '',
             'qualification': u.get_qualification_display() if u.qualification else 'Not specified',
             'institution': u.institution or 'Not specified',

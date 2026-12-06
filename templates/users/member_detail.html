@@ -14,7 +14,7 @@
     <div>
       <h1 class="page-title">{{ member.get_full_name|default:member.email }}</h1>
       <div class="text-muted">
-        {{ member.get_designation_display|default:member.role.name|default:'Member' }}
+        {{ member.display_role }}
         {% if member.qualification %} &bull; {{ member.get_qualification_display }}{% endif %}
         {% if member.institution %} &bull; {{ member.institution }}{% endif %}
       </div>

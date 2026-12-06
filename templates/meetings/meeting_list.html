@@ -513,7 +513,7 @@
               <label class="d-flex align-items-center gap-2 p-2 border rounded meeting-member-option" data-search="{{ u.get_full_name|lower }} {{ u.email|lower }} {{ u.role.name|default:'member'|lower }}" style="cursor: pointer; font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.82);">
                 <input type="checkbox" name="participants" value="{{ u.id }}" class="form-check-input mt-0">
                 <span class="fw-medium" style="color: #f8fafc;">{{ u.get_full_name|default:u.email }}</span>
-                <span class="ms-auto" style="font-size: 0.72rem; color: #94a3b8;">{% if u.designation == 'student' %}Student{% else %}{{ u.role.name|default:'Member' }}{% endif %}</span>
+                <span class="ms-auto" style="font-size: 0.72rem; color: #475569;">{{ u.display_role }}</span>
               </label>
               {% empty %}
               <div class="small text-center py-2" style="color: #94a3b8;">No other active members found.</div>
@@ -557,7 +557,7 @@
               <label class="d-flex align-items-center gap-2 p-2 border rounded meeting-member-option" data-search="{{ u.get_full_name|lower }} {{ u.email|lower }} {{ u.role.name|default:'member'|lower }}" style="cursor: pointer; font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.2) !important; background: rgba(15, 28, 54, 0.82);">
                 <input type="checkbox" name="participants" value="{{ u.id }}" class="form-check-input mt-0">
                 <span class="fw-medium" style="color: #f8fafc;">{{ u.get_full_name|default:u.email }}</span>
-                <span class="ms-auto" style="font-size: 0.72rem; color: #94a3b8;">{% if u.designation == 'student' %}Student{% else %}{{ u.role.name|default:'Member' }}{% endif %}</span>
+                <span class="ms-auto" style="font-size: 0.72rem; color: #475569;">{{ u.display_role }}</span>
               </label>
               {% empty %}
               <div class="small text-center py-2" style="color: #94a3b8;">No other active members found.</div>

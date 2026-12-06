@@ -21,7 +21,12 @@ try:
 except ImportError:
     notif_ws = []
 
-websocket_urlpatterns = chat_ws + notif_ws
+try:
+    from apps.meetings.routing import websocket_urlpatterns as meeting_ws
+except ImportError:
+    meeting_ws = []
+
+websocket_urlpatterns = chat_ws + notif_ws + meeting_ws
 
 application = ProtocolTypeRouter({
     'http': django_asgi_app,

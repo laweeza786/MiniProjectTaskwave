@@ -12,4 +12,6 @@ urlpatterns = [
     path('send/<int:conversation_id>/', views.send_message_api, name='send_message'),
     path('poll/<int:conversation_id>/', views.poll_messages_api, name='poll_messages'),
     path('conversation/<int:conversation_id>/', views.conversation_detail_api, name='conversation_detail_api'),
+    path('polls/create/<int:conversation_id>/', views.create_poll_api, name='create_poll'),
+    path('polls/<int:poll_id>/vote/', views.vote_poll_api, name='vote_poll'),
 ]

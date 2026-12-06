@@ -34,16 +34,10 @@
           <div class="header-user-name">{{ request.user.get_full_name|default:request.user.first_name|default:'User' }}
           </div>
           <div class="header-user-role">
-            {% if request.user.is_superuser %}
+            {% if request.user.is_superuser or request.user.role.name == 'Administrator' %}
               System Administrator
-            {% elif request.user.role.name == 'Administrator' %}
-              System Administrator
-            {% elif request.user.designation %}
-              {{ request.user.get_designation_display }}
-            {% elif request.user.role %}
-              {{ request.user.role.name }}
             {% else %}
-              Employee
+              {{ request.user.display_role }}
             {% endif %}
           </div>
 

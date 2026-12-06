@@ -3,9 +3,51 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
+from django.db import OperationalError, ProgrammingError
 from django.db.models import Q
 
-from apps.messaging.models import Conversation, ConversationMember, Message, MessageAttachment, MessageStatus
+
+def _safe_poll_data(msg, current_user):
+    try:
+        poll = getattr(msg, 'poll', None)
+    except Exception:
+        return None
+    if not poll:
+        return None
+    try:
+        return _serialize_poll(poll, current_user)
+    except Exception:
+        return None
+
+from apps.messaging.models import (
+    Conversation, ConversationMember, Message, MessageAttachment, MessageStatus,
+    ChatPoll, ChatPollOption, ChatPollVote,
+)
+import json
+
+
+def _serialize_poll(poll, current_user):
+    if not poll:
+        return None
+    options = list(poll.options.prefetch_related('votes').all())
+    total_votes = sum(o.votes.count() for o in options)
+    user_vote = poll.votes.filter(user=current_user).first()
+    user_option_id = user_vote.option_id if user_vote else None
+    return {
+        'id': poll.id,
+        'question': poll.question,
+        'total_votes': total_votes,
+        'user_option_id': user_option_id,
+        'options': [
+            {
+                'id': o.id,
+                'text': o.text,
+                'votes': o.votes.count(),
+                'percent': int((o.votes.count() / total_votes) * 100) if total_votes > 0 else 0,
+            }
+            for o in options
+        ],
+    }
 from apps.users.models import User
 from apps.notifications.models import Notification
 from apps.audit.middleware import log_activity
@@ -129,7 +171,20 @@ def inbox_view(request):
         # Mark messages in active conversation as read
         MessageStatus.objects.filter(message__conversation=active_convo, user=user, is_read=False).update(is_read=True, read_at=timezone.now())
 
-        messages_list = active_convo.messages.select_related('sender').prefetch_related('attachments').order_by('sent_at')
+        try:
+            messages_list = list(
+                active_convo.messages.select_related('sender', 'poll')
+                .prefetch_related('attachments', 'poll__options__votes')
+                .order_by('sent_at')
+            )
+        except (OperationalError, ProgrammingError):
+            messages_list = list(
+                active_convo.messages.select_related('sender')
+                .prefetch_related('attachments')
+                .order_by('sent_at')
+            )
+        for m in messages_list:
+            m.poll_data = _safe_poll_data(m, user)
 
         # Active members
         for m in active_convo.members.all().order_by('first_name'):
@@ -137,7 +192,7 @@ def inbox_view(request):
             active_members.append({
                 'user': m,
                 'name': m.get_full_name() or m.email,
-                'role': m.role.name if m.role else 'Member',
+                'role': m.display_role,
                 'is_admin': is_admin,
                 'status': 'Online' if m.id == user.id else ('Online' if m.is_active else 'Offline'),
                 'avatar': m.profile_picture.url if m.profile_picture else '',
@@ -166,7 +221,7 @@ def inbox_view(request):
         'shared_files': shared_files,
         'all_users': all_users,
         'total_unread': total_unread_all,
-        'last_message_id': messages_list.last().id if active_convo and messages_list.exists() else 0,
+        'last_message_id': messages_list[-1].id if active_convo and messages_list else 0,
         'can_send_messages': True,
         'can_manage_conversations': user.is_lead_or_above,
     }
@@ -280,6 +335,7 @@ def poll_messages_api(request, conversation_id):
             'sent_at': m.sent_at.strftime('%I:%M %p'),
             'is_mine': (m.sender.id == request.user.id),
             'attachment': att_data,
+            'poll': _safe_poll_data(m, request.user),
         })
 
     # Return sidebar updates for all conversations so badges and snippets update live
@@ -317,7 +373,18 @@ def conversation_detail_api(request, conversation_id):
     # Mark messages as read for current user
     MessageStatus.objects.filter(message__conversation=convo, user=request.user, is_read=False).update(is_read=True, read_at=timezone.now())
 
-    messages_qs = convo.messages.select_related('sender').prefetch_related('attachments').order_by('sent_at')
+    try:
+        messages_qs = list(
+            convo.messages.select_related('sender', 'poll')
+            .prefetch_related('attachments', 'poll__options__votes')
+            .order_by('sent_at')
+        )
+    except (OperationalError, ProgrammingError):
+        messages_qs = list(
+            convo.messages.select_related('sender')
+            .prefetch_related('attachments')
+            .order_by('sent_at')
+        )
 
     msg_list = []
     for m in messages_qs:
@@ -340,6 +407,7 @@ def conversation_detail_api(request, conversation_id):
             'sent_at': m.sent_at.strftime('%I:%M %p'),
             'is_mine': (m.sender.id == request.user.id),
             'attachment': att_data,
+            'poll': _safe_poll_data(m, request.user),
         })
 
     members_list = []
@@ -348,7 +416,7 @@ def conversation_detail_api(request, conversation_id):
         members_list.append({
             'id': m.id,
             'name': m.get_full_name() or m.email,
-            'role': m.role.name if m.role else 'Member',
+            'role': m.display_role,
             'is_admin': is_admin,
             'status': 'Online' if m.id == request.user.id else ('Online' if m.is_active else 'Offline'),
             'avatar': m.profile_picture.url if m.profile_picture else '',
@@ -492,7 +560,7 @@ def add_conversation_members_view(request, conversation_id):
                 members_payload.append({
                     'id': m.id,
                     'name': m.get_full_name() or m.email,
-                    'role': m.role.name if m.role else 'Member',
+                    'role': m.display_role,
                     'is_admin': is_admin,
                     'status': 'Online' if m.id == request.user.id else ('Online' if m.is_active else 'Offline'),
                     'avatar': m.profile_picture.url if m.profile_picture else '',
@@ -530,3 +598,95 @@ def update_conversation_view(request, conversation_id):
         convo.save()
         messages.success(request, 'Conversation details updated.')
     return redirect(f'/messages/?c={convo.id}')
+
+
+@login_required
+def create_poll_api(request, conversation_id):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    if not request.user.is_lead_or_above:
+        return JsonResponse({'error': 'Only teachers, professors, and team leads can create polls.'}, status=403)
+
+    convo = get_object_or_404(Conversation, id=conversation_id, members=request.user)
+    try:
+        data = json.loads(request.body or '{}')
+    except Exception:
+        data = {}
+
+    question = (data.get('question') or '').strip()
+    options = [str(o).strip() for o in (data.get('options') or []) if str(o).strip()]
+
+    if not question or len(options) < 2:
+        return JsonResponse({'error': 'Please enter a question and at least 2 poll options.'}, status=400)
+
+    msg = Message.objects.create(
+        conversation=convo,
+        sender=request.user,
+        content=f'Poll: {question}',
+    )
+    poll = ChatPoll.objects.create(message=msg, question=question, created_by=request.user)
+    for opt_text in options[:8]:
+        ChatPollOption.objects.create(poll=poll, text=opt_text)
+
+    MessageStatus.objects.create(message=msg, user=request.user, is_read=True, read_at=timezone.now())
+    other_members = list(convo.members.exclude(id=request.user.id))
+    MessageStatus.objects.bulk_create(
+        [MessageStatus(message=msg, user=m, is_read=False) for m in other_members],
+        ignore_conflicts=True,
+    )
+    if other_members:
+        Notification.objects.bulk_create([
+            Notification(
+                recipient=m,
+                actor=request.user,
+                notification_type='new_message',
+                title=f'New Poll from {request.user.get_full_name() or request.user.email}',
+                message=question[:200],
+                url=f'/messages/?c={convo.id}',
+            )
+            for m in other_members
+        ])
+
+    convo.updated_at = timezone.now()
+    convo.save(update_fields=['updated_at'])
+
+    return JsonResponse({
+        'success': True,
+        'id': msg.id,
+        'sender_id': msg.sender.id,
+        'sender_name': msg.sender.get_full_name() or msg.sender.email,
+        'sender_avatar': msg.sender.profile_picture.url if msg.sender.profile_picture else '',
+        'sender_initials': (msg.sender.first_name[:1] + msg.sender.last_name[:1]) if msg.sender.first_name else 'U',
+        'content': msg.content,
+        'sent_at': msg.sent_at.strftime('%I:%M %p'),
+        'is_mine': True,
+        'attachment': None,
+        'poll': _serialize_poll(poll, request.user),
+    })
+
+
+@login_required
+def vote_poll_api(request, poll_id):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    poll = get_object_or_404(ChatPoll, id=poll_id)
+    convo = poll.message.conversation
+    if not convo.members.filter(id=request.user.id).exists():
+        return JsonResponse({'error': 'Unauthorized'}, status=403)
+
+    try:
+        data = json.loads(request.body or '{}')
+    except Exception:
+        data = {}
+
+    option_id = data.get('option_id')
+    option = get_object_or_404(ChatPollOption, id=option_id, poll=poll)
+    ChatPollVote.objects.update_or_create(
+        poll=poll,
+        user=request.user,
+        defaults={'option': option},
+    )
+    return JsonResponse({
+        'success': True,
+        'poll': _serialize_poll(poll, request.user),
+    })

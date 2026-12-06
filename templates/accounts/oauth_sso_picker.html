@@ -48,7 +48,7 @@
             </div>
           </div>
           <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill small">
-            {{ default_user.role.name|default:"Member" }}
+            {{ default_user.display_role }}
           </span>
         </button>
       </form>
@@ -80,7 +80,7 @@
             </div>
           </div>
           <span class="badge bg-light text-secondary border px-2 py-0.5 rounded-pill" style="font-size: 10.5px;">
-            {{ u.role.name|default:"Member" }}
+            {{ u.display_role }}
           </span>
         </button>
       </form>

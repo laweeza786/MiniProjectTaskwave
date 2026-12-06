@@ -160,6 +160,17 @@ class User(AbstractBaseUser, PermissionsMixin):
         )
 
     @property
+    def display_role(self):
+        """Human-friendly role/designation label (Student, Teacher, Professor, Administrator, etc.)."""
+        if self.is_superuser or (self.role and self.role.name == 'Administrator'):
+            return 'Administrator'
+        if self.designation:
+            return self.get_designation_display()
+        if self.role and self.role.name and self.role.name != 'Employee':
+            return self.role.name
+        return 'Member'
+
+    @property
     def is_student(self):
         return self.designation == 'student' and not self.is_lead_or_above
 

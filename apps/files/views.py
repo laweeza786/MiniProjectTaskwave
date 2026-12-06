@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.contrib import messages
 from django.http import HttpResponse, Http404, FileResponse, JsonResponse
 from django.db.models import Sum, Q, Count
@@ -308,14 +309,24 @@ def folder_create_view(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def file_download_view(request, pk):
     file_obj = get_object_or_404(_accessible_files_qs(request.user), pk=pk)
     if not file_obj.file:
         raise Http404('File not found.')
 
     try:
-        response = FileResponse(file_obj.file.open('rb'), as_attachment=True, filename=file_obj.original_filename)
-        log_activity(request.user, 'downloaded', 'Files', object_type='ProjectFile', object_id=file_obj.id, object_repr=file_obj.name, request=request)
+        inline = request.GET.get('inline') == '1'
+        filename = file_obj.original_filename or file_obj.name
+        response = FileResponse(
+            file_obj.file.open('rb'),
+            as_attachment=not inline,
+            filename=filename,
+        )
+        if inline and (file_obj.file_type == 'PDF' or str(filename).lower().endswith('.pdf')):
+            response['Content-Type'] = 'application/pdf'
+        if not inline:
+            log_activity(request.user, 'downloaded', 'Files', object_type='ProjectFile', object_id=file_obj.id, object_repr=file_obj.name, request=request)
         return response
     except Exception as e:
         messages.error(request, f'Could not download file: {str(e)}')

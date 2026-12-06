@@ -16,7 +16,7 @@
       {% if is_lead_or_above %}
       <a href="{% url 'tasks:task_create' %}"
         class="btn btn-sm text-white px-3 py-2 shadow-sm d-flex align-items-center gap-1"
-        style="background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; font-weight: 600; font-size: 0.82rem; text-decoration: none;">
+        style="background: linear-gradient(135deg, #0d9488, #0f766e); border: 1px solid #0f766e; border-radius: 8px; font-weight: 600; font-size: 0.82rem; text-decoration: none;">
         <i class="ri-add-line"></i> Create &amp; Assign Task
       </a>
       {% endif %}
@@ -116,7 +116,7 @@
   <!-- Quick Workspace Actions -->
   <div
     class="bg-white border rounded-3 p-3 mb-4 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2"
-    style="border-color: #edf2f7 !important;">
+    style="border-color: rgba(13, 148, 136, 0.24) !important; background-color: #f0fdfa !important;">
     <div class="small fw-semibold text-dark">
       {% if is_lead_or_above %}
       <i class="ri-shield-star-line text-warning me-1"></i> Faculty &amp; Management Actions
@@ -131,7 +131,7 @@
         <i class="ri-folder-add-line me-1"></i> Create Project &amp; Group
       </a>
       <a href="{% url 'tasks:task_create' %}" class="btn btn-sm text-white"
-        style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600;">
+        style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 8px; font-weight: 600;">
         <i class="ri-task-line me-1"></i> Create &amp; Assign Task
       </a>
       <a href="{% url 'files:list' %}?type=pending_review" class="btn btn-sm btn-outline-dark"
@@ -147,7 +147,7 @@
       </a>
       {% else %}
       <a href="{% url 'files:list' %}" class="btn btn-sm text-white"
-        style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600;">
+        style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 8px; font-weight: 600;">
         <i class="ri-upload-2-line me-1"></i> Send Completed File for Review
       </a>
       <a href="{% url 'projects:project_list' %}" class="btn btn-sm btn-outline-primary"
@@ -483,17 +483,17 @@
           scales: {
             x: {
               grid: { display: false, drawBorder: false },
-              ticks: { color: "#94a3b8", font: { size: 11, family: "'Poppins', sans-serif" } }
+              ticks: { color: "#475569", font: { size: 11, family: "'Poppins', sans-serif" } }
             },
             y: {
               min: 0,
               max: chartCfg.max_y,
               ticks: {
                 stepSize: chartCfg.step_size,
-                color: "#94a3b8",
+                color: "#475569",
                 font: { size: 11, family: "'Poppins', sans-serif" }
               },
-              grid: { color: "rgba(255, 255, 255, 0.06)", drawBorder: false }
+              grid: { color: "rgba(13, 148, 136, 0.12)", drawBorder: false }
             }
           }
         }
@@ -512,7 +512,7 @@
               data: chartCfg.donut_data,
               backgroundColor: chartCfg.donut_colors,
               borderWidth: 2,
-              borderColor: "#1e2532",
+              borderColor: "#ffffff",
               hoverOffset: 4
             }
           ]

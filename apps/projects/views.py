@@ -31,7 +31,7 @@ def project_list_view(request):
     departments = Department.objects.all().order_by('name')
 
     # Base query according to user role
-    base_projects = Project.objects.select_related('department', 'manager').prefetch_related('members', 'conversations').all()
+    base_projects = Project.objects.select_related('department', 'manager').prefetch_related('members', 'conversations', 'tasks').all()
     if not user.is_admin_user:
         base_projects = base_projects.filter(
             Q(members=user) | Q(manager=user) | Q(created_by=user)
@@ -76,16 +76,17 @@ def project_list_view(request):
     ]
 
     for idx, p in enumerate(projects):
-        p_tasks = p.tasks.all()
-        p_total = p_tasks.count()
-        p_done = p_tasks.filter(status='completed').count()
+        p_tasks = list(p.tasks.all())
+        p_total = len(p_tasks)
+        p_done = sum(1 for t in p_tasks if t.status == 'completed')
         prog = int((p_done / p_total) * 100) if p_total > 0 else (p.get_progress() if hasattr(p, 'get_progress') else 0)
         icon, icon_bg, icon_color = icons[idx % len(icons)]
 
-        group_convo = p.conversations.filter(conversation_type='group').first()
+        group_convo = next((c for c in p.conversations.all() if c.conversation_type == 'group'), None)
+        p_members = list(p.members.all())
         member_initials = [
             f"{m.first_name[:1]}{m.last_name[:1]}".upper() or m.email[:2].upper()
-            for m in p.members.all()[:3]
+            for m in p_members[:3]
         ]
 
         sample_projects.append({
@@ -105,8 +106,8 @@ def project_list_view(request):
             'end_date': p.end_date.strftime('%d %b %Y') if p.end_date else 'Ongoing',
             'date_range': f"{p.start_date.strftime('%d %b %Y') if p.start_date else 'Active'} - {p.end_date.strftime('%d %b %Y') if p.end_date else 'Ongoing'}",
             'member_initials': member_initials,
-            'member_count': p.members.count(),
-            'extra_count': max(0, p.members.count() - len(member_initials)),
+            'member_count': len(p_members),
+            'extra_count': max(0, len(p_members) - len(member_initials)),
             'group_convo': group_convo,
         })
     context = {
@@ -184,8 +185,8 @@ def project_detail_view(request, pk):
                             conversation=group_convo, user=pm, defaults={'is_admin': False}
                         )
                 Message.objects.create(conversation=group_convo, sender=request.user, content=content)
-                for pm in project.members.exclude(id=request.user.id):
-                    Notification.objects.create(
+                notifs = [
+                    Notification(
                         recipient=pm,
                         actor=request.user,
                         notification_type='project_update',
@@ -193,7 +194,40 @@ def project_detail_view(request, pk):
                         message=content[:200],
                         url=f'/projects/{project.id}/',
                     )
+                    for pm in project.members.exclude(id=request.user.id)
+                ]
+                if notifs:
+                    Notification.objects.bulk_create(notifs)
                 messages.success(request, 'Assignment / update sent to project group.')
+            return redirect('projects:project_detail', pk=project.pk)
+
+        if action == 'post_project_update':
+            update_text = request.POST.get('project_update_text', '').strip()
+            new_status = request.POST.get('project_status', '').strip()
+            if update_text:
+                stamp = timezone.localtime(timezone.now()).strftime('%d %b %Y, %I:%M %p')
+                author = request.user.get_full_name() or request.user.email
+                existing = (project.description or '').strip()
+                project.description = f"{existing}\n\n[Update {stamp} by {author}]: {update_text}".strip()
+                if new_status and new_status in dict(Project.STATUS_CHOICES) and request.user.is_lead_or_above:
+                    project.status = new_status
+                project.save()
+
+                notifs = [
+                    Notification(
+                        recipient=pm,
+                        actor=request.user,
+                        notification_type='project_update',
+                        title=f'Project Update: {project.name}',
+                        message=f'{author}: {update_text[:180]}',
+                        url=f'/projects/{project.id}/',
+                    )
+                    for pm in project.members.exclude(id=request.user.id)
+                ]
+                if notifs:
+                    Notification.objects.bulk_create(notifs)
+                log_activity(request.user, 'updated', 'Projects', object_type='Project', object_id=project.id, object_repr=project.name, details=update_text[:200], request=request)
+                messages.success(request, 'Project update posted and all members notified.')
             return redirect('projects:project_detail', pk=project.pk)
 
     tasks = project.tasks.prefetch_related('assignees').all().order_by('-created_at')
@@ -390,8 +424,8 @@ def project_create_view(request):
                         content=initial_msg,
                     )
 
-            for pm in project.members.exclude(id=request.user.id):
-                Notification.objects.create(
+            project_notifs = [
+                Notification(
                     recipient=pm,
                     actor=request.user,
                     notification_type='project_update',
@@ -399,6 +433,10 @@ def project_create_view(request):
                     message=initial_msg[:200] if initial_msg else f'You were added to project "{project.name}".',
                     url=f'/projects/{project.id}/',
                 )
+                for pm in project.members.exclude(id=request.user.id)
+            ]
+            if project_notifs:
+                Notification.objects.bulk_create(project_notifs)
 
             # Save any milestones submitted
             milestone_titles = request.POST.getlist('milestone_titles[]')
@@ -453,6 +491,19 @@ def project_edit_view(request, pk):
         form = ProjectForm(request.POST, instance=project)
         if form.is_valid():
             project = form.save()
+            notifs = [
+                Notification(
+                    recipient=pm,
+                    actor=request.user,
+                    notification_type='project_update',
+                    title=f'Project Updated: {project.name}',
+                    message=f'{request.user.get_full_name() or request.user.email} updated project "{project.name}".',
+                    url=f'/projects/{project.id}/',
+                )
+                for pm in project.members.exclude(id=request.user.id)
+            ]
+            if notifs:
+                Notification.objects.bulk_create(notifs)
             log_activity(request.user, 'updated', 'Projects', object_type='Project', object_id=project.id, object_repr=project.name, request=request)
             messages.success(request, f'Project "{project.name}" has been updated!')
             return redirect('projects:project_detail', pk=project.pk)

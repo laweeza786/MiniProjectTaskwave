@@ -497,7 +497,7 @@
           </div>
           <button type="button" class="btn w-100 text-white mt-3 shadow-sm" id="btnOpenPreviewModal"
             {% if not first_file %}disabled{% endif %}
-            style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 8px; font-weight: 600; font-size: 0.82rem; padding: 8px;">
+            style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 8px; font-weight: 600; font-size: 0.82rem; padding: 8px;">
             <i class="ri-eye-line me-1"></i> Open Preview
           </button>
         </div>
@@ -769,7 +769,7 @@
               style="cursor: pointer; font-size: 0.8rem;">
               <input type="checkbox" name="users" value="{{ u.id }}" class="form-check-input">
               <span class="fw-medium text-dark">{{ u.get_full_name|default:u.email }}</span>
-              <span class="text-muted ms-auto" style="font-size: 0.72rem;">{{ u.role.name|default:"Member" }}</span>
+              <span class="text-muted ms-auto" style="font-size: 0.72rem;">{{ u.display_role }}</span>
             </label>
             {% endfor %}
           </div>
@@ -791,7 +791,7 @@
       <div class="modal-header border-bottom py-3 px-4" style="border-color: #edf2f7 !important;">
         <h6 class="modal-title fw-bold text-dark mb-0" id="previewModalTitle">Document Preview</h6>
         <div class="d-flex align-items-center gap-2">
-          <a href="#" id="previewDownloadBtn" class="btn btn-sm btn-outline-secondary" target="_blank">
+          <a href="#" id="previewDownloadBtn" class="btn btn-sm btn-outline-secondary" download>
             <i class="ri-download-2-line me-1"></i> Download
           </a>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -804,7 +804,7 @@
           <h6 class="fw-bold text-dark mb-1" id="previewModalFilename">API_Documentation.pdf</h6>
           <p class="text-muted mb-3" style="font-size: 0.8rem;">Click download to view the full file content.</p>
           <a href="#" id="previewModalDirectLink" class="btn btn-sm text-white px-4 py-2" target="_blank"
-            style="background: linear-gradient(135deg, #0284c7, #2563eb); border-radius: 6px; font-weight: 600;">
+            style="background: linear-gradient(135deg, #0d9488, #0f766e); border-radius: 6px; font-weight: 600;">
             Open in New Tab
           </a>
         </div>
@@ -955,7 +955,7 @@
         r.style.backgroundColor = '';
       });
       row.classList.add('selected-file-row');
-      row.style.backgroundColor = 'rgba(37, 99, 235, 0.16)';
+      row.style.backgroundColor = 'rgba(13, 148, 136, 0.14)';
 
       const d = row.dataset;
       currentFile = d;
@@ -990,14 +990,20 @@
       }
 
       const fileId = d.id;
-      if (drawerDownloadLink) drawerDownloadLink.href = `/files/${fileId}/download/`;
+      if (drawerDownloadLink) {
+        drawerDownloadLink.href = `/files/${fileId}/download/`;
+        drawerDownloadLink.setAttribute('download', d.name || 'file');
+      }
       if (drawerDeleteLink) drawerDeleteLink.href = `/files/${fileId}/delete/`;
+      if (btnOpenPreviewModal) btnOpenPreviewModal.disabled = false;
 
       if (renameForm) renameForm.action = `/files/${fileId}/rename/`;
       if (inputNewFileName) inputNewFileName.value = d.name;
       if (shareForm) shareForm.action = `/files/${fileId}/share/`;
 
       if (drawerCol) drawerCol.style.display = 'block';
+      const mainCol = document.getElementById('filesMainContainer');
+      if (mainCol) mainCol.className = 'col-xl-9 col-lg-8';
     }
 
     // Row click
@@ -1064,20 +1070,58 @@
     }
 
     // Preview button
+    const previewModalEl = document.getElementById('previewModal');
+    if (previewModalEl) {
+      previewModalEl.addEventListener('hidden.bs.modal', function () {
+        const existingEmbed = document.getElementById('dynamicFilePreviewEmbed');
+        if (existingEmbed) existingEmbed.remove();
+      });
+    }
+
     if (btnOpenPreviewModal) {
       btnOpenPreviewModal.addEventListener('click', function () {
         if (!currentFile) return;
+        const downloadUrl = `/files/${currentFile.id}/download/`;
+        const inlineUrl = `/files/${currentFile.id}/download/?inline=1`;
         if (previewModalTitle) previewModalTitle.textContent = `Preview: ${currentFile.name}`;
         if (previewModalFilename) previewModalFilename.textContent = currentFile.name;
-        if (previewDownloadBtn) previewDownloadBtn.href = `/files/${currentFile.id}/download/`;
-        if (previewModalDirectLink) {
-          if (currentFile.url) {
-            previewModalDirectLink.href = currentFile.url;
-          } else {
-            previewModalDirectLink.href = `/files/${currentFile.id}/download/`;
-          }
+        if (previewDownloadBtn) {
+          previewDownloadBtn.href = downloadUrl;
+          previewDownloadBtn.setAttribute('download', currentFile.name || 'file');
         }
-        const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+        if (previewModalDirectLink) previewModalDirectLink.href = inlineUrl;
+
+        const previewBody = document.getElementById('previewModalBody');
+        const previewFallback = document.getElementById('previewFallback');
+        const existingEmbed = document.getElementById('dynamicFilePreviewEmbed');
+        if (existingEmbed) existingEmbed.remove();
+
+        const fType = (currentFile.type || '').toUpperCase();
+        const fName = (currentFile.name || '').toLowerCase();
+        if (fType === 'PDF' || fName.endsWith('.pdf')) {
+          if (previewFallback) previewFallback.classList.add('d-none');
+          const iframe = document.createElement('iframe');
+          iframe.id = 'dynamicFilePreviewEmbed';
+          iframe.src = inlineUrl;
+          iframe.style.width = '100%';
+          iframe.style.height = '70vh';
+          iframe.style.border = 'none';
+          iframe.style.borderRadius = '8px';
+          previewBody.appendChild(iframe);
+        } else if (['PNG', 'JPG', 'JPEG', 'GIF'].includes(fType) || /\.(png|jpe?g|gif)$/i.test(fName)) {
+          if (previewFallback) previewFallback.classList.add('d-none');
+          const img = document.createElement('img');
+          img.id = 'dynamicFilePreviewEmbed';
+          img.src = inlineUrl;
+          img.alt = currentFile.name;
+          img.className = 'img-fluid rounded';
+          img.style.maxHeight = '70vh';
+          previewBody.appendChild(img);
+        } else {
+          if (previewFallback) previewFallback.classList.remove('d-none');
+        }
+
+        const modal = new bootstrap.Modal(previewModalEl);
         modal.show();
       });
     }
