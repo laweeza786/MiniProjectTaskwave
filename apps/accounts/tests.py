@@ -902,3 +902,84 @@ class TaskWaveRoleAndModuleTests(TestCase):
         self.assertIsNotNone(created_proj)
         self.assertIn('Overall Summary', created_proj.description)
         self.assertTrue(Notification.objects.filter(recipient=self.student, title__icontains='ML Attendance System').exists())
+
+    def test_otp_forgot_password_admin_updates_and_remove_institution(self):
+        from apps.users.models import PasswordReset
+        from apps.notifications.models import Notification
+
+        # 1. Signup skips strict email format validation
+        signup_resp = self.client.post(reverse('accounts:signup'), data={
+            'first_name': 'Kiran',
+            'last_name': 'Rao',
+            'email': 'kiran_campus_id',
+            'designation': 'student',
+            'qualification': 'bachelors',
+            'institution': 'IIT Madras',
+            'password': 'Password@123',
+            'confirm_password': 'Password@123',
+        })
+        self.assertEqual(signup_resp.status_code, 302)
+        kiran = User.objects.filter(email='kiran_campus_id').first()
+        self.assertIsNotNone(kiran)
+        self.client.logout()
+
+        # 2. Forgot password checks valid registered email, sends 6-digit OTP, verifies & resets
+        bad_fp = self.client.post(reverse('accounts:forgot_password'), data={'email': 'not-an-email'})
+        self.assertEqual(bad_fp.status_code, 200)
+        self.assertContains(bad_fp, 'valid email address')
+
+        unknown_fp = self.client.post(reverse('accounts:forgot_password'), data={'email': 'nobody@example.com'})
+        self.assertEqual(unknown_fp.status_code, 200)
+        self.assertContains(unknown_fp, 'No active account')
+
+        good_fp = self.client.post(reverse('accounts:forgot_password'), data={'email': self.student.email})
+        self.assertRedirects(good_fp, reverse('accounts:reset_link_sent'))
+        otp_record = PasswordReset.objects.filter(user=self.student, is_used=False).order_by('-created_at').first()
+        self.assertIsNotNone(otp_record)
+        self.assertEqual(len(otp_record.token), 6)
+
+        otp_verify = self.client.post(reverse('accounts:reset_link_sent'), data={'action': 'verify', 'otp': otp_record.token})
+        self.assertRedirects(otp_verify, reverse('accounts:reset_password_confirm', args=[otp_record.token]))
+
+        pwd_reset = self.client.post(reverse('accounts:reset_password_confirm', args=[otp_record.token]), data={
+            'new_password': 'NewStrongPassword@99',
+            'confirm_password': 'NewStrongPassword@99',
+        })
+        self.assertRedirects(pwd_reset, reverse('accounts:reset_successful'))
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.check_password('NewStrongPassword@99'))
+
+        # 3. Admin live dashboard & notifications on task completion + task_detail light theme
+        from apps.users.models import Role
+        admin_role, _ = Role.objects.get_or_create(name='Administrator')
+        admin_user = User.objects.create_superuser(
+            email='sysadmin@taskwave.io',
+            password='AdminPassword123!',
+            first_name='Sys',
+            last_name='Admin',
+            role=admin_role,
+        )
+        task = Task.objects.create(title='Light Theme Task', created_by=self.teacher, status='assigned', progress=0)
+        task.assignees.add(self.student)
+        self.client.force_login(self.teacher)
+        td_resp = self.client.get(reverse('tasks:task_detail', args=[task.pk]))
+        self.assertEqual(td_resp.status_code, 200)
+        self.assertContains(td_resp, '#0d9488')
+        self.assertNotContains(td_resp, 'rgba(11, 21, 41, 0.9)')
+
+        self.client.post(reverse('tasks:update_progress', args=[task.pk]), data={'action': 'mark_finished'})
+        self.assertTrue(Notification.objects.filter(recipient=admin_user, title__icontains='Tasks:').exists())
+
+        self.client.force_login(admin_user)
+        admin_dash = self.client.get(reverse('core:admin_dashboard'))
+        self.assertEqual(admin_dash.status_code, 200)
+        self.assertContains(admin_dash, 'Light Theme Task')
+        self.assertNotContains(admin_dash, 'Rahul Kumar')
+
+        # 4. Admin can remove member from institution
+        rem_resp = self.client.post(reverse('users:remove_institution', args=[kiran.id]))
+        self.assertRedirects(rem_resp, reverse('users:member_list'))
+        kiran.refresh_from_db()
+        self.assertEqual(kiran.institution, '')
+        self.assertFalse(kiran.is_active)
+        self.assertEqual(kiran.account_status, 'suspended')

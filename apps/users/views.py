@@ -269,6 +269,44 @@ def member_delete_view(request, pk):
 
 
 @login_required
+def member_remove_institution_view(request, pk):
+    if not request.user.is_admin_user:
+        messages.error(request, 'Permission denied. Only Administrators can remove members from an institution.')
+        return redirect('users:member_list')
+
+    member = get_object_or_404(User, pk=pk)
+    if member.id == request.user.id:
+        messages.error(request, 'You cannot remove your own administrator account.')
+        return redirect('users:member_detail', pk=pk)
+
+    if request.method == 'POST':
+        from apps.projects.models import ProjectMember
+        from apps.messaging.models import ConversationMember
+        prev_inst = member.institution or 'Institution'
+        reason = (request.POST.get('reason') or 'Removed from institution by administrator for policy violation.').strip()
+        member.institution = ''
+        member.account_status = 'suspended'
+        member.is_active = False
+        member.save(update_fields=['institution', 'account_status', 'is_active'])
+
+        ProjectMember.objects.filter(user=member).delete()
+        ConversationMember.objects.filter(user=member).delete()
+
+        log_activity(
+            request.user,
+            'removed',
+            'User Management',
+            object_type='User',
+            object_id=member.id,
+            object_repr=f'Removed {member.email} from {prev_inst}',
+            details=reason,
+            request=request,
+        )
+        messages.success(request, f'{member.get_full_name() or member.email} has been removed from {prev_inst} and suspended.')
+    return redirect('users:member_list')
+
+
+@login_required
 def member_detail_view(request, pk):
     visible_qs = get_visible_members_queryset(request.user)
     shares_project = Project.objects.filter(

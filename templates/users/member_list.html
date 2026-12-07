@@ -224,6 +224,12 @@
                       </li>
                       <li><hr class="dropdown-divider"></li>
                       <li>
+                        <form method="POST" action="{% url 'users:remove_institution' pk=m.id %}" onsubmit="return confirm('Remove {{ m.email }} from institution and suspend access?');" class="m-0">
+                          {% csrf_token %}
+                          <button class="dropdown-item text-danger" type="submit"><i class="ri-forbid-2-line me-2"></i>Remove from Institution</button>
+                        </form>
+                      </li>
+                      <li>
                         <form method="POST" action="{% url 'users:member_delete' pk=m.id %}" onsubmit="return confirm('Delete user {{ m.email }}?');" class="m-0">
                           {% csrf_token %}
                           <button class="dropdown-item text-danger" type="submit"><i class="ri-delete-bin-line me-2"></i>Delete User</button>

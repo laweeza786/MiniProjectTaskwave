@@ -31,11 +31,11 @@
   {% endif %}
 
   <!-- 3-Column Chat View Card -->
-  <div class="rounded-3 overflow-hidden" style="background: #ffffff; border: 1px solid rgba(13, 148, 136, 0.28); box-shadow: 0 0 28px rgba(13, 148, 136, 0.08); height: calc(100vh - 200px); min-height: 600px;">
+  <div class="rounded-3 overflow-hidden tw-inbox-shell" style="background: #ffffff; border: 1px solid rgba(13, 148, 136, 0.28); box-shadow: 0 0 28px rgba(13, 148, 136, 0.08); min-height: 600px;">
     <div class="row g-0 h-100">
       
       <!-- 1. Left Column: Conversations List -->
-      <div class="col-xl-3 col-lg-4 border-end d-flex flex-column h-100" style="background: #f8fafc; border-color: rgba(13, 148, 136, 0.2) !important;">
+      <div class="col-xl-3 col-lg-4 border-end d-flex flex-column tw-inbox-col" style="background: #f8fafc; border-color: rgba(13, 148, 136, 0.2) !important; min-width: 0;">
         <!-- Search bar -->
         <div class="p-3 border-bottom" style="border-color: rgba(13, 148, 136, 0.2) !important;">
           <div class="d-flex align-items-center gap-2">
@@ -103,10 +103,10 @@
       </div>
 
       <!-- 2. Middle Column: Active Real-Time Chat Area -->
-      <div class="col-xl-6 col-lg-8 border-end d-flex flex-column h-100" style="background: #ffffff; border-color: rgba(13, 148, 136, 0.2) !important;">
+      <div class="col-xl-6 col-lg-8 border-end d-flex flex-column tw-inbox-chat-col" style="background: #ffffff; border-color: rgba(13, 148, 136, 0.2) !important; min-width: 0;">
         <!-- Chat Header -->
-        <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
-          <div class="d-flex align-items-center gap-3">
+        <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: rgba(13, 148, 136, 0.2) !important; background: #f0fdfa;">
+          <div class="d-flex align-items-center gap-3 min-width-0 flex-grow-1" style="min-width: 0;">
             <div id="headerIconContainer" class="rounded-circle d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0"
                  style="width: 42px; height: 42px; background-color: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.35); font-size: 1.25rem;">
               {% if active_convo_meta.is_direct and active_convo_meta.avatar %}
@@ -115,11 +115,11 @@
                 <i id="headerIcon" class="{{ active_convo_meta.icon|default:'ri-group-line' }}"></i>
               {% endif %}
             </div>
-            <div>
-              <div class="fw-bold fs-6" id="headerTitle" style="line-height: 1.2; color: #1e293b;">
+            <div class="min-width-0" style="min-width: 0;">
+              <div class="fw-bold fs-6 text-truncate" id="headerTitle" style="line-height: 1.2; color: #1e293b;">
                 {{ active_convo_meta.name|default:"Select a Conversation" }}
               </div>
-              <div class="small" id="headerSubtitle" style="font-size: 11px; color: #475569;">
+              <div class="small text-truncate" id="headerSubtitle" style="font-size: 11px; color: #475569;">
                 {{ active_convo.members.count|default:"0" }} members • {{ active_convo.description|default:"Project discussions and updates" }}
               </div>
             </div>
@@ -156,11 +156,11 @@
             {% if m.sender == request.user %}
               <!-- Outgoing (Mine) -->
               <div class="d-flex justify-content-end align-items-end gap-2 my-1 msg-row" id="msg-{{ m.id }}" data-id="{{ m.id }}">
-                <div class="d-flex flex-column align-items-end">
+                <div class="d-flex flex-column align-items-end" style="min-width: 0; max-width: 85%;">
                   <span class="text-muted mb-1" style="font-size: 10px;">{{ m.sent_at|date:'h:i A' }}</span>
-                  <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
+                  <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; line-height: 1.4;">
                     {% if m.poll_data %}
-                      <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="{{ m.poll_data.id }}" style="min-width: 260px;">
+                      <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="{{ m.poll_data.id }}" style="width: 100%; max-width: 340px; min-width: 0;">
                         <div class="fw-bold small mb-2" style="color: #5c3a21;"><i class="ri-bar-chart-box-line me-1 text-primary"></i>{{ m.poll_data.question }}</div>
                         <div class="d-flex flex-column gap-2 poll-options-list">
                           {% for opt in m.poll_data.options %}
@@ -222,14 +222,14 @@
                     {{ m.sender.first_name|slice:':1' }}{{ m.sender.last_name|slice:':1' }}
                   </div>
                 {% endif %}
-                <div class="flex-grow-1" style="max-width: 480px;">
+                <div class="flex-grow-1" style="max-width: 85%; min-width: 0;">
                   <div class="d-flex align-items-center gap-2 mb-1">
-                    <span class="fw-bold small" style="color: #0f766e;">{{ m.sender.get_full_name|default:m.sender.email }}</span>
-                    <span style="font-size: 10px; color: #475569;">{{ m.sent_at|date:'h:i A' }}</span>
+                    <span class="fw-bold small text-truncate" style="color: #0f766e;">{{ m.sender.get_full_name|default:m.sender.email }}</span>
+                    <span style="font-size: 10px; color: #475569; flex-shrink: 0;">{{ m.sent_at|date:'h:i A' }}</span>
                   </div>
-                  <div class="p-3 border rounded-3 shadow-sm" style="background-color: #f0fdfa; border-color: rgba(13, 148, 136, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #1e293b; line-height: 1.4; word-break: break-word;">
+                  <div class="p-3 border rounded-3 shadow-sm" style="background-color: #f0fdfa; border-color: rgba(13, 148, 136, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #1e293b; line-height: 1.4; max-width: 100%; overflow-wrap: anywhere; word-break: break-word;">
                     {% if m.poll_data %}
-                      <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="{{ m.poll_data.id }}" style="min-width: 260px;">
+                      <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="{{ m.poll_data.id }}" style="width: 100%; max-width: 340px; min-width: 0;">
                         <div class="fw-bold small mb-2" style="color: #5c3a21;"><i class="ri-bar-chart-box-line me-1 text-primary"></i>{{ m.poll_data.question }}</div>
                         <div class="d-flex flex-column gap-2 poll-options-list">
                           {% for opt in m.poll_data.options %}
@@ -346,14 +346,14 @@
               <i id="sideIcon" class="{{ active_convo_meta.icon|default:'ri-group-line' }}"></i>
             {% endif %}
           </div>
-          <div class="min-width-0">
-            <div class="fw-bold small text-truncate" id="sideConvoName" style="font-size: 0.85rem; color: #1e293b;">
-              {{ active_convo_meta.name|default:"Conversation" }}
+            <div class="min-width-0" style="min-width: 0;">
+              <div class="fw-bold small text-truncate" id="sideConvoName" style="font-size: 0.85rem; color: #1e293b;">
+                {{ active_convo_meta.name|default:"Conversation" }}
+              </div>
+              <div class="text-truncate" id="sideConvoDesc" style="font-size: 11px; color: #475569;">
+                {{ active_convo.description|default:"Project discussions and development updates." }}
+              </div>
             </div>
-            <div class="text-truncate" id="sideConvoDesc" style="font-size: 11px; color: #475569;">
-              {{ active_convo.description|default:"Project discussions and development updates." }}
-            </div>
-          </div>
         </div>
 
         <!-- Metadata items -->
@@ -386,18 +386,18 @@
         
         <div class="d-flex flex-column gap-2 mb-4" id="sideMembersList">
           {% for m in active_members %}
-          <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-2">
+          <div class="d-flex justify-content-between align-items-center gap-2" style="min-width: 0;">
+            <div class="d-flex align-items-center gap-2 min-width-0" style="min-width: 0; flex: 1;">
               {% if m.avatar %}
-                <img src="{{ m.avatar }}" class="rounded-circle" width="30" height="30" style="object-fit: cover;">
+                <img src="{{ m.avatar }}" class="rounded-circle flex-shrink-0" width="30" height="30" style="object-fit: cover;">
               {% else %}
-                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 30px; height: 30px; font-size: 0.72rem; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3);">
+                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.72rem; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3);">
                   {{ m.initials }}
                 </div>
               {% endif %}
-              <div>
-                <div class="small fw-semibold" style="font-size: 12px; color: #1e293b;">{{ m.name }}</div>
-                <div class="fw-semibold" data-tw-color="{% if m.is_admin %}#0f766e{% else %}#475569{% endif %}" style="font-size: 10px;">
+              <div class="min-width-0" style="min-width: 0;">
+                <div class="small fw-semibold text-truncate" style="font-size: 12px; color: #1e293b;">{{ m.name }}</div>
+                <div class="fw-semibold text-truncate" data-tw-color="{% if m.is_admin %}#0f766e{% else %}#475569{% endif %}" style="font-size: 10px;">
                   {% if m.is_admin %}Admin{% else %}{{ m.role }}{% endif %}
                 </div>
               </div>
@@ -677,7 +677,7 @@ function renderPollCardHtml(poll) {
     `;
   }).join('');
   return `
-    <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="${poll.id}" style="min-width: 260px;">
+    <div class="chat-poll-card bg-white text-dark p-3 rounded-3 border" data-poll-id="${poll.id}" style="width: 100%; max-width: 340px; min-width: 0;">
       <div class="fw-bold small mb-2" style="color: #5c3a21;"><i class="ri-bar-chart-box-line me-1 text-primary"></i>${poll.question}</div>
       <div class="d-flex flex-column gap-2 poll-options-list">${optsHtml}</div>
       <div class="text-muted mt-2 poll-total-votes" style="font-size: 11px;">${poll.total_votes} vote(s)</div>
@@ -710,9 +710,9 @@ function renderMessageHtml(m) {
   if (isMine) {
     return `
       <div class="d-flex justify-content-end align-items-end gap-2 my-1 msg-row" id="msg-${m.id}" data-id="${m.id}">
-        <div class="d-flex flex-column align-items-end">
+        <div class="d-flex flex-column align-items-end" style="min-width: 0; max-width: 85%;">
           <span class="text-muted mb-1" style="font-size: 10px;">${m.sent_at}</span>
-          <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 480px; word-break: break-word; line-height: 1.4;">
+          <div class="p-3 text-white shadow-sm" style="background-color: #0d9488; border-radius: 14px 14px 2px 14px; font-size: 0.85rem; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; line-height: 1.4;">
             ${bodyHtml}
             ${attHtml}
             <span class="ms-2" style="font-size: 10px; opacity: 0.85;">✓✓</span>
@@ -731,12 +731,12 @@ function renderMessageHtml(m) {
           `<img src="${m.sender_avatar}" class="rounded-circle" width="34" height="34" style="object-fit: cover; flex-shrink: 0;">` :
           `<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.78rem; background: #ccfbf1; color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.3);">${m.sender_initials}</div>`
         }
-        <div class="flex-grow-1" style="max-width: 480px;">
+        <div class="flex-grow-1" style="max-width: 85%; min-width: 0;">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="fw-bold small" style="color: #0f766e;">${m.sender_name}</span>
-            <span style="font-size: 10px; color: #475569;">${m.sent_at}</span>
+            <span class="fw-bold small text-truncate" style="color: #0f766e;">${m.sender_name}</span>
+            <span style="font-size: 10px; color: #475569; flex-shrink: 0;">${m.sent_at}</span>
           </div>
-          <div class="p-3 border rounded-3 shadow-sm" style="background-color: #f0fdfa; border-color: rgba(13, 148, 136, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #1e293b; line-height: 1.4; word-break: break-word;">
+          <div class="p-3 border rounded-3 shadow-sm" style="background-color: #f0fdfa; border-color: rgba(13, 148, 136, 0.25) !important; border-radius: 2px 14px 14px 14px; font-size: 0.85rem; color: #1e293b; line-height: 1.4; max-width: 100%; overflow-wrap: anywhere; word-break: break-word;">
             ${bodyHtml}
             ${attHtml}
           </div>

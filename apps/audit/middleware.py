@@ -34,7 +34,7 @@ def log_activity(user, action, module, object_type='', object_id=None, object_re
         user_agent = getattr(request, 'user_agent_str', '') or request.META.get('HTTP_USER_AGENT', '')[:500]
 
     try:
-        return ActivityLog.objects.create(
+        log_entry = ActivityLog.objects.create(
             user=user if user and user.is_authenticated else None,
             action=action,
             module=module,
@@ -46,6 +46,46 @@ def log_activity(user, action, module, object_type='', object_id=None, object_re
             user_agent=user_agent,
             status=status
         )
+        # Notify active Administrators about key workspace & account activities
+        tracked_modules = {'Tasks', 'Projects', 'Files', 'Meetings', 'Overtime', 'Authentication', 'User Management'}
+        if module in tracked_modules:
+            from django.db.models import Q
+            from apps.users.models import User
+            from apps.notifications.models import Notification
+            actor = user if user and getattr(user, 'is_authenticated', False) else None
+            actor_name = (actor.get_full_name() or actor.email) if actor else 'System'
+            admins = User.objects.filter(
+                Q(is_superuser=True) | Q(role__name='Administrator'),
+                is_active=True,
+            ).distinct()
+            if actor:
+                admins = admins.exclude(id=actor.id)
+
+            url_map = {
+                'Tasks': f'/tasks/{object_id}/' if object_id and object_type == 'Task' else '/tasks/',
+                'Projects': f'/projects/{object_id}/' if object_id and object_type == 'Project' else '/projects/',
+                'Files': '/files/',
+                'Meetings': '/meetings/',
+                'Overtime': '/overtime/',
+                'User Management': '/members/',
+                'Authentication': '/audit/logs/',
+            }
+            admin_notifs = [
+                Notification(
+                    recipient=adm,
+                    actor=actor,
+                    notification_type='system',
+                    title=f'{module}: {actor_name} {action}',
+                    message=f'{object_repr or module}' + (f' — {details}' if details else ''),
+                    url=url_map.get(module, '/admin-dashboard/'),
+                    related_object_type=object_type,
+                    related_object_id=object_id,
+                )
+                for adm in admins
+            ]
+            if admin_notifs:
+                Notification.objects.bulk_create(admin_notifs)
+        return log_entry
     except Exception as e:
         # Don't let audit log failure break the request
         return None

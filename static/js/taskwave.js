@@ -151,4 +151,21 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-tw-ml]').forEach(el => {
     if (el.dataset.twMl) el.style.marginLeft = el.dataset.twMl;
   });
+
+  // Auto-dismiss all toast / alert banners after 2500ms
+  document.querySelectorAll('.alert.alert-dismissible, .tw-auto-toast').forEach(alertEl => {
+    setTimeout(() => {
+      try {
+        if (typeof bootstrap !== 'undefined' && bootstrap.Alert) {
+          const bsAlert = bootstrap.Alert.getOrCreateInstance(alertEl);
+          bsAlert.close();
+        } else {
+          alertEl.classList.remove('show');
+          setTimeout(() => alertEl.remove(), 250);
+        }
+      } catch (e) {
+        alertEl.remove();
+      }
+    }, 2500);
+  });
 });

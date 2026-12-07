@@ -1,4 +1,6 @@
 from django import forms
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from apps.users.models import User
 
 
@@ -26,13 +28,23 @@ class LoginForm(forms.Form):
 
 
 class ForgotPasswordForm(forms.Form):
-    email = forms.EmailField(
+    email = forms.CharField(
         widget=forms.EmailInput(attrs={
             'class': 'form-control',
             'placeholder': 'Enter your registered email address',
             'id': 'reset_email'
         })
     )
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        try:
+            validate_email(email)
+        except ValidationError:
+            raise forms.ValidationError('Please enter a valid email address (e.g. name@domain.com).')
+        if not User.objects.filter(email__iexact=email, is_active=True).exists():
+            raise forms.ValidationError('No active account found with this email address.')
+        return email
 
 
 class SetNewPasswordForm(forms.Form):
@@ -104,10 +116,11 @@ class SignUpForm(forms.Form):
             'id': 'signup_last_name',
         })
     )
-    email = forms.EmailField(
-        widget=forms.EmailInput(attrs={
+    email = forms.CharField(
+        max_length=254,
+        widget=forms.TextInput(attrs={
             'class': 'auth-input-field',
-            'placeholder': 'Enter your email address',
+            'placeholder': 'Enter your email or ID',
             'autocomplete': 'email',
             'id': 'signup_email',
         })

@@ -20,11 +20,19 @@
       </div>
     </div>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     {% if is_lead_or_above %}
     <a href="{% url 'messaging:start_direct' member.id %}" class="btn-primary-tw">
       <i class="bi bi-chat-dots me-1"></i>Send Message
     </a>
+    {% endif %}
+    {% if is_admin and member.id != request.user.id %}
+    <form method="POST" action="{% url 'users:remove_institution' member.id %}" onsubmit="return confirm('Remove {{ member.email }} from {{ member.institution|default:'this institution' }} and suspend access?');" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-danger">
+        <i class="ri-forbid-2-line me-1"></i>Remove from Institution
+      </button>
+    </form>
     {% endif %}
     <a href="{% url 'users:member_list' %}" class="btn btn-sm btn-outline-secondary">Back to Members</a>
   </div>

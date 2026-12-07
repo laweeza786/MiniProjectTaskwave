@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.urls import reverse
 from django.conf import settings
+from django.core.mail import send_mail
 from datetime import timedelta
 import secrets
 import json
@@ -147,6 +148,30 @@ def change_password_view(request):
     return render(request, 'accounts/change_password.html', {'form': form})
 
 
+def _issue_password_otp(user):
+    """Invalidate previous unused OTPs for user, generate a 6-digit OTP, and send email."""
+    PasswordReset.objects.filter(user=user, is_used=False).update(is_used=True)
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    expires = timezone.now() + timedelta(minutes=15)
+    PasswordReset.objects.create(user=user, token=otp, expires_at=expires)
+    try:
+        send_mail(
+            subject='TaskWave Password Reset OTP',
+            message=(
+                f'Hello {user.first_name or "User"},\n\n'
+                f'Your 6-digit OTP to reset your TaskWave password is: {otp}\n'
+                f'This OTP is valid for 15 minutes.\n\n'
+                f'If you did not request this, please ignore this email.'
+            ),
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'TaskWave <noreply@taskwave.com>'),
+            recipient_list=[user.email],
+            fail_silently=True,
+        )
+    except Exception:
+        pass
+    return otp
+
+
 def forgot_password_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:change_password')
@@ -154,30 +179,61 @@ def forgot_password_view(request):
     form = ForgotPasswordForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         email = form.cleaned_data['email']
-        user = User.objects.filter(email=email).first()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
         if user:
-            token = secrets.token_urlsafe(32)
-            expires = timezone.now() + timedelta(hours=24)
-            PasswordReset.objects.create(user=user, token=token, expires_at=expires)
-            # In dev, store token in session to make testing effortless
-            request.session['dev_reset_token'] = token
-        
-        request.session['reset_email_sent_to'] = email
-        return redirect('accounts:reset_link_sent')
+            otp = _issue_password_otp(user)
+            if settings.DEBUG:
+                request.session['dev_reset_token'] = otp
+            else:
+                request.session.pop('dev_reset_token', None)
+            request.session['reset_email_sent_to'] = user.email
+            messages.success(request, f'A 6-digit OTP has been sent to {user.email}.')
+            return redirect('accounts:reset_link_sent')
 
     return render(request, 'accounts/forgot_password.html', {'form': form})
 
 
 def reset_link_sent_view(request):
-    email = request.session.get('reset_email_sent_to', 'your email')
-    dev_token = request.session.get('dev_reset_token', None)
-    return render(request, 'accounts/reset_link_sent.html', {'email': email, 'dev_token': dev_token})
+    email = request.session.get('reset_email_sent_to')
+    if not email:
+        messages.error(request, 'Please enter your registered email first.')
+        return redirect('accounts:forgot_password')
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'verify').strip()
+        if action == 'resend':
+            user = User.objects.filter(email__iexact=email, is_active=True).first()
+            if user:
+                otp = _issue_password_otp(user)
+                if settings.DEBUG:
+                    request.session['dev_reset_token'] = otp
+                messages.success(request, f'A new OTP has been sent to {user.email}.')
+            return redirect('accounts:reset_link_sent')
+
+        otp_input = (request.POST.get('otp') or '').strip()
+        record = PasswordReset.objects.filter(
+            user__email__iexact=email,
+            token=otp_input,
+            is_used=False,
+        ).order_by('-created_at').first()
+
+        if not record or record.is_expired():
+            messages.error(request, 'Invalid or expired OTP. Please check and try again.')
+        else:
+            request.session['verified_reset_token'] = record.token
+            return redirect('accounts:reset_password_confirm', token=record.token)
+
+    dev_token = request.session.get('dev_reset_token') if settings.DEBUG else None
+    return render(request, 'accounts/reset_link_sent.html', {
+        'email': email,
+        'dev_token': dev_token,
+    })
 
 
 def reset_password_confirm_view(request, token):
-    reset_record = get_object_or_404(PasswordReset, token=token, is_used=False)
-    if reset_record.is_expired():
-        messages.error(request, 'This password reset link has expired. Please request a new one.')
+    reset_record = PasswordReset.objects.filter(token=token, is_used=False).order_by('-created_at').first()
+    if not reset_record or reset_record.is_expired():
+        messages.error(request, 'This OTP / reset session has expired or is invalid. Please request a new one.')
         return redirect('accounts:forgot_password')
 
     form = SetNewPasswordForm(request.POST or None)
@@ -189,8 +245,11 @@ def reset_password_confirm_view(request, token):
 
         reset_record.is_used = True
         reset_record.save()
+        request.session.pop('dev_reset_token', None)
+        request.session.pop('verified_reset_token', None)
+        request.session.pop('reset_email_sent_to', None)
 
-        log_activity(user, 'changed', 'Authentication', object_repr='Password reset via token', request=request)
+        log_activity(user, 'changed', 'Authentication', object_repr='Password reset via OTP', request=request)
         return redirect('accounts:reset_successful')
 
     return render(request, 'accounts/reset_password.html', {'form': form, 'token': token})

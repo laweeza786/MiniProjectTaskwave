@@ -607,3 +607,123 @@ h4, h5, h6, .h4, .h5, .h6 {
 .tw-accordion .accordion-button::after {
   filter: none !important;
 }
+
+/* ============================================================
+   ANTI-OVERFLOW & MOBILE RESPONSIVENESS
+   ============================================================ */
+html, body, .app-wrapper, .app-main, .page-container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.tw-card,
+.dash-card,
+.dash-kpi-card,
+.project-box-card,
+.kanban-card,
+.td-card,
+.card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+}
+
+.dash-kpi-info,
+.deadline-content,
+.activity-content,
+.workload-details,
+.project-task-details,
+.msg-row,
+.chat-poll-card,
+.convo-card-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-poll-card button,
+.chat-poll-card span {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tw-inbox-shell {
+  height: calc(100vh - 200px);
+}
+
+.tw-inbox-col,
+.tw-inbox-chat-col {
+  height: 100%;
+}
+
+@media (max-width: 991.98px) {
+  .page-container {
+    padding: 14px !important;
+  }
+
+  .dash-header-row,
+  .page-header-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .dash-middle-grid,
+  .dash-bottom-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .tw-inbox-shell {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .tw-inbox-col {
+    height: auto !important;
+    max-height: 280px;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(13, 148, 136, 0.2) !important;
+  }
+
+  .tw-inbox-chat-col {
+    height: 520px !important;
+    border-right: none !important;
+  }
+
+  .app-header {
+    padding: 10px 14px !important;
+    gap: 8px;
+  }
+
+  .header-search-form {
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 240px;
+  }
+
+  .tw-float-badge {
+    display: none !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .dash-kpi-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .header-user-details {
+    display: none !important;
+  }
+
+  .dash-title,
+  .page-title {
+    font-size: 1.35rem !important;
+  }
+}

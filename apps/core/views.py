@@ -72,11 +72,11 @@ def dashboard_view(request):
             })
 
         activities = []
-        for log in ActivityLog.objects.select_related('user').order_by('-timestamp')[:6]:
+        for log in ActivityLog.objects.select_related('user').order_by('-timestamp')[:12]:
             actor_name = log.user.get_full_name() if log.user else 'System'
             activities.append({
                 'icon': 'ri-check-line' if log.action in ('completed', 'approved') else 'ri-time-line',
-                'icon_bg': '#22c55e' if log.action in ('completed', 'approved') else '#3b82f6',
+                'icon_bg': '#0d9488' if log.action in ('completed', 'approved') else '#0f766e',
                 'title': f'{actor_name} {log.action} ({log.module})',
                 'subtitle': log.object_repr or log.module,
                 'time': log.timestamp.strftime('%d %b, %I:%M %p'),
@@ -104,20 +104,21 @@ def dashboard_view(request):
             })
 
         tasks_by_project = []
-        for p in Project.objects.all().order_by('-created_at')[:5]:
-            p_total = p.tasks.count()
-            p_done = p.tasks.filter(status='completed').count()
-            p_pct = int(p_done / p_total * 100) if p_total > 0 else 0
+        for p in Project.objects.prefetch_related('tasks').all().order_by('-updated_at')[:5]:
+            p_tasks = list(p.tasks.all())
+            p_total = len(p_tasks)
+            p_done = sum(1 for t in p_tasks if t.status == 'completed')
+            p_pct = 100 if p.status == 'completed' else (int(p_done / p_total * 100) if p_total > 0 else 0)
             tasks_by_project.append({
                 'name': p.name,
-                'subtitle': (p.description[:35] + '...') if p.description and len(p.description) > 35 else (p.description or 'Workspace project'),
+                'subtitle': f'{p.get_status_display()} • ' + ((p.description[:30] + '...') if p.description and len(p.description) > 30 else (p.description or 'Workspace project')),
                 'icon': 'ri-folder-3-line',
-                'icon_bg': '#3b82f6',
+                'icon_bg': '#0d9488',
                 'completed': p_done,
                 'total': p_total,
                 'percent': p_pct,
                 'bar_color': '#22c55e' if p_pct >= 65 else ('#f59e0b' if p_pct >= 30 else '#94a3b8'),
-                'has_dot': p_done > 0,
+                'has_dot': p_done > 0 or p.status == 'completed',
             })
     else:
         # ============================================================
@@ -407,7 +408,7 @@ def dashboard_view(request):
     }
 
     if request.GET.get('view') == 'admin' and is_admin_or_pm:
-        return render(request, 'core/admin_dashboard.html', context)
+        return admin_dashboard_view(request)
 
     return render(request, 'core/dashboard.html', context)
 
@@ -415,10 +416,112 @@ def dashboard_view(request):
 @login_required
 def admin_dashboard_view(request):
     if not (request.user.is_superuser or (request.user.role and request.user.role.name in ['Administrator', 'Project Manager'])):
-        from django.contrib import messages
         messages.error(request, "Access denied. Administrator privileges required.")
         return redirect('core:dashboard')
-    return render(request, 'core/admin_dashboard.html')
+
+    from apps.files.models import ProjectFile
+    today = timezone.now().date()
+
+    all_projects = Project.objects.select_related('department', 'manager').prefetch_related('tasks', 'members').all().order_by('-updated_at')
+    total_projects = all_projects.count()
+    completed_projects = all_projects.filter(status='completed').count()
+    active_projects = all_projects.filter(status__in=['active', 'in_progress']).count()
+
+    all_tasks = Task.objects.select_related('project', 'department').prefetch_related('assignees').all().order_by('-updated_at')
+    total_tasks = all_tasks.count()
+    completed_tasks = all_tasks.filter(status='completed').count()
+    in_progress_tasks = all_tasks.filter(status='in_progress').count()
+    assigned_tasks = all_tasks.filter(status__in=['assigned', 'submitted', 'under_review']).count()
+    overdue_tasks = all_tasks.filter(status__in=['assigned', 'in_progress'], due_date__lt=today).count()
+
+    def _pct(part, whole):
+        return int((part / whole) * 100) if whole > 0 else 0
+
+    active_members = User.objects.filter(is_active=True).count()
+    total_files = ProjectFile.objects.filter(is_deleted=False).count()
+    total_meetings = Meeting.objects.count()
+
+    high_priority_tasks = all_tasks.filter(priority__in=['high', 'critical']).count()
+    medium_priority_tasks = all_tasks.filter(priority='medium').count()
+    low_priority_tasks = all_tasks.filter(priority='low').count()
+
+    recent_activities = ActivityLog.objects.select_related('user').order_by('-timestamp')[:15]
+    recent_tasks = all_tasks[:8]
+
+    ongoing_projects = []
+    for p in all_projects[:8]:
+        p_tasks = list(p.tasks.all())
+        p_total = len(p_tasks)
+        p_done = sum(1 for t in p_tasks if t.status == 'completed')
+        pct = 100 if p.status == 'completed' else (int((p_done / p_total) * 100) if p_total > 0 else 0)
+        ongoing_projects.append({
+            'id': p.id,
+            'name': p.name,
+            'status': p.get_status_display(),
+            'status_code': p.status,
+            'manager': p.manager.get_full_name() if p.manager else 'Unassigned',
+            'completed': p_done,
+            'total': p_total,
+            'percent': pct,
+            'end_date': p.end_date,
+        })
+
+    recent_files = ProjectFile.objects.filter(is_deleted=False).select_related('uploaded_by', 'project').order_by('-uploaded_at')[:6]
+    recent_meetings = Meeting.objects.select_related('host').order_by('-scheduled_start')[:6]
+
+    dept_stats = []
+    max_dept = 1
+    for dept in Department.objects.annotate(task_count=Count('tasks')).order_by('-task_count')[:5]:
+        max_dept = max(max_dept, dept.task_count)
+        dept_stats.append({'name': dept.name, 'count': dept.task_count})
+    for d in dept_stats:
+        d['percent'] = int((d['count'] / max_dept) * 100) if max_dept > 0 else 0
+
+    admin_chart_data = {
+        'task_overview': [completed_tasks, in_progress_tasks, assigned_tasks, overdue_tasks],
+        'priority_dist': [high_priority_tasks, medium_priority_tasks, low_priority_tasks],
+        'project_status': {
+            'labels': ['Planning', 'Active', 'On Hold', 'Completed'],
+            'counts': [
+                all_projects.filter(status='planning').count(),
+                active_projects,
+                all_projects.filter(status='on_hold').count(),
+                completed_projects,
+            ],
+        },
+    }
+
+    context = {
+        'total_projects': total_projects,
+        'completed_projects': completed_projects,
+        'active_projects': active_projects,
+        'total_tasks': total_tasks,
+        'completed_tasks': completed_tasks,
+        'in_progress_tasks': in_progress_tasks,
+        'assigned_tasks': assigned_tasks,
+        'overdue_tasks': overdue_tasks,
+        'completed_pct': _pct(completed_tasks, total_tasks),
+        'in_progress_pct': _pct(in_progress_tasks, total_tasks),
+        'assigned_pct': _pct(assigned_tasks, total_tasks),
+        'overdue_pct': _pct(overdue_tasks, total_tasks),
+        'active_members': active_members,
+        'total_files': total_files,
+        'total_meetings': total_meetings,
+        'high_priority_tasks': high_priority_tasks,
+        'medium_priority_tasks': medium_priority_tasks,
+        'low_priority_tasks': low_priority_tasks,
+        'high_pct': _pct(high_priority_tasks, total_tasks),
+        'medium_pct': _pct(medium_priority_tasks, total_tasks),
+        'low_pct': _pct(low_priority_tasks, total_tasks),
+        'recent_activities': recent_activities,
+        'recent_tasks': recent_tasks,
+        'ongoing_projects': ongoing_projects,
+        'recent_files': recent_files,
+        'recent_meetings': recent_meetings,
+        'dept_stats': dept_stats,
+        'admin_chart_data': admin_chart_data,
+    }
+    return render(request, 'core/admin_dashboard.html', context)
 
 
 @login_required

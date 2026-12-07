@@ -1,72 +1,81 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Check Your Email - TaskWave{% endblock %}
+{% block title %}Verify OTP - TaskWave{% endblock %}
 
 {% block auth_content %}
-<div class="auth-page-wrapper" style="min-height: 100vh; background: #faf8f5; display: flex; flex-direction: column;">
-  <div class="container-fluid px-4 px-md-5 my-auto py-5">
-    <div class="row align-items-center justify-content-center g-5">
+<div class="auth-page-wrapper" style="min-height: 100vh; background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%); display: flex; flex-direction: column;">
+  <div class="container px-3 px-md-5 my-auto py-5">
+    <div class="row align-items-center justify-content-center g-4 g-lg-5">
       <!-- Left Column -->
-      <div class="col-lg-5 pe-lg-4">
-        <div class="d-flex align-items-center gap-2 mb-4">
-          <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
-            <path d="M4 14C7 8 11 8 14 14C17 20 21 20 24 14" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"
-              stroke-linejoin="round" />
-            <path d="M8 20C11 14 15 14 18 20C21 26 25 26 28 20" stroke="#f59e0b" stroke-width="3.5"
-              stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span
-            style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 24px; color: #1e293b;">TaskWave</span>
-        </div>
+      <div class="col-lg-5 text-center text-lg-start">
+        <a href="{% url 'core:home' %}" class="d-inline-flex align-items-center gap-2 text-decoration-none mb-4">
+          <span class="tw-animated-logo-badge">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <path d="M3 11.5C6.5 7 10.5 7 14 11.5C17.5 16 21.5 16 25 11.5C26.8 9.3 28 9.2 29.5 10" stroke="#0d9488" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M3 20.5C6.5 16 10.5 16 14 20.5C17.5 25 21.5 25 25 20.5C26.8 18.3 28 18.2 29.5 19" stroke="#14b8a6" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 24px; color: #4a2e1b;">TASKWAVE</span>
+        </a>
 
-        <h1
-          style="font-size: 38px; font-weight: 800; color: #0f172a; line-height: 1.15; margin-bottom: 12px; letter-spacing: -0.5px;">
-          Check <br><span style="color: #b45309;">Your Email</span>
+        <h1 class="mb-3" style="font-size: clamp(1.9rem, 3.5vw, 2.5rem); font-weight: 800; color: #5c3a21; line-height: 1.15;">
+          Verify <span style="color: #0d9488;">OTP Code</span>
         </h1>
-        <p style="color: #64748b; font-size: 15px; line-height: 1.5; margin-bottom: 36px;">
-          We've sent a password reset link to your email address.
+        <p class="mb-4" style="color: #475569; font-size: 15px; line-height: 1.6;">
+          We've sent a 6-digit verification OTP to <strong>{{ email }}</strong>. Enter the code to create a new password.
         </p>
 
-        <div class="rounded-4 overflow-hidden shadow-sm" style="height: 220px; width: 100%; max-width: 440px;">
-          <img src="{% static 'img/login_desk_photo.jpg' %}" alt="TaskWave Workspace"
-            style="width: 100%; height: 100%; object-fit: cover;">
+        <div class="rounded-4 overflow-hidden shadow-sm border mx-auto mx-lg-0" style="height: 210px; width: 100%; max-width: 430px; border-color: rgba(13, 148, 136, 0.25) !important;">
+          <img src="{% static 'img/login_desk_photo.jpg' %}" alt="TaskWave Workspace" style="width: 100%; height: 100%; object-fit: cover;">
         </div>
       </div>
 
       <!-- Right Card -->
-      <div class="col-lg-5 col-xl-4 offset-xl-1">
-        <div class="bg-white p-4 p-md-5 rounded-4 shadow-sm border text-center" style="border-color: #f1f5f9;">
-          <!-- Mail Icon -->
+      <div class="col-lg-5 col-xl-4">
+        <div class="bg-white p-4 p-md-5 rounded-4 shadow-sm border text-center" style="border-color: rgba(13, 148, 136, 0.28) !important;">
           <div class="mx-auto mb-3 d-flex align-items-center justify-content-center"
-            style="width: 60px; height: 60px; border-radius: 50%; background: #fff7ed; color: #ea580c; font-size: 24px;">
-            <i class="ri-mail-send-line"></i>
+            style="width: 60px; height: 60px; border-radius: 50%; background: #ccfbf1; color: #0f766e; font-size: 24px; border: 1px solid rgba(13, 148, 136, 0.3);">
+            <i class="ri-mail-check-line"></i>
           </div>
 
-          <h2 class="fw-bold text-dark mb-2" style="font-size: 20px;">Reset Link Sent</h2>
-          <p class="text-muted small mb-3">We've sent a password reset link to<br><strong class="text-dark">{{ email|default:'your email address' }}</strong></p>
+          <h2 class="fw-bold mb-2" style="font-size: 20px; color: #5c3a21;">Enter 6-Digit OTP</h2>
+          <p class="text-muted small mb-3">Sent to <strong class="text-dark">{{ email }}</strong> (valid for 15 minutes).</p>
 
-          <!-- Blue Notice -->
-          <div class="p-3 rounded-3 text-start mb-3" style="background: #eff6ff; border: 1px solid #dbeafe;">
-            <div class="d-flex align-items-start gap-2">
-              <i class="ri-information-line text-primary mt-0.5" style="font-size: 16px;"></i>
-              <div class="text-secondary small" style="font-size: 12px; line-height: 1.5;">
-                Please check your inbox and click the link to reset your password. The link will expire in 30 minutes.
-              </div>
+          {% include 'includes/messages.html' %}
+
+          {% if dev_token %}
+          <div class="p-2 rounded-3 mb-3 small text-start" style="background: #f0fdfa; border: 1px solid rgba(13, 148, 136, 0.35); color: #0f766e;">
+            <i class="ri-terminal-box-line me-1"></i> Dev Mode OTP: <strong>{{ dev_token }}</strong>
+          </div>
+          {% endif %}
+
+          <form method="POST" class="mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify">
+            <div class="text-start mb-3">
+              <label class="form-label small fw-bold text-dark mb-1">6-Digit OTP <span class="text-danger">*</span></label>
+              <input type="text" name="otp" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                class="form-control text-center fw-bold fs-5" placeholder="------" required
+                style="letter-spacing: 0.35em; border-radius: 8px; border-color: rgba(13, 148, 136, 0.4);">
             </div>
-          </div>
 
-          <div class="text-muted small mb-2" style="font-size: 12px;">Didn't receive the email?<br>Check your spam
-            folder or click below to resend.</div>
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" style="border-radius: 8px;">
+              Verify OTP &amp; Continue <i class="ri-arrow-right-line ms-1"></i>
+            </button>
+          </form>
 
-          <button type="button" class="btn btn-outline-secondary w-100 py-2 small fw-medium mb-3"
-            style="border-radius: 8px;">
-            <i class="ri-refresh-line me-1"></i>Resend Email
-          </button>
+          <form method="POST" class="mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resend">
+            <button type="submit" class="btn btn-outline-secondary w-100 py-2 small fw-medium" style="border-radius: 8px;">
+              <i class="ri-refresh-line me-1"></i>Resend OTP
+            </button>
+          </form>
 
           <div>
-            <a href="{% url 'accounts:login' %}" class="small text-decoration-none fw-medium text-primary">
-              Back to Login
+            <a href="{% url 'accounts:forgot_password' %}" class="small text-decoration-none fw-semibold" style="color: #0d9488;">
+              Use a different email
             </a>
           </div>
         </div>
